@@ -303,6 +303,22 @@ test('бот: /stop выключает обычные сообщения, но �
   assert.equal(h.tg.linkByUser(anya).stopped, 0);
 });
 
+test('/start: приветствие с картинкой, описанием и шагами; без картинки — тот же текст сообщением', async () => {
+  h.fake.clear();
+  await h.webhook(update({ id: 8801, first_name: 'Лев' }, '/start'));
+  const photo = h.fake.calls.find(c => c.method === 'sendPhoto');
+  assert.ok(photo, 'отправлена картинка');
+  assert.match(photo.params.photo, /\/og\.png$/);
+  assert.match(photo.params.caption, /Лев, добро пожаловать в Disbit/);
+  assert.match(photo.params.caption, /Как начать/);
+  assert.ok(photo.params.reply_markup.inline_keyboard.flat().some(b => b.text === 'Открыть Disbit'));
+  assert.ok(photo.params.caption.length <= 1024);
+  h.fake.clear();
+  h.fake.failNext('sendPhoto', { http: 400, body: { ok: false, error_code: 400, description: 'wrong file' } });
+  await h.webhook(update({ id: 8802, first_name: 'Мира' }, '/start'));
+  assert.match(h.fake.sent().at(-1).params.text, /Мира, добро пожаловать в Disbit/);
+});
+
 /* ---------------- очередь и расписание ---------------- */
 test('расписание: утреннее напоминание по поясу аккаунта приходит один раз', async () => {
   const day = today(anya);

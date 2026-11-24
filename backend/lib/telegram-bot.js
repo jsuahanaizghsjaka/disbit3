@@ -313,8 +313,28 @@ async function onStart(message, param, deps) {
   }
   if (link) db.prepare('UPDATE telegram_links SET chat_id=?,can_write=1,blocked_at=NULL,stopped=0 WHERE user_id=?').run(chatId, link.user_id);
   const forward = /^(inv|pr|ch|cr|ad|web|ck)_[A-Za-z0-9_-]{1,60}$/.test(param) ? param : '';
-  return say(chatId, '<b>Disbit</b>\nСказал — сделал. Обещания с ценой пропуска, а я напоминаю вовремя.\n\nКоманды: /today, /stats, /remind, /invite, /stop, /help.',
-    { inline_keyboard: [[appButton('Открыть Disbit', forward)]] });
+  return welcome(chatId, from.first_name, forward);
+}
+
+/* Приветствие на /start: картинка, суть в двух строках и три шага. Если Telegram не смог
+   скачать картинку, отправляем тот же текст сообщением — человек не должен остаться без ответа. */
+const WELCOME_TEXT = name => [
+  `<b>${name ? esc(String(name).slice(0, 40)) + ', добро пожаловать в Disbit!' : 'Добро пожаловать в Disbit!'}</b>`,
+  'Сказал — сделал. Ты даёшь себе обещание и сам заранее выбираешь цену пропуска. Я напомню вовремя.',
+  '',
+  '<b>Как начать</b>',
+  '1. Нажми «Открыть Disbit» и создай обещание: что делаешь и как часто.',
+  '2. Каждый день отмечай его в приложении или кнопкой «Сделал» в моём сообщении.',
+  '3. Серия растёт, а один пропуск подряд прощается.',
+  '',
+  'Команды: /today — дела на сегодня, /stats — серии, /remind — напоминания, /help — как всё работает.'
+].join('\n');
+async function welcome(chatId, name, forward) {
+  const reply_markup = { inline_keyboard: [[appButton('Открыть Disbit', forward)]] };
+  const text = WELCOME_TEXT(name);
+  const photo = await callBot('sendPhoto', { chat_id: chatId, photo: `${telegramConfig().site}/og.png`, caption: text, parse_mode: 'HTML', reply_markup });
+  if (photo.ok) return photo;
+  return say(chatId, text, reply_markup);
 }
 
 async function onCommand(message, command, args, deps) {
