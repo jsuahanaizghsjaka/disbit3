@@ -34,6 +34,8 @@ Call 'setMyCommands' @{ commands = @(
   @{command='stop';description='Отключить сообщения бота'}, @{command='help';description='Как работает Disbit'}) } | Out-Null
 Call 'setChatMenuButton' @{ menu_button = @{ type='web_app'; text='Открыть Disbit'; web_app=@{ url = "$site/tg/" } } } | Out-Null
 $file = Join-Path $env:USERPROFILE "disbit-telegram-$Env.env"
-@("TELEGRAM_BOT_TOKEN=$token","TELEGRAM_WEBHOOK_SECRET=$secret","TELEGRAM_BOT_USERNAME=$($BotUsername.TrimStart('@'))","TELEGRAM_MINIAPP_SHORTNAME=$MiniAppShortName") | Set-Content -Path $file -Encoding ascii
+$lines = @("TELEGRAM_BOT_TOKEN=$token","TELEGRAM_WEBHOOK_SECRET=$secret","TELEGRAM_BOT_USERNAME=$($BotUsername.TrimStart('@'))","TELEGRAM_MINIAPP_SHORTNAME=$MiniAppShortName")
+# Файл читает Linux: переводы строк только LF, иначе к токену прилипает символ возврата каретки и Telegram отвечает 404.
+[IO.File]::WriteAllText($file, (($lines -join "`n") + "`n"), (New-Object Text.UTF8Encoding($false)))
 Write-Host "Готово. Webhook: $site/api/telegram/webhook"
 Write-Host "Значения для сервера сохранены в $file (не коммитьте). Скопируйте на сервер в /etc/disbit/$Env-telegram.env (root, chmod 600), затем удалите локальный файл."

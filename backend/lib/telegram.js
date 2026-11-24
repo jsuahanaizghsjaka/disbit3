@@ -6,9 +6,9 @@ import { recordConsent } from './legal.js';
 import { financialState } from './account-erasure.js';
 
 export const telegramConfig = () => ({
-  token: process.env.TELEGRAM_BOT_TOKEN || '',
-  secret: process.env.TELEGRAM_WEBHOOK_SECRET || '',
-  username: (process.env.TELEGRAM_BOT_USERNAME || '').replace(/^@/, ''),
+  token: (process.env.TELEGRAM_BOT_TOKEN || '').trim(),
+  secret: (process.env.TELEGRAM_WEBHOOK_SECRET || '').trim(),
+  username: (process.env.TELEGRAM_BOT_USERNAME || '').trim().replace(/^@/, ''),
   shortName: process.env.TELEGRAM_MINIAPP_SHORTNAME || 'app',
   apiBase: process.env.TELEGRAM_API_BASE || 'https://api.telegram.org',
   site: (process.env.PUBLIC_URL || 'https://disbit.ru').replace(/\/$/, '')
