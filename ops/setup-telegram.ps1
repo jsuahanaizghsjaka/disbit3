@@ -9,6 +9,8 @@ $ErrorActionPreference = 'Stop'
 $site = if ($Env -eq 'production') { 'https://disbit.ru' } else { 'https://staging.disbit.ru' }
 $secure = Read-Host 'Токен бота от @BotFather' -AsSecureString
 $token = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
+$token = $token.Trim().Trim('"', "'")
+if ($token -notmatch '^\d{6,12}:[A-Za-z0-9_-]{30,}$') { throw "Это не похоже на токен. Нужна только строка вида 123456789:AA... без пробелов и лишних слов (в вашем вводе $($token.Length) знаков)." }
 $bytes = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
 $secret = [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+','-').Replace('/','_')
 function Call($method, $body) {

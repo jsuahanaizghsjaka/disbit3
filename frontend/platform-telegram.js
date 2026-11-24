@@ -96,6 +96,31 @@
     guard(() => WA.ready());
   }
 
+  /* Приветствие при запуске: картинка и короткая инструкция. Новым людям — каждый раз до выбора,
+     остальным — один раз на устройстве. */
+  const WELCOME_KEY = 'disbit_tg_welcome_v1';
+  const welcomeSeen = () => { try { return localStorage.getItem(WELCOME_KEY) === '1'; } catch (e) { return false; } };
+  const welcomeMark = () => { try { localStorage.setItem(WELCOME_KEY, '1'); } catch (e) { /* нет хранилища */ } };
+  function welcomeScreen(first, next) {
+    const step = (n, text) => el('li', {}, el('span', { class: 'tg-step-n', text: String(n) }), el('span', { text }));
+    show(
+      el('img', { class: 'tg-hero', src: '/icons/welcome/target.webp', alt: '', width: '120', height: '120' }),
+      el('h1', { class: 'tg-title', text: 'Добро пожаловать в Disbit' + (first ? ', ' + first : '') + '!' }),
+      note('Сказал — сделал. Ты даёшь обещание и каждый день отмечаешь, что выполнил его.'),
+      el('ol', { class: 'tg-steps' },
+        step(1, 'Создай обещание: что делаешь и как часто.'),
+        step(2, 'Отмечайся каждый день: в приложении или кнопкой в сообщении бота.'),
+        step(3, 'Серия растёт с каждым днём, а один пропуск подряд прощается.'),
+        step(4, 'Разреши боту писать, чтобы он напомнил вовремя.')),
+      button('Поехали', () => { welcomeMark(); next(); })
+    );
+    guard(() => WA.ready());
+  }
+  function withWelcome(next, first, always) {
+    if (!always && welcomeSeen()) return next();
+    welcomeScreen(first, next);
+  }
+
   function choiceScreen(first) {
     show(
       el('h1', { class: 'tg-title', text: 'Disbit' }),
@@ -175,8 +200,8 @@
     if (r.status === 401) return reopenScreen();
     if (r.status === 503 || r.status === 0) return unavailableScreen();
     if (!r.ok) return unavailableScreen();
-    if (r.data.needChoice) { state.startParam = r.data.startParam || ''; return choiceScreen(r.data.firstName); }
-    return enter(r.data);
+    if (r.data.needChoice) { state.startParam = r.data.startParam || ''; return withWelcome(() => choiceScreen(r.data.firstName), r.data.firstName, true); }
+    return withWelcome(() => enter(r.data), WA.initDataUnsafe?.user?.first_name, false);
   }
 
   async function enter(data) {

@@ -55,6 +55,9 @@ async page => {
   if (!friendToken) throw Error('invite token missing');
   const user = { id: 7001, first_name: 'Тима', username: 'tima_tg', allows_write_to_pm: true };
   await open(sign(user, 'inv_' + friendToken));
+  await page.waitForSelector('#tg-gate img.tg-hero');
+  result.welcomeShown = (await page.textContent('#tg-gate')).includes('Добро пожаловать') && await page.locator('#tg-gate .tg-steps li').count() === 4;
+  await page.getByRole('button', { name: 'Поехали' }).click();
   await page.getByRole('button', { name: 'Начать' }).click();
   await page.locator('#tg-age').check();
   await page.locator('#tg-pd').check();
