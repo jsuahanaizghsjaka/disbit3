@@ -395,7 +395,7 @@ function apiCall(method, path, body) {
       return null;
     });
   }
-  const headers = { 'Content-Type': 'application/json', 'X-Time-Zone': clientTimeZone };
+  const headers = { 'Content-Type': 'application/json', 'X-Time-Zone': clientTimeZone, ...(window.DisbitClientHeaders || {}) };
   if (authToken) headers.Authorization = 'Bearer ' + authToken;
   return fetch(API + path, {
     method,
@@ -424,7 +424,7 @@ async function apiCallStrict(method, path, body) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
   try {
-    const headers = { 'Content-Type': 'application/json', 'X-Time-Zone': clientTimeZone };
+    const headers = { 'Content-Type': 'application/json', 'X-Time-Zone': clientTimeZone, ...(window.DisbitClientHeaders || {}) };
     if (authToken) headers.Authorization = 'Bearer ' + authToken;
     const r = await fetch(API + path, {
       method, headers,
@@ -4941,7 +4941,7 @@ async function proofSend() {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 30000);
   try {
-    const headers = { 'Content-Type': mime, 'X-Time-Zone': clientTimeZone };
+    const headers = { 'Content-Type': mime, 'X-Time-Zone': clientTimeZone, ...(window.DisbitClientHeaders || {}) };
     if (authToken) headers.Authorization = 'Bearer ' + authToken;
     const r = await fetch(API + '/proofs?' + q.toString(), { method: 'POST', headers, body: blob, signal: controller.signal });
     if (!r.ok) throw new Error(r.status === 413 ? (proofType === 'video' ? 'Видео больше 10 МБ.' : 'Фото больше 5 МБ.') : (await r.json().catch(() => ({}))).error || 'Не удалось отправить файл.');
@@ -6366,7 +6366,7 @@ function init() {
   // старый 3-экранный онбординг, поэтому дальше сразу гейт/итог дня.
   captureInviteParams();   // ?add= / ?join= — запомнить до входа
   if (new URLSearchParams(location.search).get('oauth') === 'google' && !isNativeApp && sameOrigin) finishGoogleSignIn();
-  else if (!authToken && !localStorage.getItem(INTRO_KEY)
+  else if ((!authToken || window.DisbitTgFresh) && !localStorage.getItem(INTRO_KEY)
     && !sessionStorage.getItem('disbit-password-reset-complete')) openIntro(afterOnboard);
   else afterOnboard();
 

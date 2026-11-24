@@ -20,6 +20,7 @@ import { moneySnapshot, moneyHistory, legalState, agreementHash, refundHold } fr
 import { LEGAL_VERSIONS, recordConsent } from '../lib/legal.js';
 import { accountDay } from '../proof-policy.js';
 import { requestLimit } from '../lib/request-limits.js';
+import { appUrl } from '../lib/telegram-bot.js';
 
 const router = Router();
 
@@ -166,7 +167,8 @@ async function liveTopup(req, res) {
     }
     const problem = topupProblem(amount, moneyBalance(db, req.userId).balance);
     if (problem) return res.status(400).json(problem);
-    await moneyService.startPayment(req.userId, amount, moneyReturnUrl, requestId);
+    const fromTelegram = req.get('X-Client') === 'telegram' || /\/tg\//.test(req.get('referer') || '');
+    await moneyService.startPayment(req.userId, amount, fromTelegram ? appUrl() : moneyReturnUrl, requestId);
     res.json(intentReply(db.prepare('SELECT * FROM money_payment_intents WHERE id=?').get(requestId)));
   } catch (error) {
     if (error.code) return res.status(400).json({ code: error.code, error: error.message });

@@ -222,6 +222,8 @@ async function loadWallet() {
   }
   renderWallet();
 }
+/* В Telegram страницу оплаты открываем вне мини-приложения, иначе оно теряет сессию. */
+function goPay(href) { if(window.DisbitOpenExternal) window.DisbitOpenExternal(href); else location.assign(href); }
 function renderWallet() {
   const card=document.getElementById('wallet-card'); if(!card) return;
   card.hidden=false; card.setAttribute('aria-busy',String(walletLoading));
@@ -278,7 +280,7 @@ function openTopupSheet() {
   const sandboxMode=!!wallet?.sandbox?.available;
   const pending=pendingPayment();
   if(sandboxMode&&pending?.mode==='sandbox'&&pending.url) {
-    try { const url=new URL(pending.url);if(url.protocol==='https:') location.assign(url.href); }
+    try { const url=new URL(pending.url);if(url.protocol==='https:') goPay(url.href); }
     catch { toast('Ссылка тестовой оплаты недоступна. Обнови депозит.'); }
     return;
   }
@@ -343,7 +345,7 @@ async function doTopup() {
       sessionStorage.setItem(paymentKey(),JSON.stringify(sandboxMode
         ? {mode:'sandbox',requestId,intentId:result.id,providerId:result.providerId,url:result.url,amount:kop}
         : {providerId:result.providerId,amount:kop}));
-      location.assign(url.href);return;
+      goPay(url.href);return;
     }
     if(sandboxMode&&result.status==='succeeded') {
       sessionStorage.removeItem(paymentKey());
@@ -401,7 +403,7 @@ function renderLiveWallet() {
 function openLiveTopup() {
   const pending=wallet?.pending;
   if(pending?.url) {
-    try { const url=new URL(pending.url); if(url.protocol==='https:') { location.assign(url.href); return; } } catch {}
+    try { const url=new URL(pending.url); if(url.protocol==='https:') { goPay(url.href); return; } } catch {}
     toast('Ссылка оплаты недоступна. Обнови депозит.'); return;
   }
   if(!legalCurrent()) {
@@ -448,7 +450,7 @@ async function doLiveTopup(retry=true) {
     const url=result.url?new URL(result.url):null;
     if(!url||url.protocol!=='https:') {err.textContent='ЮKassa не вернула ссылку оплаты. Обнови депозит и повтори.';err.hidden=false;return;}
     closeSheet('topup-overlay');
-    location.assign(url.href);
+    goPay(url.href);
   } catch {err.textContent='Не удалось получить ответ. Повтори — второй платёж не создастся.';err.hidden=false;}
   finally {topupBusy=false;btn.disabled=false;btn.removeAttribute('aria-busy');updateTopupFee();renderWallet();}
 }

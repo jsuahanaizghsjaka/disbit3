@@ -55,13 +55,16 @@ async page => {
   if (!friendToken) throw Error('invite token missing');
   const user = { id: 7001, first_name: 'Тима', username: 'tima_tg', allows_write_to_pm: true };
   await open(sign(user, 'inv_' + friendToken));
-  await page.waitForSelector('#tg-gate img.tg-hero');
-  result.welcomeShown = (await page.textContent('#tg-gate')).includes('Добро пожаловать') && await page.locator('#tg-gate .tg-steps li').count() === 4;
-  await page.getByRole('button', { name: 'Поехали' }).click();
+  await page.getByRole('button', { name: 'Начать' }).waitFor();
   await page.getByRole('button', { name: 'Начать' }).click();
+  await page.evaluate(() => localStorage.removeItem('disbit_intro_v1'));   // раннер по умолчанию пропускает стартовую сцену
   await page.locator('#tg-age').check();
   await page.locator('#tg-pd').check();
   await page.getByRole('button', { name: 'Продолжить' }).click();
+  // новый аккаунт видит нашу стартовую сцену до приложения
+  await page.waitForSelector('#intro:not([hidden])');
+  result.introShown = true;
+  await page.click('#intro-skip');
   await appReady();
   result.appOpened = true;
   result.tokenNotInLocalStorage = await page.evaluate(() => localStorage.getItem('disbit_token_v1') === null);

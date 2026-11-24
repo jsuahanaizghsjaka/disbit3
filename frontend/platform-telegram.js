@@ -96,37 +96,13 @@
     guard(() => WA.ready());
   }
 
-  /* Приветствие при запуске: картинка и короткая инструкция. Новым людям — каждый раз до выбора,
-     остальным — один раз на устройстве. */
-  const WELCOME_KEY = 'disbit_tg_welcome_v1';
-  const welcomeSeen = () => { try { return localStorage.getItem(WELCOME_KEY) === '1'; } catch (e) { return false; } };
-  const welcomeMark = () => { try { localStorage.setItem(WELCOME_KEY, '1'); } catch (e) { /* нет хранилища */ } };
-  function welcomeScreen(first, next) {
-    const step = (n, text) => el('li', {}, el('span', { class: 'tg-step-n', text: String(n) }), el('span', { text }));
-    show(
-      el('img', { class: 'tg-hero', src: '/icons/welcome/target.webp', alt: '', width: '120', height: '120' }),
-      el('h1', { class: 'tg-title', text: 'Добро пожаловать в Disbit' + (first ? ', ' + first : '') + '!' }),
-      note('Сказал — сделал. Ты даёшь обещание и каждый день отмечаешь, что выполнил его.'),
-      el('ol', { class: 'tg-steps' },
-        step(1, 'Создай обещание: что делаешь и как часто.'),
-        step(2, 'Отмечайся каждый день: в приложении или кнопкой в сообщении бота.'),
-        step(3, 'Серия растёт с каждым днём, а один пропуск подряд прощается.'),
-        step(4, 'Разреши боту писать, чтобы он напомнил вовремя.')),
-      button('Поехали', () => { welcomeMark(); next(); })
-    );
-    guard(() => WA.ready());
-  }
-  function withWelcome(next, first, always) {
-    if (!always && welcomeSeen()) return next();
-    welcomeScreen(first, next);
-  }
-
   function choiceScreen(first) {
     show(
       el('h1', { class: 'tg-title', text: 'Disbit' }),
       note('Сказал — сделал. Обещания с ценой пропуска. Привет' + (first ? ', ' + first : '') + '!'),
       button('Начать', () => consentScreen()),
-      button('У меня уже есть аккаунт', () => emailScreen(), 'btn-ghost')
+      button('Войти по коду из письма', () => emailScreen(), 'btn-ghost'),
+      button('Войти по почте и паролю', () => passwordScreen(), 'btn-ghost')
     );
     guard(() => WA.ready());
   }
@@ -155,6 +131,42 @@
       el('label', { class: 'tg-field' }, el('span', { text: 'Часовой пояс (определён автоматически)' }), select),
       error, create, button('Назад', () => choiceScreen(WA.initDataUnsafe?.user?.first_name), 'btn-ghost')
     );
+  }
+
+  /* Вход по почте и паролю: обычная авторизация, затем привязка этого Telegram одноразовым кодом. */
+  function passwordScreen() {
+    const id = el('input', { class: 'field-input', id: 'tg-login', type: 'text', placeholder: 'Почта или логин', autocomplete: 'username' });
+    const pass = el('input', { class: 'field-input', id: 'tg-pass', type: 'password', placeholder: 'Пароль', autocomplete: 'current-password' });
+    const error = el('p', { class: 'tg-error', hidden: '', role: 'alert' });
+    const fail = text => { error.textContent = text; error.hidden = false; haptic('error'); };
+    const go = button('Войти', async () => {
+      if (!id.value.trim() || !pass.value) return fail('Укажите почту и пароль');
+      go.disabled = true;
+      try {
+        const login = await api('POST', '/auth/login', { id: id.value.trim(), password: pass.value }, '');
+        if (!login.ok) return fail(login.data.error || 'Неверный логин или пароль');
+        const link = async confirmReplace => {
+          const issued = await api('POST', '/auth/telegram/link-code', {}, login.data.token);
+          const code = issued.ok && /link_([A-Za-z0-9_-]+)/.exec(issued.data.url || '');
+          if (!code) return { ok: false, data: { error: issued.data.error || 'Не удалось привязать Telegram' }, status: issued.status };
+          return api('POST', '/auth/telegram/link', { initData: WA.initData, code: code[1], confirmReplace }, '');
+        };
+        const linked = await link(false);
+        if (linked.ok) return enter(linked.data);
+        if (linked.data.needConfirm) {
+          return show(el('h1', { class: 'tg-title', text: 'Заменить аккаунт Telegram?' }), note(linked.data.error),
+            button('Продолжить', async () => {
+              const again = await link(true);
+              if (again.ok) return enter(again.data);
+              show(el('h1', { class: 'tg-title', text: 'Не получилось' }), failure(again.data.error || 'Попробуйте ещё раз'), button('Назад', () => passwordScreen()));
+            }),
+            button('Отмена', () => choiceScreen(WA.initDataUnsafe?.user?.first_name), 'btn-ghost'));
+        }
+        fail(linked.status === 401 ? 'Переоткройте Disbit из чата с ботом' : (linked.data.error || 'Не получилось'));
+      } finally { go.disabled = false; }
+    });
+    show(el('h1', { class: 'tg-title', text: 'Вход в аккаунт' }), note('Войдите с почтой и паролем с disbit.ru. Этот Telegram привяжется к аккаунту.'),
+      id, pass, error, go, button('Назад', () => choiceScreen(WA.initDataUnsafe?.user?.first_name), 'btn-ghost'));
   }
 
   function emailScreen() {
@@ -200,13 +212,14 @@
     if (r.status === 401) return reopenScreen();
     if (r.status === 503 || r.status === 0) return unavailableScreen();
     if (!r.ok) return unavailableScreen();
-    if (r.data.needChoice) { state.startParam = r.data.startParam || ''; return withWelcome(() => choiceScreen(r.data.firstName), r.data.firstName, true); }
-    return withWelcome(() => enter(r.data), WA.initDataUnsafe?.user?.first_name, false);
+    if (r.data.needChoice) { state.startParam = r.data.startParam || ''; return choiceScreen(r.data.firstName); }
+    return enter(r.data);
   }
 
   async function enter(data) {
     state.token = data.token; state.user = data.user; state.link = data.telegram || null;
     state.startParam = data.startParam || state.startParam || '';
+    if (data.created) window.DisbitTgFresh = true;   // новому аккаунту показываем нашу стартовую сцену
     window.DisbitTokenStore.setItem(TOKEN_KEY, data.token);
     try { localStorage.setItem(AUTH_USER_KEY, JSON.stringify(data.user)); } catch (e) { /* хранилище недоступно */ }
     await resolveStartParam();
@@ -235,7 +248,7 @@
         if (slot.dataset.tgType) node.type = slot.dataset.tgType;
         node.src = slot.dataset.tgSrc;
         node.onload = node.onerror = resolve;
-        if (slot.dataset.tgType === 'module') resolve();   // модули выполняются отдельно, порядок для них не важен
+        // Модули (стартовая сцена, анимации) ждём так же: приложение открывает их сразу при запуске.
         slot.after(node);
       });
     }
@@ -446,6 +459,9 @@
     setTimeout(openPendingCheck, 1200);
   }
 
+  window.DisbitOpenExternal = ext;                       // оплата открывается вне мини-приложения
+  window.DisbitClientHeaders = { 'X-Client': 'telegram' };   // сервер вернёт из оплаты прямо в бота
+  guard(() => WA.onEvent('activated', () => document.dispatchEvent(new Event('visibilitychange'))));
   window.DisbitTelegram = { state, api, haptic };
   // Разметка страницы должна быть разобрана: слоты скриптов приложения ищутся после входа.
   (document.readyState === 'loading' ? new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true })) : Promise.resolve()).then(start);
