@@ -13,7 +13,15 @@ $bytes = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Cr
 $secret = [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+','-').Replace('/','_')
 function Call($method, $body) {
   $json = $body | ConvertTo-Json -Depth 6 -Compress
-  Invoke-RestMethod -Method Post -Uri "https://api.telegram.org/bot$token/$method" -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($json))
+  for ($try = 1; $try -le 4; $try++) {
+    try {
+      return Invoke-RestMethod -Method Post -Uri "https://api.telegram.org/bot$token/$method" -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($json))
+    } catch {
+      $text = "$($_.ErrorDetails.Message)"
+      if ($text -match '"retry_after":(\d+)' -and $try -lt 4) { $wait = [int]$Matches[1] + 1; Write-Host "Telegram просит подождать $wait с..."; Start-Sleep -Seconds $wait }
+      else { throw }
+    }
+  }
 }
 $me = Call 'getMe' @{}
 if ($me.result.username -ne $BotUsername.TrimStart('@')) { throw "Токен принадлежит другому боту: @$($me.result.username)" }
