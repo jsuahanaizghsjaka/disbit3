@@ -90,8 +90,11 @@
     show(el('h1', { class: 'tg-title', text: 'Переоткрой Disbit' }), note('Откройте Disbit заново из чата с ботом.'));
     guard(() => WA.ready());
   }
-  function unavailableScreen() {
+  function unavailableScreen(status, error) {
+    // Код в подписи нужен для поддержки: 503 — на сервере не настроен бот, 0 — нет связи, 5xx — ошибка сервера.
+    const reason = status === 503 ? 'Бот не настроен на сервере' : status === 0 ? 'Нет связи с сервером' : (error || 'Ошибка сервера');
     show(el('h1', { class: 'tg-title', text: 'Вход через Telegram недоступен' }), note('Попробуйте позже или откройте disbit.ru.'),
+      el('p', { class: 'tg-note', text: reason + ' (код ' + status + ')' }),
       button('Открыть disbit.ru', () => ext(SITE)));
     guard(() => WA.ready());
   }
@@ -210,8 +213,7 @@
   async function start() {
     const r = await api('POST', '/auth/telegram', { initData: WA.initData }, '');
     if (r.status === 401) return reopenScreen();
-    if (r.status === 503 || r.status === 0) return unavailableScreen();
-    if (!r.ok) return unavailableScreen();
+    if (!r.ok) return unavailableScreen(r.status, r.data && r.data.error);
     if (r.data.needChoice) { state.startParam = r.data.startParam || ''; return choiceScreen(r.data.firstName); }
     return enter(r.data);
   }

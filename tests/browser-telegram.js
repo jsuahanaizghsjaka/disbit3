@@ -28,7 +28,7 @@ async page => {
       BackButton: { show() { log.backVisible = true; }, hide() { log.backVisible = false; }, onClick(f) { log.back = f; } }
     } };
   })();`;
-  await page.route('https://telegram.org/js/telegram-web-app.js', route => route.fulfill({ contentType: 'application/javascript', body: sdk }));
+  await page.route('**/tg/vendor/telegram-web-app.js', route => route.fulfill({ contentType: 'application/javascript', body: sdk }));
   await page.route('https://disbit.ru/**', route => route.fulfill({ contentType: 'text/html', body: 'main site' }));
   const open = async (initData, path = '/tg/') => {
     await page.addInitScript(data => { window.__TG_INIT = data; }, initData);
@@ -47,7 +47,7 @@ async page => {
   const headers = (await fetch(base + '/tg/')).headers;
   const main = (await fetch(base + '/')).headers;
   const tgCsp = headers.get('content-security-policy');
-  result.tgCsp = tgCsp.includes("script-src 'self' https://telegram.org") && /frame-ancestors [^;]*web\.telegram\.org/.test(tgCsp) && headers.get('x-frame-options') === null;
+  result.tgCsp = tgCsp.includes("script-src 'self';") && /frame-ancestors [^;]*web\.telegram\.org/.test(tgCsp) && headers.get('x-frame-options') === null;
   result.mainStillDenied = main.get('x-frame-options') === 'DENY' && main.get('content-security-policy').includes("frame-ancestors 'none'");
 
   // 3) новый человек по метке-приглашению: выбор → согласие → приложение

@@ -168,7 +168,7 @@ function telegramPage() {
     const html = readFileSync(file, 'utf8')
       .replace(/<script\b([^>]*?)\bsrc="([^"]+)"([^>]*)><\/script>/g, (all, before, src, after) =>
         `<script type="application/x-tg-deferred" data-tg-src="${src}"${/type="module"/.test(before + after) ? ' data-tg-type="module"' : ''}></script>`)
-      .replace('</head>', '  <link rel="stylesheet" href="tg.css" />\n  <script src="https://telegram.org/js/telegram-web-app.js"></script>\n  <script src="platform-telegram.js"></script>\n</head>');
+      .replace('</head>', '  <link rel="stylesheet" href="tg.css" />\n  <script src="vendor/telegram-web-app.js"></script>\n  <script src="platform-telegram.js"></script>\n</head>');
     telegramPageCache = { mtime, html };
   }
   return telegramPageCache.html;
