@@ -482,7 +482,8 @@
         </div>
         <p id="wallet-state" class="hint" role="status"></p>
         <button class="btn-ghost" id="wallet-retry">Обновить депозит</button>
-        <details class="refund-info" id="refund-box"><summary>Возврат остатка</summary><p class="hint" id="refund-help">Возврат станет доступен после подключения платежей.</p><label class="field-label" for="refund-amount">Сумма возврата, ₽</label><input id="refund-amount" class="field-input" type="number" inputmode="decimal" min="1" step="0.01" disabled aria-describedby="refund-status"><button class="btn-primary full refund-go" id="refund-go" type="button" hidden>Вернуть на карту</button><p id="refund-status" class="hint" role="status">Пока недоступно.</p></details>
+        <details class="refund-info" id="refund-box"><summary>Возврат остатка</summary>
+          <a href="terms.html#refunds" target="_blank" rel="noopener">Правила возврата и обращение по почте</a><p class="hint" id="refund-help">Возврат станет доступен после подключения платежей.</p><label class="field-label" for="refund-amount">Сумма возврата, ₽</label><input id="refund-amount" class="field-input" type="number" inputmode="decimal" min="1" step="0.01" disabled aria-describedby="refund-status"><button class="btn-primary full refund-go" id="refund-go" type="button" hidden>Вернуть на карту</button><p id="refund-status" class="hint" role="status">Пока недоступно.</p></details>
         <div class="wallet-history-heading"><h4 class="history-heading">Последние операции</h4><a class="history-link" href="#operations">История</a></div>
         <div id="wallet-history"></div>
       </section>
@@ -620,7 +621,7 @@
     <!-- ПЛАВАЮЩИЙ GLASS-ДОК (по мотивам dock.tsx: гауссова магнификация) -->
     <nav class="dock" id="dock" aria-label="Основная навигация">
       <!-- стеклянная линза-ползунок: скользит под активную вкладку -->
-      <a class="dock-item nav-item active" href="#today" data-screen="today">
+      <a class="dock-item nav-item active" aria-current="page" href="#today" data-screen="today">
         <span class="di-icon"><svg class="ic"><use href="#i-home"/></svg></span>
         <span class="di-label">Сегодня</span>
       </a>
@@ -720,7 +721,7 @@
           <span class="suffix">₽ за пропуск</span>
         </div>
         <div class="seg" id="recipient">
-          <button class="seg-btn" data-rec="charity"><svg class="ic ic-s"><use href="#i-heart"/></svg>Благотворительность</button>
+          <button class="seg-btn" data-rec="charity" disabled hidden>Недоступно</button>
           <button class="seg-btn active" data-rec="creators"><svg class="ic ic-s"><use href="#i-tool"/></svg>Создателям</button>
         </div>
         <div class="money-terms" id="money-terms" hidden>

@@ -55,7 +55,7 @@ function restoreHabitDraft(key) {
   setWeekTarget(draft.weekTarget, false);
   setSegActive('goal-type', 'goal', draft.goal);
   setSegActive('stake-mode', 'stake', draft.stake);
-  setSegActive('recipient', 'rec', draft.recipient);
+  setSegActive('recipient', 'rec', 'creators');
   document.getElementById('count-fields').hidden = draft.goal !== 'count';
   document.getElementById('stake-money').hidden = draft.stake !== 'money';
   document.getElementById('stake-lock').hidden = draft.stake === 'money';
@@ -77,7 +77,7 @@ function updateHabitForm() {
     ? `Цель: ${document.getElementById('f-target').value} ${document.getElementById('f-unit').value.trim()}. ` : '';
   const money = segValue('stake-mode', 'stake') === 'money';
   document.getElementById('habit-summary').textContent = `${name || 'Новое обещание'}. ${schedule}. ${count}` +
-    (money ? `${document.getElementById('f-amount').value || 0} ₽ за невыполнение, ${segValue('recipient', 'rec') === 'charity' ? 'на благотворительность' : 'создателям'}.` : 'Старая блокировка недоступна. Денежный штраф не включён.');
+    (money ? `${document.getElementById('f-amount').value || 0} ₽ за пропуск. Для удержания нужно отдельное согласие.` : 'Старая блокировка недоступна. Денежный штраф не включён.');
   document.querySelectorAll('#schedule-mode button').forEach(b => {
     const active = (b.dataset.schedule === 'flex') === (wtValue > 0);
     b.classList.toggle('active', active); b.setAttribute('aria-pressed', String(active));
@@ -102,13 +102,13 @@ function habitFormError(message, fieldId) {
    и карточка должна говорить это прямо, а не «100 ₽ за невыполнение». */
 function moneyConditionHtml(h) {
   if (h.stake.mode !== 'money') return '<p>Блокировка недоступна</p>';
-  const to = h.stake.recipient === 'charity' ? 'на благотворительность' : 'создателям';
-  const live = !!(API && authToken && wallet?.payments?.live);
-  if (!live) return `<p>${h.stake.amount} ₽ за невыполнение, ${to}</p>`;
+  if (!API || !authToken || !wallet?.payments?.live) {
+    return `<p>${h.stake.amount} ₽ за пропуск. ${API && authToken && !wallet ? 'Статус денежного условия не подтверждён.' : 'Только запись в журнале.'}</p>`;
+  }
   const terms = acceptedMoneyTerms(h.id);
   if (terms) return `<p>${rub(terms.amount)} из депозита за невыполненный день, создателям — с ${formatDayLong(terms.effectiveDay)}</p>`;
   return `<div class="money-off"><p><b>Деньги не удерживаются.</b> Штраф ${h.stake.amount} ₽ пока только запись в журнале: ` +
-    `денежное условие по этому обещанию не включено${h.stake.recipient === 'charity' ? ', а получатель «благотворительность» для него недоступен' : ''}.</p>` +
+    `денежное условие по этому обещанию не включено.</p>` +
     `<button class="btn-ghost" type="button" data-money-on="${escapeHtml(h.id)}">Включить удержание</button></div>`;
 }
 function openMoneyTermsFor(id) {

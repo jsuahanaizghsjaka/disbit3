@@ -62,7 +62,10 @@ async function refreshPending(userId) {
 router.get('/', authRequired, async (req, res) => {
   if (moneyService) {
     await refreshPending(req.userId);
-    return res.json(moneySnapshot(db, req.userId, paymentsInfo()));
+    const snapshot = moneySnapshot(db, req.userId, paymentsInfo());
+    // A read must not fix the account timezone before the first mark.
+    const hold = refundHold(db, req.userId, accountDay(req, new Date(), false));
+    return res.json({ ...snapshot, refundable: Math.max(0, snapshot.available - hold) });
   }
   const { balance, currency } = getBalance(req.userId);
   res.json({

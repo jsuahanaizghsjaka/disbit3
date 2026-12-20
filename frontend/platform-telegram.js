@@ -7,7 +7,20 @@
   'use strict';
   const WA = window.Telegram && window.Telegram.WebApp;
   // ТЗ 10: страница открыта в обычном браузере без initData — на основной сайт.
-  if (!WA || !WA.initData) { location.replace('https://disbit.ru/'); return; }
+  if (!WA || !WA.initData) {
+    if (WA && !/tgWebApp/.test(location.hash)) { location.replace('https://disbit.ru/'); return; }
+    document.addEventListener('DOMContentLoaded', () => {
+      document.body.replaceChildren();
+      const message = document.createElement('p');
+      message.textContent = 'Не удалось запустить Telegram. Закрой приложение и открой его из бота. Код TG-SDK.';
+      const retry = document.createElement('button');
+      retry.className = 'btn-primary'; retry.textContent = 'Повторить';
+      retry.onclick = () => location.reload();
+      document.body.append(message, retry);
+      WA?.ready?.();
+    },{once:true});
+    return;
+  }
 
   const SITE = 'https://disbit.ru';
   const TOKEN_KEY = 'disbit_token_v1', AUTH_USER_KEY = 'disbit_auth_user_v1';
@@ -28,12 +41,15 @@
   async function api(method, path, body, token) {
     const headers = { 'Content-Type': 'application/json', 'X-Time-Zone': zone() };
     if (token || state.token) headers.Authorization = 'Bearer ' + (token || state.token);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
     try {
-      const response = await fetch('/api' + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+      const response = await fetch('/api' + path, { signal: controller.signal, method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
       let data = {};
       try { data = await response.json(); } catch (e) { data = {}; }
       return { status: response.status, ok: response.ok, data };
     } catch (e) { return { status: 0, ok: false, data: { error: 'Нет связи с сервером' } }; }
+    finally { clearTimeout(timeout); }
   }
   const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Moscow'; } catch (e) { return 'Europe/Moscow'; } };
   const ext = url => guard(() => WA.openLink(url));
@@ -90,11 +106,9 @@
     show(el('h1', { class: 'tg-title', text: 'Переоткрой Disbit' }), note('Откройте Disbit заново из чата с ботом.'));
     guard(() => WA.ready());
   }
-  function unavailableScreen(status, error) {
-    // Код в подписи нужен для поддержки: 503 — на сервере не настроен бот, 0 — нет связи, 5xx — ошибка сервера.
-    const reason = status === 503 ? 'Бот не настроен на сервере' : status === 0 ? 'Нет связи с сервером' : (error || 'Ошибка сервера');
-    show(el('h1', { class: 'tg-title', text: 'Вход через Telegram недоступен' }), note('Попробуйте позже или откройте disbit.ru.'),
-      el('p', { class: 'tg-note', text: reason + ' (код ' + status + ')' }),
+  function unavailableScreen(code = "TG-LOAD") {
+    show(el('h1', { class: 'tg-title', text: 'Вход через Telegram недоступен' }), note('Проверь соединение и попробуй снова. Код ' + code),
+      button('Повторить', () => location.reload()),
       button('Открыть disbit.ru', () => ext(SITE)));
     guard(() => WA.ready());
   }
@@ -211,32 +225,45 @@
 
   /* ---------- вход ---------- */
   async function start() {
+    show(el('h1', {class:'tg-title', text:'Disbit'}), note('Открываем твои обещания…'));
+    guard(() => WA.ready());
     const r = await api('POST', '/auth/telegram', { initData: WA.initData }, '');
     if (r.status === 401) return reopenScreen();
-    if (!r.ok) return unavailableScreen(r.status, r.data && r.data.error);
+    if (r.status === 503 || r.status === 0) return unavailableScreen(r.status ? 'TG-503' : 'TG-NET');
+    if (!r.ok || (!r.data?.needChoice && (!r.data?.token || !r.data?.user))) return unavailableScreen('TG-AUTH');
     if (r.data.needChoice) { state.startParam = r.data.startParam || ''; return choiceScreen(r.data.firstName); }
     return enter(r.data);
   }
 
   async function enter(data) {
+    if (!data?.token || !data?.user) return unavailableScreen('TG-AUTH');
     state.token = data.token; state.user = data.user; state.link = data.telegram || null;
     state.startParam = data.startParam || state.startParam || '';
     if (data.created) window.DisbitTgFresh = true;   // новому аккаунту показываем нашу стартовую сцену
     window.DisbitTokenStore.setItem(TOKEN_KEY, data.token);
     try { localStorage.setItem(AUTH_USER_KEY, JSON.stringify(data.user)); } catch (e) { /* хранилище недоступно */ }
-    await resolveStartParam();
-    hideGate();
-    await loadApp();
+    show(el('h1',{class:'tg-title',text:'Disbit'}),note('Загружаем приложение…'));
+    try {
+      await resolveStartParam();
+      await loadApp();
+      hideGate();
+    } catch { unavailableScreen('TG-SCRIPT'); }
   }
 
   /* Метки startapp (раздел 3): приглашение превращаем в обычные параметры ссылки — их подхватит
      существующий код приглашений; «Отметить» из бота открываем на экране пруфа после загрузки. */
-  const pending = { check: null };
+  const pending = { check: null, review: null };
   async function resolveStartParam() {
-    const p = state.startParam;
-    if (!p || !/^(inv|ck)_/.test(p)) return;
+    // A web_app URL can only request a view. Never accept unsigned invitations.
+    const query = new URLSearchParams(location.search).get('startapp') || '';
+    const p = state.startParam || (/^(ck|pn|pf)_[A-Za-z0-9_-]{1,61}$/.test(query) ? query : '');
+    if (!/^(inv|ck|pn|pf)_/.test(p)) return;
     const r = await api('GET', '/telegram/start-param?p=' + encodeURIComponent(p));
-    if (!r.ok) return;
+    if (!r.ok || r.data.kind === 'none') {
+      pending.review = {kind:'none'};
+      return;
+    }
+    if (['pn','pf'].includes(r.data.kind)) pending.review = r.data;
     if (r.data.kind === 'invite') history.replaceState(null, '', location.pathname + '?add=' + encodeURIComponent(r.data.login) + '&t=' + encodeURIComponent(r.data.token) + location.hash);
     if (r.data.kind === 'check') pending.check = r.data;
   }
@@ -244,18 +271,24 @@
   /* Остальные скрипты страницы ждут входа: сервер пометил их data-tg-src. */
   async function loadApp() {
     const slots = [...document.querySelectorAll('script[data-tg-src]')];
-    for (const slot of slots) {
-      await new Promise(resolve => {
-        const node = document.createElement('script');
-        if (slot.dataset.tgType) node.type = slot.dataset.tgType;
-        node.src = slot.dataset.tgSrc;
-        node.onload = node.onerror = resolve;
-        // Модули (стартовая сцена, анимации) ждём так же: приложение открывает их сразу при запуске.
-        slot.after(node);
-      });
-    }
+    if (!slots.length) throw Error('Scripts missing');
+    // Fetch in parallel. Ordered classic scripts run before dependent modules.
+    const load = slot => new Promise((resolve,reject) => {
+      const node = document.createElement('script');
+      const timer = setTimeout(reject, 15000);
+      if (slot.dataset.tgType) node.type = slot.dataset.tgType;
+      node.async = false;
+      node.onload = () => { clearTimeout(timer); resolve(); };
+      node.onerror = () => { clearTimeout(timer); reject(); };
+      node.src = slot.dataset.tgSrc;
+      slot.after(node);
+    });
+    await Promise.all(slots.filter(s => !s.dataset.tgType).map(load));
+    await Promise.all(slots.filter(s => s.dataset.tgType).map(load));
+    if (typeof window.init !== 'function') throw Error('Application unavailable');
     // Приложение подписано на DOMContentLoaded, а он уже прошёл: запускаем вручную.
     document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true }));
+    if (!window.DisbitTelegram.bootstrap) throw Error('Incomplete startup');
     wire();
     tick(() => guard(() => WA.ready()));   // ready() — после первой отрисовки (ТЗ 9)
   }
@@ -277,11 +310,8 @@
     // MainButton: главное действие экрана
     const main = WA.MainButton;
     let label = '', action = null;
-    if (sheet === 'add-overlay') { label = 'Дать обещание'; action = () => $('btn-save') && $('btn-save').click(); }
-    else if (sheet === 'proof-overlay') {
-      const send = $('proof-send');
-      if (send && !send.hidden) { label = 'Отправить пруф'; action = () => send.click(); }
-    } else if (!sheet && screen === 'screen-today') { label = 'Создать обещание'; action = () => $('btn-add') && $('btn-add').click(); }
+    // A native click cannot stand in for the required hold.
+    if (!sheet && screen === 'screen-today') { label = 'Создать обещание'; action = () => $('btn-add')?.click(); }
     guard(() => {
       main.offClick(syncChrome.handler);
       syncChrome.handler = action || (() => {});
@@ -295,6 +325,7 @@
 
   function goBack() {
     const sheet = topSheetId();
+    if (sheet === 'tg-sheet') { $('tg-sheet').remove(); syncChrome(); return; }
     if (sheet === 'proof-overlay') { const close = $('proof-close'); if (close) close.click(); return; }
     if (sheet && window.closeSheet) { window.closeSheet(sheet); return; }
     if (window.switchScreen && currentScreen() !== 'screen-today') window.switchScreen('today');
@@ -306,6 +337,7 @@
       if (!a) return;
       let url;
       try { url = new URL(a.getAttribute('href'), location.href); } catch (err) { return; }
+      if (url.protocol === 'mailto:') return;
       const external = url.origin !== location.origin;
       const leavesApp = a.target === '_blank' || /\/(terms|privacy|consent|support|safety|delete-account)(\.html)?$/.test(url.pathname);
       if (!external && !leavesApp) return;
@@ -351,7 +383,7 @@
       el('div', { class: 'tg-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
         el('h2', { class: 'tg-title', text: title }), ...body, button('Закрыть', close, 'btn-ghost')));
     overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
-    document.body.appendChild(overlay);
+    document.body.appendChild(overlay); syncChrome();
     return { close, overlay };
   }
   async function refreshLink() { const r = await api('GET', '/telegram/me'); if (r.ok) { state.link = r.data.settings; state.bot = r.data.bot || state.bot; } return r; }
@@ -443,22 +475,51 @@
     });
   }
 
-  function openPendingCheck() {
-    if (!pending.check || !window.openProofBanner) return;
-    const h = (typeof habits !== 'undefined' ? habits : []).find(x => x.id === pending.check.habitId);   // eslint-disable-line no-undef
+  function showReview(item) {
+    if (item.kind === 'none') return sheet('Ссылка недоступна',note('Открой актуальное сообщение бота или напиши на disbitx1@gmail.com.'));
+    const money = item.kind === 'pn';
+    const title = money ? 'Пересмотр удержания' : 'Пересмотр пруфа';
+    const summary = (item.name || 'Обещание') + ' · ' + item.day;
+    if (money && (item.status !== 'paid' || item.corrected)) {
+      return sheet('Статус операции',note(summary),note(item.corrected ? 'Удержание возвращено в депозит.' : 'Удержания по этой записи не было.'));
+    }
+    if (!money && item.status !== 'rejected') return sheet('Статус пруфа',note(summary),note(item.status === 'approved' ? 'Пруф принят.' : 'Пруф на проверке.'));
+    const subject = title + ' · ' + item.day;
+    const body = 'Прошу проверить ' + summary + '. Причина обращения: ';
+    sheet(title, note(summary + (money ? ' · ' + (item.amount / 100).toLocaleString('ru-RU') + ' ₽' : '')),
+      note(money ? 'Обратись в течение 30 дней с даты удержания. Ответ придёт в течение 10 дней.' : 'Отказ можно оспорить в течение 3 дней.'),
+      note('Опиши причину и отправь письмо на disbitx1@gmail.com. Заявка ещё не отправлена.'),
+      el('a',{class:'btn-primary',text:'Подготовить письмо',href:'mailto:disbitx1@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)}));
+  }
+
+  async function openPendingCheck() {
+    if (pending.review) return showReview(pending.review);
+    if (!pending.check) return;
+    const action = pending.check;
     pending.check = null;
-    if (h) window.openProofBanner(h);
+    await window.DisbitTelegram.bootstrap;
+    const h = habits.find(x => x.id === action.habitId);
+    if (!h || h.archived || action.day !== TODAY || supportSyncError) {
+      return sheet('Пруф недоступен', note(action.day !== TODAY ? 'Этот день уже закрыт. Проверь сегодняшний план.' : 'Обнови список обещаний и попробуй снова.'));
+    }
+    // A deep link must never mark a promise automatically.
+    window.openProofBanner(h);
+    window.DisbitTelegram.proofFromBot = h.id;
   }
 
   function wire() {
     paintChrome();
-    new MutationObserver(() => tick(syncChrome)).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+    // Gesture and progress animations must not rebind Telegram buttons each frame.
+    const chrome = new MutationObserver(() => tick(syncChrome));
+    document.querySelectorAll('.sheet-overlay, #proof-overlay, .screen').forEach(node => {
+      chrome.observe(node,{attributes:true,attributeFilter:node.matches('.screen') ? ['class'] : ['hidden']});
+    });
     new MutationObserver(paintChrome).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     window.addEventListener('hashchange', () => tick(syncChrome));
     guard(() => WA.BackButton.onClick(goBack));
     interceptLinks(); enableHaptics(); syncChrome();
     refreshLink().then(() => { askWriteAccess(); offerHomeScreen(); });
-    setTimeout(openPendingCheck, 1200);
+    openPendingCheck().catch(() => showReview({kind:'none'}));
   }
 
   window.DisbitOpenExternal = ext;                       // оплата открывается вне мини-приложения
@@ -466,5 +527,5 @@
   guard(() => WA.onEvent('activated', () => document.dispatchEvent(new Event('visibilitychange'))));
   window.DisbitTelegram = { state, api, haptic };
   // Разметка страницы должна быть разобрана: слоты скриптов приложения ищутся после входа.
-  (document.readyState === 'loading' ? new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true })) : Promise.resolve()).then(start);
+  (document.readyState === 'loading' ? new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true })) : Promise.resolve()).then(start).catch(() => unavailableScreen('TG-INIT'));
 })();

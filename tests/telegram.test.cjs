@@ -201,7 +201,7 @@ test('бот: /today показывает обещания, кнопка без 
   assert.ok(done);
   assert.ok(Buffer.byteLength(done.callback_data) <= 64);                      // лимит Telegram на callback_data
   assert.ok(!/bot-run/.test(JSON.stringify(msg.reply_markup)));                // в кнопке только короткий id
-  assert.ok(buttons.some(b => /^https:\/\/t\.me\/disbit_test_bot\/app\?startapp=ck_\d+$/.test(b.url || '')));
+  assert.ok(buttons.some(b => /^https:\/\/disbit\.ru\/tg\/\?startapp=ck_\d+$/.test(b.web_app?.url || '')));
 
   h.fake.clear();
   await h.webhook(press(USER_A, done.callback_data));

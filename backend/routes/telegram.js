@@ -242,5 +242,16 @@ telegramRouter.get('/start-param', (req, res) => {
     const action = /^\d{1,12}$/.test(value) ? db.prepare('SELECT habit_id,day FROM telegram_actions WHERE id=? AND user_id=?').get(Number(value), req.userId) : null;
     return res.json(action ? { kind: 'check', habitId: action.habit_id, day: action.day } : { kind: 'none' });
   }
+  if (kind === 'pn') {
+    const row = db.prepare(`SELECT p.day,p.amount,p.status, h.name,
+      EXISTS(SELECT 1 FROM money_ledger l WHERE l.user_id=p.user_id AND l.source_key='correction:penalty:'||p.id) AS corrected
+      FROM money_penalties p LEFT JOIN habits h ON h.id=p.habit_id AND h.user_id=p.user_id
+      WHERE p.id=? AND p.user_id=?`).get(value, req.userId);
+    return res.json(row ? { kind, ...row } : { kind:'none' });
+  }
+  if (kind === 'pf') {
+    const row = /^\d+$/.test(value) && db.prepare('SELECT day,habit_name AS name,status FROM proofs WHERE id=? AND user_id=?').get(value,req.userId);
+    return res.json(row ? {kind,...row} : {kind:'none'});
+  }
   res.json({ kind, value });
 });

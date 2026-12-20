@@ -26,7 +26,10 @@ export function appUrl(param = '') {
 }
 const appButton = (text, param = '') => {
   const c = telegramConfig();
-  return c.username ? { text, url: appUrl(param) } : { text, web_app: { url: appUrl(param) } };
+  // Private chat buttons open the configured host directly. Only the server
+  // resolves object references, always against the authenticated account.
+  const path = param && /^[a-zA-Z0-9_-]{1,64}$/.test(param) ? '?startapp=' + param : '';
+  return { text, web_app: { url: c.site + '/tg/' + path } };
 };
 const shareButton = (text, url, label) =>
   ({ text: label, url: `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}` });
@@ -312,7 +315,7 @@ async function onStart(message, param, deps) {
     return say(chatId, '<b>Telegram привязан</b>\nТеперь напоминания придут сюда, а отмечаться можно кнопками под сообщениями.', { inline_keyboard: [[appButton('Открыть Disbit')]] });
   }
   if (link) db.prepare('UPDATE telegram_links SET chat_id=?,can_write=1,blocked_at=NULL,stopped=0 WHERE user_id=?').run(chatId, link.user_id);
-  const forward = /^(inv|pr|ch|cr|ad|web|ck)_[A-Za-z0-9_-]{1,60}$/.test(param) ? param : '';
+  const forward = /^(inv|pr|ch|cr|ad|web|ck|pf|pn)_[A-Za-z0-9_-]{1,60}$/.test(param) ? param : '';
   return welcome(chatId, from.first_name, forward);
 }
 
@@ -403,8 +406,9 @@ async function onCallback(query) {
   if (!action || action.user_id !== userId) return answer(query.id, 'Кнопка устарела');   // нажавший обязан быть владельцем
   const day = today(userId);
   if (action.day !== day) {
-    await callBot('editMessageReplyMarkup', { chat_id: query.message.chat.id, message_id: query.message.message_id, reply_markup: { inline_keyboard: [] } });
-    return answer(query.id, 'День уже закрыт', true);
+    await answer(query.id, 'День уже закрыт. Откройте сегодняшний план.', true);
+    return callBot('editMessageReplyMarkup', { chat_id: query.message.chat.id, message_id: query.message.message_id,
+      reply_markup: { inline_keyboard: [[appButton('Открыть сегодня')]] } });
   }
   if (op !== 'k') {
     const current = habitsForDay(userId, day).find(h => h.id === action.habit_id);
@@ -413,11 +417,11 @@ async function onCallback(query) {
   const result = markDay(userId, action.habit_id, day, op === 'k' ? { skip: true } : { done: true, minimum: op === 'm' }, day);
   if (result.status === 200) { await refreshMessage(query, userId, day); return answer(query.id, op === 'k' ? 'День пропущен' : 'Отмечено'); }
   if (result.status === 409 && /пруф/i.test(result.json.error || '')) {
-    await callBot('editMessageReplyMarkup', {
+    await answer(query.id, 'Нужен пруф — откройте Disbit', true);
+    return callBot('editMessageReplyMarkup', {
       chat_id: query.message.chat.id, message_id: query.message.message_id,
       reply_markup: { inline_keyboard: [[appButton('Отправить пруф', `ck_${action.id}`)]] }
     });
-    return answer(query.id, 'Нужен пруф — откройте Disbit', true);
   }
   return answer(query.id, result.json.error || 'Не получилось', true);
 }

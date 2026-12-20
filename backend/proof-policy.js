@@ -4,13 +4,13 @@ export const PROOF_SKIP_LIMIT = 5;
 
 // Capture an account's timezone once, not a client-supplied date on every mark.
 // A later device/timezone change cannot reopen yesterday's history.
-export function accountDay(req, now = new Date()) {
+export function accountDay(req, now = new Date(), persist = true) {
   let zone = db.prepare('SELECT time_zone FROM users WHERE id = ?').get(req.userId)?.time_zone;
   if (!zone) {
     zone = req.headers['x-time-zone'] || 'Europe/Moscow';
     try { new Intl.DateTimeFormat('en', { timeZone: zone }).format(now); }
     catch { zone = 'Europe/Moscow'; }
-    db.prepare('UPDATE users SET time_zone = ? WHERE id = ? AND time_zone IS NULL').run(zone, req.userId);
+    if (persist) db.prepare('UPDATE users SET time_zone = ? WHERE id = ? AND time_zone IS NULL').run(zone, req.userId);
   }
   return new Intl.DateTimeFormat('en-CA', { timeZone: zone, year:'numeric', month:'2-digit', day:'2-digit' }).format(now);
 }

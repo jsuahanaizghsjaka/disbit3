@@ -131,15 +131,15 @@ const MEDALS = [
 
   // ШТРАФЫ ДЕНЬГАМИ (metric = ЧИСЛО денежных штрафов, не сумма)
   { id: 'f10', kind: 'fines', at: 10, cls: 'red', art: 'wallet.png',
-    name: 'Щедрый вклад', desc: '10 штрафов превратились в реальную помощь. Ошибки тоже могут приносить пользу!' },
+    name: 'Разбор пропусков · 10', desc: 'Записей в журнале штрафов — 10. Проверь, подходит ли тебе расписание.' },
   { id: 'f15', kind: 'fines', at: 15, cls: 'red', art: 'wallet.png',
-    name: 'Покровитель добра', desc: 'Твои промахи заставляют мир крутиться чуть лучше.' },
+    name: 'Разбор пропусков · 15', desc: 'Записей в журнале штрафов — 15. Проверь, подходит ли тебе расписание.' },
   { id: 'f25', kind: 'fines', at: 25, cls: 'red', art: 'cash.png',
-    name: 'Меценат месяца', desc: '25 отчислений на добрые дела. Кармический баланс перевешивает в плюс!' },
+    name: 'Разбор пропусков · 25', desc: 'Записей в журнале штрафов — 25. Проверь, подходит ли тебе расписание.' },
   { id: 'f40', kind: 'fines', at: 40, cls: 'red', art: 'cash.png',
-    name: 'Ангел-хранитель', desc: 'Весомый вклад и в благотворительность, и в развитие проекта.' },
+    name: 'Разбор пропусков · 40', desc: 'Записей в журнале штрафов — 40. Проверь, подходит ли тебе расписание.' },
   { id: 'f50', kind: 'fines', at: 50, cls: 'red', art: 'coin.png',
-    name: 'Главный благотворитель', desc: '50 добрых дел вместо самобичевания. Ты превратил ошибки в суперсилу!' }
+    name: 'Разбор пропусков · 50', desc: 'Записей в журнале штрафов — 50. Проверь, подходит ли тебе расписание.' }
 ];
 // SVG-запаска по виду достижения, если картинка не загрузилась
 const MEDAL_FALLBACK = { friends: 'i-users', streak: 'i-flame', marathons: 'i-award', locks: 'i-lock', fines: 'i-coins' };
@@ -999,6 +999,7 @@ function bestCurrentStreak() {
   return habits.length ? Math.max(...habits.map(computeStreak)) : 0;
 }
 function availableReward() {
+  if (!rewards.length) return null;
   const streak = bestCurrentStreak();
   return rewards
     .filter(r => !r.claimed && r.days <= streak)
@@ -1649,18 +1650,23 @@ function renderWalkerCard(g, box, index) {
     `Путь к цели: ${g.name}, ${done} из ${total} шагов${finished ? ', дошёл' : ''}`);
 
   // 01 заголовок — максимальный приоритет, 03 цифры под сценой — тише
-  card.querySelector('.w-goal').textContent = g.name;
-  card.querySelector('.w-steps').textContent = `${done} / ${total} шагов`;
-  card.querySelector('.w-left').textContent = finished
-    ? 'Финиш'
-    : `осталось ${total - done}`;
-  card.querySelector('.w-fill').style.transform = `scaleX(${goalPct(g) / 100})`;
+  // Reuse text nodes and the progress already computed for the route.
+  const label = (selector, value) => {
+    const node = card.querySelector(selector);
+    if (node.textContent !== value) node.textContent = value;
+  };
+  label('.w-goal', g.name);
+  label('.w-steps', `${done} / ${total} шагов`);
+  label('.w-left', finished ? 'Финиш' : `осталось ${total - done}`);
+  const progress = Math.max(0, Math.min(100, Math.round(done / total * 100)));
+  card.querySelector('.w-fill').style.transform = `scaleX(${progress / 100})`;
 
   // огонёк: серия горит — рвать жалко
   const streak = marathonStreak(g);
   const flame = card.querySelector('.w-flame');
   flame.classList.toggle('cold', streak === 0);
-  flame.innerHTML = `${icon('i-flame', 'ic ic-s')}<b>${streak}</b>`;
+  if (!flame.firstElementChild) flame.innerHTML = `${icon('i-flame', 'ic ic-s')}<b></b>`;
+  label('.w-flame b', String(streak));
 
   // ноги переставляются только если путник виден и реально шагнул
   if (moved && visible) {
@@ -1698,7 +1704,7 @@ function renderWeek() {
   const monday = addDays(now, -dayIdx(now));
 
   const box = document.getElementById('week-strip');
-  box.innerHTML = '';
+  const week = [];
   for (let i = 0; i < 7; i++) {
     const d = addDays(monday, i);
     const key = dateKey(d);
@@ -1716,7 +1722,15 @@ function renderWeek() {
       }
     }
 
+    // Keep focus and click handlers while this calendar cell is unchanged.
+    const stamp = [key, isToday, isFuture, dotCls].join('|');
+    const previous = box.children[i];
+    if (previous?.dataset.weekCell === stamp) {
+      week.push(previous);
+      continue;
+    }
     const el = document.createElement('button');
+    el.dataset.weekCell = stamp;
     el.type = 'button';
     el.className = 'day' + (isToday ? ' today' : '');
     el.disabled = isFuture;
@@ -1726,8 +1740,13 @@ function renderWeek() {
       <span class="dname">${DAY_NAMES[i]}</span>
       <span class="dnum">${d.getDate()}</span>`;
     el.addEventListener('click', () => openDaySheet(key));
-    box.appendChild(el);
+    week.push(el);
   }
+  week.forEach((cell, index) => {
+    const old = box.children[index];
+    if (!old) box.append(cell);
+    else if (old !== cell) old.replaceWith(cell);
+  });
 }
 
 function habitCard(h, off) {
@@ -1884,7 +1903,7 @@ function renderHabitStats() {
     : (h.schedule.length === 7 ? 'каждый день' : h.schedule.map(i => DAY_NAMES[i]).join(' · '));
 
   const stakeText = h.stake.mode === 'money'
-    ? `${h.stake.amount}₽ за пропуск${wallet?.payments?.live && !acceptedMoneyTerms(h.id) ? ' · не удерживается' : ''}`
+    ? `${h.stake.amount}₽ за пропуск${acceptedMoneyTerms(h.id) ? ' · с ' + formatDayLong(acceptedMoneyTerms(h.id).effectiveDay) : ' · по плану'}`
     : 'Блокировка недоступна — старый тестовый режим';
 
   body.innerHTML = duoHtml(h) + `
@@ -2118,7 +2137,7 @@ function renderProgress() {
   const pill = document.getElementById('at-risk');
   pill.hidden = parts.length === 0;
   document.getElementById('at-risk-text').textContent =
-    parts.length ? `Штраф сегодня: ${parts.join(' + ')}` : '';
+    parts.length ? `По плану: ${parts.join(' + ')}` : '';
 }
 
 /* ---------- ЭКРАН «КАЛЕНДАРЬ» ---------- */
@@ -2524,7 +2543,7 @@ function renderLedger() {
         <div class="ledger-day">${chargeStatus(e)}</div>
       </div>
       <span class="ledger-amount">${e.mode === 'money'
-        ? `−${e.amount}₽ ${icon(e.recipient === 'charity' ? 'i-heart' : 'i-tool')}`
+        ? `${e.amount}₽ · журнал`
         : `${icon('i-lock')} ${(e.apps || []).length}`}</span>
     </div>`).join('');
 }
@@ -2554,7 +2573,7 @@ function renderProfile() {
   applyAvatar(document.getElementById('profile-avatar'), profile);
 
   const firstDay = habits.length
-    ? habits.map(h => h.createdAt).sort()[0]
+    ? habits.reduce((first,h) => h.createdAt < first ? h.createdAt : first, habits[0].createdAt)
     : profile.createdAt;
   document.getElementById('profile-since').textContent =
     firstDay ? `в disbit с ${formatDay(firstDay)}` : 'добро пожаловать!';
@@ -2581,7 +2600,6 @@ function renderProfile() {
   }
 
   renderRewards();
-  renderFriends();
   renderBit();
   renderAccount();
   renderProfileIdentity();
@@ -2650,6 +2668,10 @@ function renderMedals() {
     : MEDALS.slice().sort((a, b) =>
         (b.at ? metrics[b.kind] / b.at : 0) - (a.at ? metrics[a.kind] / a.at : 0)).slice(0, 5);
 
+  // Preserve loaded artwork on repeated visits while the same medals are visible.
+  const signature = show.map(m => m.id + ':' + earned.includes(m)).join('|');
+  if (preview.dataset.medals === signature && preview.childElementCount === show.length) return;
+  preview.dataset.medals = signature;
   preview.innerHTML = show.map(m => `
     <span class="ach-chip ${earned.includes(m) ? 'on' : ''}" title="${m.name}">
       ${medalIconHtml(m)}
@@ -2908,11 +2930,14 @@ function saveGoal() {
 /* награды */
 function renderRewards() {
   const box = document.getElementById('reward-list');
-  const streak = bestCurrentStreak();
   if (!rewards.length) {
+    if (box.dataset.empty === 'true' && box.firstElementChild) return;
+    box.dataset.empty = 'true';
     box.innerHTML = `<p class="hint" style="margin-bottom:8px">Например: 7 дней подряд → любимый десерт.</p>`;
     return;
   }
+  delete box.dataset.empty;
+  const streak = bestCurrentStreak();
   box.innerHTML = rewards
     .slice()
     .sort((a, b) => a.days - b.days)
@@ -4391,18 +4416,23 @@ function wipeData() {
 function switchScreen(name, updateHash = true) {
   if (!SCREENS.includes(name)) name = 'today';
   const previous = document.querySelector('.screen.active')?.id.slice(7);
-  const changed = document.querySelector('.screen.active')?.id !== 'screen-' + name;
+  const changed = previous !== name;
   if (!changed) return;
   const navStarted=window.DisbitPerf?.start('navigation')??null;
   if (changed && previous) pathScroll.set(previous, window.scrollY);
-  document.querySelectorAll('.screen').forEach(s =>
-    s.classList.toggle('active', s.id === 'screen-' + name));
-  document.querySelectorAll('.nav-item[data-screen]').forEach(b => {
-    const parent = name === 'avatar' ? 'marathon' : ['stats','calendar','medals','operations'].includes(name) ? 'profile' : name;
-    b.classList.toggle('active', b.dataset.screen === parent);
-    if (b.dataset.screen === parent) b.setAttribute('aria-current', 'page');
-    else b.removeAttribute('aria-current');
-  });
+  document.getElementById('screen-' + previous)?.classList.remove('active');
+  document.getElementById('screen-' + name).classList.add('active');
+  const dock = document.getElementById('dock');
+  const parent = name === 'avatar' ? 'marathon' : ['stats','calendar','medals','operations'].includes(name) ? 'profile' : name;
+  const current = dock.querySelector('.active');
+  const next = dock.querySelector('[data-screen="' + parent + '"]');
+  if (next && current !== next) {
+    current?.classList.remove('active');
+    current?.removeAttribute('aria-current');
+    next.classList.add('active');
+    next.setAttribute('aria-current', 'page');
+    dock.style.setProperty('--slot', [...dock.children].indexOf(next));
+  }
   if (updateHash && location.hash !== '#' + name) {
     history.pushState(null, '', '#' + name);
   }
@@ -4984,6 +5014,13 @@ function closeProofBanner(authorized = false) {
   previewVideo.pause(); previewVideo.removeAttribute('src');
   document.getElementById('proof-preview').removeAttribute('src');
   proofChunks = [];
+  const fromBot = window.DisbitTelegram?.proofFromBot;
+  if (fromBot) {
+    window.DisbitTelegram.proofFromBot = null;
+    if (authorized && proofHabit?.id === fromBot && !isDoneToday(proofHabit)) {
+      queueMicrotask(() => toast('Теперь отметь выполнение на экране «Сегодня».'));
+    }
+  }
   proofHabit = null; proofBlob = null; proofRecorder = null;
   document.getElementById('proof-flip').disabled = false;
   document.getElementById('proof-video').textContent = '● Видео';
@@ -5319,10 +5356,8 @@ function updateMoneyTerms() {
   if (!box) return;
   const live = !!(API && authToken && wallet?.payments?.live);
   const money = segValue('stake-mode', 'stake') === 'money';
-  const charity = document.querySelector('#recipient [data-rec="charity"]');
-  charity.disabled = live;
-  charity.title = live ? 'В этой редакции соглашения неустойка уплачивается только создателям' : '';
-  if (live && segValue('recipient', 'rec') !== 'creators') setSegActive('recipient', 'rec', 'creators');
+  // The old recipient remains a historical value only.
+  if (segValue('recipient', 'rec') !== 'creators') setSegActive('recipient', 'rec', 'creators');
   box.hidden = !(live && money);
   if (box.hidden) return;
   const accepted = acceptedMoneyTerms(editingId);
@@ -5489,6 +5524,10 @@ async function submitHabit() {
   const draftKey = editingId || 'new';
   const moneyAccept = stakeMode === 'money' && !document.getElementById('money-terms').hidden &&
     document.getElementById('f-money-accept').checked;
+  // Editing only a title must not redirect a historical journal entry.
+  if (!moneyAccept && stakeMode === 'money' && old?.stake?.recipient === 'charity') {
+    data.stake.recipient = old.stake.recipient;
+  }
   if (moneyAccept && data.stake.recipient !== 'creators') { habitFormError('Неустойка уплачивается только создателям.'); return; }
   const h = old ? { ...old, ...data } : { id: 'h' + Date.now(), ...data, createdAt: TODAY, counts: {}, history: {} };
   habitFormSaving = true;
@@ -5576,26 +5615,15 @@ function showDaySummary() {
     body.innerHTML = `<div class="summary-ok">Все обещания выполнены!<br/>Никаких штрафов. 🎉</div>`
       + marathonSummaryHtml();
   } else {
-    let charity = 0, creators = 0;
-    notDone.forEach(h => {
-      if (isSkipOn(h, TODAY)) return;
-      if (h.stake.mode === 'money') {
-        if (h.stake.recipient === 'charity') charity += Number(h.stake.amount || 0);
-        else creators += Number(h.stake.amount || 0);
-      }
-    });
-    const total = charity + creators;
+    const total = notDone.reduce((sum,h) => sum + (!isSkipOn(h,TODAY) && h.stake.mode === 'money'
+      ? Number(h.stake.amount || 0) : 0), 0);
 
     let html = `<p style="color:var(--text-2);font-size:14px;margin-bottom:14px">
       Не выполнено обещаний: <b style="color:var(--text)">${notDone.length}</b></p>`;
 
     if (total > 0) {
       html += `<div class="summary-total"><div class="amount">${total}₽</div>
-        <div class="label">штраф, если не выполнить до конца дня</div></div>`;
-      if (charity) html += `<div class="summary-row"><span class="big heart">${icon('i-heart')}</span>
-        <div><div>Благотворительность</div><b>${charity}₽</b></div></div>`;
-      if (creators) html += `<div class="summary-row"><span class="big tool">${icon('i-tool')}</span>
-        <div><div>Создателям</div><b>${creators}₽</b></div></div>`;
+        <div class="label">Сумма по плану. Удержание возможно только по действующему денежному условию. Фактические операции — в разделе «Деньги».</div></div>`;
     }
     const skipped = notDone.filter(h => isSkipOn(h, TODAY)).length;
     if (skipped) html += `<p class="hint">Грэйс-дней сегодня: ${skipped}. За них штрафа нет, серия сохранена.</p>`;
@@ -5877,9 +5905,7 @@ function pluralPromise(n) {
 function dayLoad(d) {
   const key = dateKey(d);
   const list = habits.filter(h => h.createdAt <= key && isScheduledOn(h, d));
-  const money = list.reduce((s, h) =>
-    s + (h.stake?.mode === 'money' ? Number(h.stake.amount) || 0 : 0), 0);
-  return { key, list, count: list.length, money };
+  return { key, list, count: list.length };
 }
 
 async function scheduleNotifications() {
@@ -5911,7 +5937,7 @@ async function scheduleNotifications() {
 
   for (let i = 0; i < NOTIF_DAYS; i++) {
     const d = addDays(new Date(), i);
-    const { key, list, count, money } = dayLoad(d);
+    const { key, list, count } = dayLoad(d);
     if (!count) continue;                       // в этот день ничего не запланировано
 
     const at = t => { const x = new Date(d); x.setHours(t.h, t.m, 0, 0); return x; };
@@ -5921,9 +5947,7 @@ async function scheduleNotifications() {
       items.push({
         id: NOTIF_MORNING_BASE + i,
         title: 'disbit',
-        body: money > 0
-          ? `Сегодня ${count} ${pluralPromise(count)}, под штрафом ${money} ₽`
-          : `Сегодня ${count} ${pluralPromise(count)}`,
+        body: `Сегодня ${count} ${pluralPromise(count)}`,
         schedule: { at: morning, allowWhileIdle: true }
       });
     }
@@ -6119,7 +6143,6 @@ function init() {
   }));
 
   // навигация (клик игнорируем, если это был «хвост» перетаскивания капли)
-  // Stable tap targets: no draggable lens or hover magnification in navigation.
   document.querySelectorAll('.nav-item[data-screen]').forEach(b =>
     b.addEventListener('click', e => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -6371,7 +6394,8 @@ function init() {
   else afterOnboard();
 
   wireNativeShell();     // статус-бар, «назад», resume; сплэш убираем последним
-  apiBootstrap();
+  const bootstrap = apiBootstrap();
+  if (window.DisbitTelegram) window.DisbitTelegram.bootstrap = bootstrap;
   window.DisbitPerf?.end('startup',initStarted);
   window.DisbitPerf?.frame('startup',initStarted);
 }

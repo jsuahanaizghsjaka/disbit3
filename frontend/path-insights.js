@@ -189,7 +189,7 @@ async function loadWallet() {
   if(!API || !token) { wallet=null; walletLoading=false; walletError=''; renderWallet(); return; }
   walletLoading=true; walletError=''; renderWallet();
   const waiting=pendingPayment();
-  if(waiting?.mode==='sandbox') {
+  if(!window.DisbitTelegram && waiting?.mode==='sandbox') {
     const check=waiting.providerId
       ? await apiCallStrict('GET',`/wallet/sandbox/status/${encodeURIComponent(waiting.intentId)}`)
       : await apiCallStrict('POST','/wallet/sandbox/topup',{amount:waiting.amount,requestId:waiting.requestId});
@@ -248,6 +248,10 @@ function renderWallet() {
   const canResume=sandboxMode&&pending?.mode==='sandbox'&&!!pending.url;
   const topup=document.getElementById('btn-topup'); topup.textContent=!signed?'Войти':!wallet?'Загружаем депозит…':unavailable?'Пополнение недоступно':canResume?'Продолжить оплату':sandboxMode?'Тестовое пополнение':'Пополнить'; topup.disabled=signed&&(unavailable||!wallet||walletLoading||!!walletError||topupBusy||topupUncertain|| (!!pending&&!canResume));
   topup.setAttribute('aria-describedby','wallet-mode wallet-state');
+  if (window.DisbitTelegram) {
+    topup.hidden = true;
+    document.getElementById('wallet-mode').textContent = 'Пополнение в Telegram недоступно.';
+  }
   const state=document.getElementById('wallet-state');
   state.textContent=walletLoading?'Обновляем депозит…':walletError?(wallet?'Не удалось обновить. Показаны последние загруженные данные. ':'')+walletError:topupUncertain?'Ответ на пополнение не получен. Не создавай новый платёж, пока результат не уточнён. Обнови историю.':pending?'Платёж ещё не подтверждён. Возвращение со страницы оплаты само по себе не означает зачисление.':paymentReturnNotice;
   document.getElementById('wallet-retry').hidden=!signed;
@@ -275,6 +279,7 @@ function openOperation(op) {
   openSheet('operation-overlay');
 }
 function openTopupSheet() {
+  if(window.DisbitTelegram) return toast('Пополнение в Telegram недоступно.');
   if(!API||!authToken) { openAuthSheet('login'); return; }
   if(liveMoney()) { openLiveTopup(); return; }
   const sandboxMode=!!wallet?.sandbox?.available;
@@ -315,6 +320,7 @@ function updateTopupFee(){
   button.textContent=liveMoney() && valid ? `К оплате · ${rub(topupQuote(amount).total)}` : liveMoney()?'Перейти к оплате':wallet?.sandbox?.available?'Перейти к тестовой оплате':wallet?.payments?.simulated?'Зачислить тестовые ₽':'Перейти к оплате';
 }
 async function doTopup() {
+  if(window.DisbitTelegram) return;
   if(liveMoney()) return doLiveTopup();
   const sandboxMode=!!wallet?.sandbox?.available;
   if(topupBusy||topupUncertain||pendingPayment()||!authToken||(!sandboxMode&&wallet?.payments?.available!==true)) return;
@@ -388,6 +394,10 @@ function renderLiveWallet() {
   topup.textContent=pending?.url?'Продолжить оплату':pending?'Повторить запрос оплаты':'Пополнить';
   topup.disabled=walletLoading||topupBusy;
   topup.setAttribute('aria-describedby','wallet-mode wallet-state');
+  if (window.DisbitTelegram) {
+    topup.hidden = true;
+    document.getElementById('wallet-mode').textContent = 'Пополнение в Telegram недоступно.';
+  }
   document.getElementById('wallet-state').textContent=walletLoading?'Обновляем депозит…'
     :walletError?'Не удалось обновить. Показаны последние загруженные данные. '+walletError
     :pending?(pending.url?`Пополнение на ${rub(pending.amount)} ждёт оплаты. Зачислим после подтверждения ЮKassa.`:`Ссылка для пополнения на ${rub(pending.amount)} ещё не получена. Повтори запрос оплаты.`)
@@ -424,6 +434,7 @@ function openLiveTopup() {
   openSheet('topup-overlay');
 }
 async function doLiveTopup(retry=true) {
+  if(window.DisbitTelegram) return;
   if(topupBusy||!authToken) return;
   const input=document.getElementById('topup-custom'), kop=selectedTopupKop(), err=document.getElementById('topup-error');
   err.hidden=true; input.removeAttribute('aria-invalid');
@@ -455,18 +466,22 @@ async function doLiveTopup(retry=true) {
   finally {topupBusy=false;btn.disabled=false;btn.removeAttribute('aria-busy');updateTopupFee();renderWallet();}
 }
 let refundBusy=false;
-function refundFree() { return Math.max(0,Number(wallet?.available||0)); }
+function refundFree() {
+  const available = Number(wallet?.available || 0);
+  return Math.max(0, Math.min(available, wallet?.refundable ?? available));
+}
 function renderRefund() {
   const input=document.getElementById('refund-amount'), go=document.getElementById('refund-go');
   const help=document.getElementById('refund-help'), status=document.getElementById('refund-status');
   if(!input) return;
   const live=!!(API&&authToken)&&liveMoney();
-  go.hidden=!live; input.disabled=!live||refundBusy||!refundFree();
+  go.hidden=!live; input.disabled=!live||refundBusy||refundFree()<100;
+  input.placeholder=live && refundFree()>=100 ? `До ${rub(refundFree())}` : '';
   if(!live) { help.textContent='Возврат станет доступен после подключения платежей.'; status.textContent='Пока недоступно.'; return; }
-  help.textContent='Деньги вернутся на карту, с которой было пополнение. Возврат отправляется в течение 5 рабочих дней, срок зачисления зависит от банка. За возврат комиссии нет; комиссия за пополнение не возвращается.';
+  help.textContent='Минимум в приложении — 1 ₽. Возврат на исходный способ оплаты. Возврат отправляется в течение 5 рабочих дней, срок зачисления зависит от банка. За возврат комиссии нет. Комиссия и сервисный сбор за пополнение не возвращаются.';
   input.max=String(refundFree()/100);
-  if(!input.value&&refundFree()) input.placeholder=`До ${rub(refundFree())}`;
-  go.disabled=refundBusy||!refundFree();
+  if(refundFree()<wallet.available) help.textContent+=' Часть остатка ждёт решения по пруфу.';
+  go.disabled=refundBusy||refundFree()<100;
   if(!refundBusy&&!status.dataset.result) status.textContent=refundFree()?`Свободно для возврата: ${rub(refundFree())}`:'Свободного остатка нет.';
 }
 async function doRefund() {

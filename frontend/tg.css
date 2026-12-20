@@ -1,12 +1,18 @@
 /* Мини-приложение Telegram: экран входа, настройки, отступы под кнопки Telegram (ТЗ, разделы 5 и 9). */
 html.tg { overscroll-behavior: none; }
-.tg .app { padding-top: var(--tg-content-top, 0px); }
-.tg .dock { bottom: calc(10px + var(--tg-safe-bottom, 0px) + env(safe-area-inset-bottom)); }
-/* Нижняя навигация поднимается над MainButton: кнопка Telegram занимает около 64 px. */
-.tg.tg-main-button .dock, .tg .tg-main-button .dock { bottom: calc(74px + var(--tg-safe-bottom, 0px) + env(safe-area-inset-bottom)); }
+.tg {
+  --tg-bottom: max(env(safe-area-inset-bottom, 0px), calc(var(--tg-safe-bottom,0px) + var(--tg-content-bottom,0px)));
+  --tg-top: max(env(safe-area-inset-top, 0px), calc(var(--tg-safe-top,0px) + var(--tg-content-top,0px)));
+}
+.tg .app { padding-top: calc(12px + var(--tg-top)); padding-bottom: calc(112px + var(--tg-bottom)); }
+/* Telegram already excludes MainButton from its webview's content height. */
+.tg #dock { bottom: calc(10px + var(--tg-bottom)); }
+.tg .tg-sheet a { display:block; text-align:center; text-decoration:none; padding:14px; border-radius:24px; }
+.tg .tg-sheet { overflow-wrap:anywhere; }
+.tg .tg-note { user-select:text; -webkit-user-select:text; }
 
 #tg-gate { position: fixed; inset: 0; z-index: 400; display: none; align-items: center; justify-content: center;
-  padding: calc(var(--sp-3) + var(--tg-safe-top, 0px)) var(--sp-3) calc(var(--sp-3) + var(--tg-safe-bottom, 0px));
+  padding: calc(var(--sp-3) + var(--tg-top)) var(--sp-3) calc(var(--sp-3) + var(--tg-bottom));
   background: var(--bg); color: var(--text); overflow-y: auto; }
 #tg-gate.on { display: flex; }
 #tg-gate[hidden] { display: none; }
@@ -22,7 +28,7 @@ html.tg { overscroll-behavior: none; }
 
 .tg-sheet-overlay { position: fixed; inset: 0; z-index: 300; display: flex; align-items: flex-end; background: rgba(0, 0, 0, 0.5); }
 .tg-sheet { width: 100%; max-height: 88vh; overflow-y: auto; display: flex; flex-direction: column; gap: var(--sp-3);
-  padding: var(--sp-4) var(--sp-3) calc(var(--sp-4) + var(--tg-safe-bottom, 0px)); background: var(--sheet-bg);
+  padding: var(--sp-4) var(--sp-3) calc(var(--sp-4) + var(--tg-bottom)); background: var(--sheet-bg);
   border-radius: var(--r-lg) var(--r-lg) 0 0; color: var(--text); }
 .tg-banner { position: fixed; left: var(--sp-3); right: var(--sp-3); top: calc(var(--sp-3) + var(--tg-content-top, 0px)); z-index: 250;
   display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); border-radius: var(--r-md);

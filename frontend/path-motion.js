@@ -413,3 +413,99 @@ function syncJourneyWheels() {
     button.setAttribute('aria-label', `${id === 'g-deadline' ? 'Срок марафона' : 'Шагов до финиша'}: ${button.textContent}. Выбрать прокруткой`);
   }
 }
+
+// Navigation uses the existing router. Only horizontal drags consume a click.
+(() => {
+  const dock = document.getElementById('dock');
+  const items = [...dock.querySelectorAll('.dock-item')];
+  let drag, suppressClick = false;
+  function reset() {
+    if (!drag) return;
+    cancelAnimationFrame(drag.frame);
+    drag = null;
+    dock.classList.remove('drag-lens');
+    dock.style.removeProperty('--drag-x');
+  }
+  dock.addEventListener('dragstart', e => e.preventDefault());
+  dock.addEventListener('pointerdown', e => {
+    suppressClick = false;
+    if (!e.isPrimary || e.button || motionReduced() || !e.target.closest('.nav-item')) return;
+    drag = {id:e.pointerId, x:e.clientX, y:e.clientY};
+  });
+  dock.addEventListener('pointermove', e => {
+    if (drag?.id !== e.pointerId) return;
+    if (!drag.bounds) {
+      const dx = Math.abs(e.clientX - drag.x), dy = Math.abs(e.clientY - drag.y);
+      if (dy > 8 && dy > dx) return reset();
+      if (dx < 8) return;
+      dock.setPointerCapture(e.pointerId);
+      drag.bounds = items.map(el => el.getBoundingClientRect());
+      dock.classList.add('drag-lens');
+    }
+    const first = drag.bounds[0], last = drag.bounds[items.length - 1];
+    const x = Math.max(0, Math.min(last.left - first.left, e.clientX - first.left - first.width/2));
+    drag.xNext = x;
+    if (!drag.frame) drag.frame = requestAnimationFrame(() => {
+      dock.style.setProperty('--drag-x', drag.xNext + 'px');
+      drag.frame = 0;
+    });
+  });
+  dock.addEventListener('pointerup', e => {
+    if (drag?.id !== e.pointerId) return;
+    const index = drag.bounds?.findIndex(r => e.clientX >= r.left && e.clientX <= r.right &&
+      e.clientY >= r.top && e.clientY <= r.bottom);
+    suppressClick = !!drag.bounds;
+    reset();
+    if (items[index]?.dataset.screen) switchScreen(items[index].dataset.screen);
+  });
+  dock.addEventListener('click', e => {
+    if (suppressClick && e.detail) { e.preventDefault(); e.stopImmediatePropagation(); }
+    suppressClick = false;
+  }, true);
+  dock.addEventListener('lostpointercapture', e => { if (e.target === dock) reset(); });
+  dock.addEventListener('pointercancel', reset);
+  window.addEventListener('pointerup', reset);
+  window.addEventListener('blur', reset);
+  window.addEventListener('resize', reset);
+
+  // Additive scale/translate leave the button's layout and native click intact.
+  let press, frame;
+  function release() {
+    if (!press) return;
+    cancelAnimationFrame(frame);
+    const {button, animation} = press;
+    press = null;
+    const style = getComputedStyle(button);
+    const scale = style.scale, translate = style.translate;
+    animation.cancel();
+    if (button.isConnected && !motionReduced()) {
+      button.animate([{scale, translate}, {scale:'0.987',translate:'0px',offset:.65},
+        {scale:'1',translate:'0px'}], {duration:220,easing:'ease-out'});
+    }
+  }
+  document.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button) return;
+    release();
+    const button = e.target.closest('button, [role="button"], a.btn-primary, a.btn-ghost');
+    if (!button || button.matches(':disabled,[aria-disabled=true],.hold-button,#intro-fp,[role=switch]') ||
+        motionReduced()) return;
+    const animation = button.animate([{scale:'1',translate:'0px'}, {scale:'1.045',translate:'0px'}],
+      {duration:110,fill:'forwards',easing:'ease-out'});
+    press = {button,animation,id:e.pointerId,x:e.clientX,y:e.clientY};
+  }, true);
+  document.addEventListener('pointermove', e => {
+    if (press?.id !== e.pointerId) return;
+    const dx = e.clientX - press.x, dy = e.clientY - press.y;
+    if (Math.abs(dx)>60 || Math.abs(dy)>36 || motionReduced()) return release();
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      const offset = (6*Math.tanh(dx/32))+'px '+(4*Math.tanh(dy/24))+'px';
+      press.animation.effect.setKeyframes([{scale:'1',translate:'0px'}, {scale:'1.045',translate:offset}]);
+    });
+  }, {passive:true});
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+    window.addEventListener(type, e => { if (press?.id === e.pointerId) release(); }, true);
+  }
+  window.addEventListener('blur',release);
+  document.addEventListener('visibilitychange',release);
+})();

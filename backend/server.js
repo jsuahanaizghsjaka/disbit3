@@ -214,11 +214,11 @@ if (moneyService) {
     if (busy) return;
     busy = true;
     try {
-      const penalties = settleClosedMoneyDays(db).filter(r => r.status);
+      const penalties = settleClosedMoneyDays(db).filter(r => r.status === 'paid');
       if (penalties.length) console.log(`[money] penalties settled: ${penalties.length}`);
       for (const r of penalties) {
         try {
-          const row = db.prepare('SELECT p.id,p.amount,h.name FROM money_penalties p JOIN habits h ON h.id=p.habit_id WHERE p.user_id=? AND p.habit_id=? AND p.day=?').get(r.userId, r.habitId, r.day);
+          const row = db.prepare('SELECT p.id,p.amount,h.name FROM money_penalties p JOIN habits h ON h.id=p.habit_id WHERE p.user_id=? AND p.habit_id=? AND p.day=? AND p.status=\'paid\'').get(r.userId, r.habitId, r.day);
           if (row) notifyPenalty(r.userId, { day: r.day, habitName: row.name, rubles: Math.round(row.amount) / 100, penaltyId: row.id });
         } catch { console.error('[telegram] penalty notice failed'); }
       }
