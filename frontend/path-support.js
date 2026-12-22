@@ -22,7 +22,7 @@ function applyMotion() {
   const select = document.getElementById('set-motion');
   if (select) select.value = settings.motion === 'reduce' ? 'reduce' : 'system';
   const hint = document.getElementById('motion-hint');
-  if (hint) hint.textContent = reducedMotion() ? 'Движение уменьшено. Отметки, прогресс и результаты сохраняются.' : 'Короткие переходы. Уменьшение движения в системе всегда имеет приоритет.';
+  if (hint) hint.textContent = reducedMotion() ? 'Движение уменьшено. Отметки, прогресс и результаты сохраняются.' : 'Если в телефоне включено «Уменьшить движение», анимации отключатся сами.';
   if (reducedMotion()) document.getAnimations().forEach(a => { try { a.finish(); } catch { a.cancel(); } });
 }
 function renderConnection() {

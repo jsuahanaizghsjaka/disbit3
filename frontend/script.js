@@ -2562,7 +2562,7 @@ function renderGrace() {
   const canBuy = (skips.bought || 0) < GRACE_MAX_BOUGHT;
   left.textContent = skipsLeft();
   sub.textContent = canBuy
-    ? `осталось в этом месяце · куплено ${skips.bought || 0} из ${GRACE_MAX_BOUGHT}${trustedSkipBits === null ? '' : ` · доступно ${trustedSkipBits} подтверждённых битов`}`
+    ? `осталось в этом месяце · куплено ${skips.bought || 0} из ${GRACE_MAX_BOUGHT}${trustedSkipBits === null ? '' : ` · у тебя ${trustedSkipBits} бит`}`
     : 'осталось в этом месяце · больше в этом месяце не открыть';
   btn.disabled = !canBuy;
   btn.textContent = canBuy ? `Купить за ${BIT_PRICE.grace} бит` : 'Лимит месяца';
@@ -2584,11 +2584,11 @@ async function buyGrace() {
   }
   if (trustedSkipBits === null) { toast('Не удалось проверить биты на сервере'); return; }
   if (!pending && trustedSkipBits < BIT_PRICE.grace) {
-    toast(`Нужно ${BIT_PRICE.grace} битов, доступно ${trustedSkipBits}`);
+    toast(`Нужно ${BIT_PRICE.grace} бит, у тебя ${trustedSkipBits}`);
     return;
   }
   graceBuying = true;
-  const accepted = await confirmAction('Купить пропуск дня?', `Стоимость: ${BIT_PRICE.grace} битов. Доступно ${trustedSkipBits}. Деньги, уже удержанные за прошлые пропуски, не вернутся.`, 'Купить', cosmeticPreview('grace'));
+  const accepted = await confirmAction('Купить пропуск дня?', `Стоимость: ${BIT_PRICE.grace} бит. У тебя ${trustedSkipBits}. Деньги, уже удержанные за прошлые пропуски, не вернутся.`, 'Купить', cosmeticPreview('grace'));
   skipsLeft();
   if (!accepted || owner !== localStorage.getItem(OWNER_KEY) || (skips.bought || 0) >= GRACE_MAX_BOUGHT) { graceBuying = false; return; }
   const requestId = pending?.requestId || crypto.randomUUID();

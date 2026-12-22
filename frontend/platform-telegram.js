@@ -324,6 +324,7 @@
       syncChrome.handler = action || (() => {});
       if (label) { main.setText(label); main.onClick(syncChrome.handler); main.show(); } else main.hide();
     });
+    document.body.classList.toggle('tg-native-create', !!main);
     document.body.classList.toggle('tg-main-button', !!label && !!WA.MainButton?.isVisible);
     // Подтверждение закрытия, пока открыта форма обещания (возможны несохранённые данные)
     guard(() => (sheet === 'add-overlay' ? WA.enableClosingConfirmation() : WA.disableClosingConfirmation()));

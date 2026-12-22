@@ -41,4 +41,5 @@ html.tg { overscroll-behavior: none; }
   font-size: .85rem; font-weight: 600; background: var(--sheet-bg); border: 1px solid var(--line); }
 .tg-banner-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 /* Создание живёт на кнопке Telegram, поэтому «+» на панели и в пустом экране убран. */
-.tg-main-button #btn-add, .tg-main-button #btn-empty-add { display: none; }
+.tg-native-create #dock #btn-add, .tg-native-create #btn-empty-add { display: none; }
+@media (max-width: 1023px) { .tg-native-create #dock { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

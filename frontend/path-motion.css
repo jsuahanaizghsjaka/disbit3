@@ -167,9 +167,6 @@ button.btn-primary:not(.hold-button,:disabled) {
 #screen-today .section-title { margin:12px 0 10px; font-size:17px }
 #screen-today .habit-list { margin-bottom:14px }
 #screen-today.no-habits :is(.progress-card,#week-strip) { display:none }
-#screen-today .empty { margin-top:18px; padding:24px 12px; border-radius:22px; background:var(--surface) }
-#screen-today .empty p { margin:12px auto 20px; color:var(--text-2); line-height:1.55 }
-#screen-today .empty p::first-line { font-size:21px; font-weight:750; color:var(--text) }
 #screen-today .empty-cta { min-height:50px }
 #screen-today .habit-name, #screen-friends .il-value { overflow-wrap:anywhere; min-width:0 }
 #goals-card #btn-goal-add { justify-content:center; background:var(--surface-2); color:var(--text); border:1px solid var(--line); min-height:48px; margin-top:14px; padding-inline:10px; border-radius:16px }
@@ -190,7 +187,6 @@ button.btn-primary:not(.hold-button,:disabled) {
 @media (max-width:355px) {
   #screen-friends .sheet-actions { grid-template-columns:1fr }
   #today-calendar { padding-inline:9px; font-size:13px }
-  #dock .di-label,#dock .fab::after { font-size:9px }
 }
 #btn-summary { display:inline-flex; width:auto; padding:0 12px; min-height:44px; align-items:center; gap:7px; font-size:14px; font-weight:650; color:var(--text); white-space:nowrap }
 #btn-summary[hidden] { display:none }

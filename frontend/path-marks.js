@@ -351,8 +351,9 @@ async function skipWholeDay() {
   if (owner !== authToken) return;
   if (skipsLeft() <= 0) { toast('Пропуски дня закончились'); return; }
   const names = waiting().map(h => `«${h.name}»`);
+  const reason = (profile.motivation?.text || '').trim();
   if (!(await confirmAction('Пропустить весь день?',
-    `Серии сохранятся, деньги не спишутся. Пропустим: ${names.slice(0, 4).join(', ')}${names.length > 4 ? ` и ещё ${names.length - 4}` : ''}. Выполненное останется.`, 'Пропустить день'))) return;
+    `${reason ? `Ты делаешь это ради: «${reason.slice(0, 120)}». ` : ''}Серии сохранятся, деньги не спишутся. Пропустим: ${names.slice(0, 4).join(', ')}${names.length > 4 ? ` и ещё ${names.length - 4}` : ''}. Выполненное останется.`, 'Пропустить день'))) return;
   const first = waiting()[0];
   if (owner !== authToken || skippingDay || !first) return;
   skippingDay = true;
