@@ -12,7 +12,7 @@ function setup(){
  const ctx=vm.createContext({Date:Clock,authToken:'qa',clientTimeZone:'Europe/Moscow',habits:[],goals:[]});
  vm.runInContext([
  section('function dateKey(', 'const SKIPS_KEY'),
- section('function habitPausedOn(', 'let pendingArchive',source('path-archive.js')),
+ section('function habitPausedOn(', 'let archiveBusy',source('path-archive.js')),
  section('function isFlexible(', 'async function setDayMark('),
  section('function isMarathon(', 'function walkerFigure(')
  ].join('\n'),ctx);

@@ -45,12 +45,12 @@ function authRequired(req, res, next) {
 
 // GET /api/wallet — сколько на депозите, что уже списано, история
 // The app returns from the payment page by itself; one fresh provider check of
-// the latest open top-up per account, at most every 10 seconds.
+// the latest open top-up per account, at most every 4 seconds.
 const lastPendingCheck = new Map();
 async function refreshPending(userId) {
   const open = db.prepare(`SELECT id FROM money_payment_intents WHERE user_id=? AND status IN ('created','pending')
     ORDER BY created_at DESC LIMIT 1`).get(userId);
-  if (!open || Date.now() - (lastPendingCheck.get(userId) || 0) < 10000) return;
+  if (!open || Date.now() - (lastPendingCheck.get(userId) || 0) < 4000) return;
   lastPendingCheck.set(userId, Date.now());
   // The wallet answer waits at most 4 s; a slower check finishes in the background.
   const check = moneyService.resumePayment(open.id, moneyReturnUrl)

@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="path-motion.css" />
   <link rel="stylesheet" href="path-auth.css" />
   <link rel="stylesheet" href="path-intro.css" />
+  <link rel="stylesheet" href="path-screens.css" />
 </head>
 <body>
   <a class="skip-link" href="#today">К основному содержимому</a>
@@ -44,15 +45,18 @@
       <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5 10 18 20 6"/></symbol>
       <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
       <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 22c4.4 0 7-2.8 7-6.5 0-3-1.6-5-3.2-6.9C14.3 6.8 13 5 13 2c-3 2-4.2 4.8-4 7.5.1 1.5-1 2-2 1-.6-.6-1-1.5-1-2.5-1.3 1.6-2 3.6-2 5.5C4 19.2 7.6 22 12 22Z"/></symbol>
-      <symbol id="i-coins" viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><path d="M14.2 4.5A6 6 0 1 1 19.5 14.2M6.5 9h5M9 6.5v5"/></symbol>
+      <symbol id="i-coins" viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><path d="M15.6 8.3a6 6 0 1 1-7.3 7.3M7 9h4M9 7v4"/></symbol>
       <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
       <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-2.5L17 22l-1.5-8"/></symbol>
       <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8M12 8v13M12 8c-2.5 0-4.5-1-4.5-3A2 2 0 0 1 12 4.6 2 2 0 0 1 16.5 5c0 2-2 3-4.5 3Z"/></symbol>
       <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9L6.5 20.2l1-6.2L3 9.6l6.2-.9L12 3Z"/></symbol>
       <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></symbol>
       <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 1 9-9c0 2.5-1.5 3.5-3 3.5h-2a2 2 0 0 0-1.5 3.3c.4.5.2 2.2-2.5 2.2Z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16.5" cy="10.5" r="1"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5.5v13M15 5.5v13"/></symbol>
+      <symbol id="i-dots" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></g></symbol>
       <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h2.5L9 5h6l2.5 3H20a1.5 1.5 0 0 1 1.5 1.5V19a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 19V9.5A1.5 1.5 0 0 1 4 8Z"/><circle cx="12" cy="14" r="3.5"/></symbol>
       <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21V3Z"/></symbol>
+      <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4.5L20 9M20 4v5h-5M20 13a8 8 0 0 1-14 4.5L4 15M4 20v-5h5"/></symbol>
       <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M14.5 5 8 12l6.5 7"/></symbol>
       <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9.5 5 16 12l-6.5 7"/></symbol>
       <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 19h16"/></symbol>
@@ -92,94 +96,69 @@
   <div class="app">
 
     <!-- ШАПКА -->
-    <header class="header">
-      <div>
-        <div class="logo">dis<span>bit</span></div>
-        <div class="header-date" id="header-date"></div>
-      </div>
-      <button class="icon-btn" id="btn-summary" aria-label="Итог дня">
-        <svg class="ic ic-s" aria-hidden="true"><use href="#i-chart"/></svg>Итог дня
-      </button>
-    </header>
+    <header class="header"><div class="logo">dis<span>bit</span></div></header>
 
     <!-- ================= ЭКРАН: СЕГОДНЯ ================= -->
     <main class="screen active" id="screen-today">
-
-      <div class="today-head"><h1 class="screen-title">Сегодня</h1>
-        <button id="today-calendar" type="button" aria-label="Открыть календарь"><svg class="ic ic-s" aria-hidden="true"><use href="#i-calendar"/></svg>Календарь</button>
-      </div>
-
-      <!-- баннер доступной награды -->
-      <div id="reward-banner" hidden></div>
-
-
-
-      <section class="progress-card">
-        <div class="progress-info">
-          <h2 class="progress-title">Прогресс</h2>
-          <p class="progress-sub"><span id="done-count">0</span> из <span id="total-count">0</span> выполнено</p>
-          <p class="at-risk" id="at-risk" hidden>
-            <svg class="ic ic-s"><use href="#i-alert"/></svg><span id="at-risk-text"></span>
-          </p>
+      <div class="today-top">
+        <div class="today-head">
+          <div><h1 class="screen-title">Сегодня</h1><p class="today-date" id="header-date"></p></div>
+          <button class="head-btn" id="today-calendar" type="button" aria-label="Открыть календарь"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></button>
+          <div class="head-menu-wrap">
+            <button class="head-btn" id="today-menu-btn" type="button" aria-label="Действия с днём" aria-expanded="false" aria-controls="today-menu"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg></button>
+            <div class="head-menu" id="today-menu" hidden>
+              <button type="button" id="today-skip"><b>Пропустить весь день</b><small id="today-skip-left"></small></button>
+            </div>
+          </div>
         </div>
-        <div class="ring">
-          <svg viewBox="0 0 120 120">
-            <circle class="ring-bg" cx="60" cy="60" r="52"></circle>
-            <circle class="ring-fg" id="ring-fg" cx="60" cy="60" r="52"></circle>
-          </svg>
-          <div class="ring-label" id="ring-label">0%</div>
+        <section class="today-progress" aria-label="Прогресс дня">
+          <p><span id="today-count"><b><span id="done-count">0</span> из <span id="total-count">0</span></b> выполнено</span><span id="today-note"></span><span class="at-risk" id="at-risk" hidden></span></p>
+          <div class="line-track" aria-hidden="true"><i id="today-fill"></i></div>
+        </section>
+        <div class="week-strip" id="week-strip"></div>
+        <button type="button" class="today-marathon" id="today-marathon" hidden>
+          <svg class="ic" aria-hidden="true"><use href="#i-target"/></svg>
+          <span class="tm-main"><span class="tm-line"><b id="today-marathon-name"></b><small id="today-marathon-steps"></small></span>
+            <span class="line-track" aria-hidden="true"><i id="today-marathon-fill"></i></span></span>
+          <svg class="ic ic-s" aria-hidden="true"><use href="#i-chev-r"/></svg>
+        </button>
+        <div class="today-reward" id="reward-banner" hidden></div>
+      </div>
+
+      <div class="today-list">
+        <div class="habit-list" id="habit-list"></div>
+
+        <div class="empty" id="empty-state" hidden>
+          <h2>С чего начнём?</h2>
+          <p>Выбери одно дело на каждый день. Можно без денег.</p>
+          <div class="example-list">
+            <button type="button" data-example="read"><svg class="ic" aria-hidden="true"><use href="#i-h-book"/></svg><span>Читать 10 страниц</span></button>
+            <button type="button" data-example="water"><svg class="ic" aria-hidden="true"><use href="#i-h-water"/></svg><span>Выпить воду</span></button>
+            <button type="button" data-example="walk"><svg class="ic" aria-hidden="true"><use href="#i-h-run"/></svg><span>Прогулка 20 минут</span></button>
+          </div>
+          <button class="btn-primary empty-cta" id="btn-empty-add">Своё обещание</button>
         </div>
-      </section>
 
-      <div class="week-strip" id="week-strip"></div>
-
-      <!-- закреплённые: всплывают наверх, секция появляется только когда есть что закрепить -->
-      <div id="pinned-block" hidden>
-        <h3 class="section-title"><svg class="ic ic-s" style="vertical-align:-3px"><use href="#i-bookmark"/></svg> Закреплённые</h3>
-        <div class="habit-list" id="pinned-list"></div>
+        <div id="offday-block" hidden>
+          <h2 class="section-title dim">Не сегодня</h2>
+          <div class="habit-list" id="offday-list"></div>
+        </div>
+        <button type="button" class="btn-ghost full" id="btn-summary" hidden>Итог дня</button>
       </div>
-
-      <h3 class="section-title" id="mine-title">Мои обещания</h3>
-      <div class="habit-list" id="habit-list"></div>
-
-      <div id="offday-block" hidden>
-        <h3 class="section-title dim">Не сегодня</h3>
-        <div class="habit-list" id="offday-list"></div>
-      </div>
-
-      <div class="empty" id="empty-state" hidden>
-        <div class="empty-art"><svg class="ic ic-xl"><use href="#i-target"/></svg></div>
-        <p>С чего начнём?<br/>Выбери одно дело на сегодня. Можно без штрафа.</p>
-        <button class="btn-primary empty-cta" id="btn-empty-add">Создать обещание</button>
-      </div>
-
-      <!-- марафон: путник идёт к цели, 1 обещание = 1 шаг. Стоит сразу под
-           обещаниями, чтобы прогресс двигался на глазах при отметке -->
-
-      <div id="walker" hidden></div>
-      <button class="quiet-link" id="all-marathons" hidden>Все марафоны</button>
-
-
-
     </main>
 
     <main class="screen" id="screen-marathon">
-      <h1 class="screen-title">Марафон</h1>
-      <button class="row-btn path-avatar-link" id="open-avatar"><svg class="ic"><use href="#i-user"/></svg><span>Персонаж и биты</span><svg class="ic"><use href="#i-chev-r"/></svg></button>
-      <div id="marathon-walker-slot"></div>
-      <section id="marathon-linked" aria-label="Обещания маршрута"></section>
-      <section class="card" id="goals-card">
-        <h2 class="card-title">Твои маршруты</h2>
-        <div id="goal-list"></div>
-        <button class="row-btn" id="btn-goal-add">
-          <svg class="ic"><use href="#i-plus"/></svg><span>Новый марафон или цель</span>
-        </button>
-      </section>
-
+      <div class="today-head"><h1 class="screen-title">Марафон</h1><button class="text-btn" id="open-avatar" type="button"></button></div>
+      <div id="walker" hidden></div>
+      <section id="marathon-linked" aria-label="Марафон сегодня"></section>
+      <button class="btn-ghost full" id="btn-goal-add" type="button">Новый марафон</button>
+      <section id="goals-card" hidden><h2 class="section-title">Другие марафоны</h2><div class="menu-list" id="goal-list"></div></section>
+      <section id="goals-manual" hidden><h2 class="section-title">Цели без шагов</h2><div class="menu-list" id="manual-list"></div></section>
+      <section id="goals-finished" hidden><h2 class="section-title">Завершённые</h2><div class="menu-list" id="finished-list"></div></section>
     </main>
 
     <!-- ================= ЭКРАН: КАЛЕНДАРЬ ================= -->
-    <main class="screen" id="screen-calendar">
+    <main class="screen" id="screen-calendar" data-parent="today">
       <h1 class="screen-title">Календарь</h1>
       <div class="cal-head">
         <button class="icon-btn" id="cal-prev" aria-label="Предыдущий месяц">
@@ -200,139 +179,76 @@
       <div class="cal-grid" id="cal-grid"></div>
 
       <div class="cal-legend">
-        <span>✓ Выполнено</span><span>м Минимум</span><span>Ⅱ Грэйс-день</span>
+        <span>✓ Выполнено</span><span>м Минимум</span><span>Ⅱ Пропуск дня</span>
         <span>• Частично</span><span>× Не выполнено</span><span>· Нет плана</span>
       </div>
 
       <section class="card" id="cal-month-stats"></section>
 
-      <!-- обещания на будущее (переехали из профиля) -->
-      <section class="card">
-        <h3 class="card-title"><svg class="ic ic-s" style="vertical-align:-3px"><use href="#i-bookmark"/></svg> Обещания на будущее</h3>
-        <div id="backlog-list"></div>
-        <button class="row-btn" id="btn-backlog-add">
-          <svg class="ic"><use href="#i-plus"/></svg><span>Записать идею</span>
-        </button>
-      </section>
     </main>
 
     <!-- ================= ЭКРАН: АВАТАР =================
          Всё, что открывается за биты: оформление, снаряжение путника,
          иконки обещаний и грэйс-дни. Биты сюда не покупаются — только
          зарабатываются выполненными обещаниями. -->
-    <main class="screen" id="screen-avatar">
+    <main class="screen" id="screen-avatar" data-parent="marathon">
       <h1 class="screen-title">Персонаж и биты</h1>
-      <div id="traveler-preview" class="traveler-preview"></div>
-
-      <section class="card bit-hero">
-        <div>
-          <div class="bh-value" id="bit-balance">0</div>
-          <div class="bh-sub">бит на счету</div>
+      <section class="card bit-hero"><div><div class="bh-value" id="bit-balance">0</div><div class="bh-sub">бит за выполненные обещания</div></div><svg class="ic bh-ic" aria-hidden="true"><use href="#i-coins"/></svg></section>
+      <section class="card" id="grace-card">
+        <h2 class="card-title">Дни пропуска</h2>
+        <div class="grace-row">
+          <div><div class="grace-left" id="grace-left">5</div><div class="grace-sub" id="grace-sub" aria-live="polite">осталось в этом месяце</div></div>
+          <button class="btn-primary" id="btn-buy-grace" type="button">Открыть</button>
         </div>
-        <svg class="ic bh-ic"><use href="#i-coins"/></svg>
+        <p class="hint">Пропуск дня сохраняет серии и отменяет списание. Каждый месяц 5 бесплатно и до 3 за биты.</p>
       </section>
-      <p class="hint bit-hint">Бит начисляется за каждое выполненное обещание и сгорает, если снять отметку. Купить биты нельзя — только заработать.</p>
-
-      <section class="card">
-        <h3 class="card-title"><svg class="ic ic-s" style="vertical-align:-3px"><use href="#i-palette"/></svg> Цвет приложения<span class="bit-chip">0</span></h3>
-        <div class="theme-grid" id="theme-grid"></div>
-      </section>
-
+      <div id="traveler-preview" class="traveler-preview"></div>
       <section class="card">
         <h3 class="card-title"><svg class="ic ic-s" style="vertical-align:-3px"><use href="#i-tool"/></svg> Снаряжение путника<span class="bit-chip">0</span></h3>
-        <p class="hint" style="margin:0 0 10px">Для пустыни, Луны и джунглей. В океане, на Эвересте и в Антарктиде используется специальная экипировка маршрута.</p>
+        <p class="hint" style="margin:0 0 10px">Для пустыни, Луны и джунглей. В других сценах своя экипировка.</p>
         <div class="gear-picker" id="gear-picker"></div>
       </section>
 
       <section class="card">
-        <h2 class="card-title">Сцены маршрутов</h2>
-        <p class="hint">Открытая сцена доступна в настройках любого марафона.</p>
+        <h2 class="card-title">Сцены марафона</h2>
         <div class="scene-picker" id="journey-scene-shop"></div>
       </section>
       <section class="card">
         <h2 class="card-title">Аватар профиля</h2>
-        <p class="hint">Фото, эмодзи и знаки не меняют путешественника.</p>
+        <p class="hint">Его видят друзья.</p>
         <button class="row-btn" id="journey-profile-avatar">Выбрать аватар</button>
       </section>
 
       <section class="card">
-        <h3 class="card-title"><svg class="ic ic-s" style="vertical-align:-3px"><use href="#i-star"/></svg> Иконки обещаний<span class="bit-chip">0</span></h3>
-        <p class="hint" style="margin:0 0 10px">Открытые иконки появляются в выборе при создании обещания.</p>
+        <h3 class="card-title"><svg class="ic ic-s" style="vertical-align:-3px"><use href="#i-star"/></svg> Значки обещаний<span class="bit-chip">0</span></h3>
+        <p class="hint" style="margin:0 0 10px">Открытые значки появятся в форме обещания.</p>
         <div class="icon-shop" id="icon-shop"></div>
       </section>
 
-      <section class="card">
-        <h3 class="card-title"><svg class="ic ic-s" style="vertical-align:-3px" aria-hidden="true"><use href="#i-heart"/></svg> Грэйс-дни</h3>
-        <p class="hint" style="margin:0 0 10px">Грэйс-день гасит один пропуск: серия сохраняется, штрафа нет. Каждый месяц доступны 5 бесплатных и до 3 дополнительных по 20 подтверждённых битов. Биты за фото станут доступны после проверки.</p>
-        <div class="grace-row">
-          <div>
-            <div class="grace-left" id="grace-left">5</div>
-            <div class="grace-sub" id="grace-sub" aria-live="polite">осталось в этом месяце</div>
-          </div>
-          <button class="btn-primary" id="btn-buy-grace">Открыть</button>
-        </div>
-      </section>
     </main>
 
     <!-- ================= ЭКРАН: СТАТИСТИКА ================= -->
     <main class="screen" id="screen-friends">
-
       <h1 class="screen-title">Друзья</h1>
-
-      <section class="card">
-        <h3 class="card-title"><svg class="ic ic-s" style="vertical-align:-3px"><use href="#i-users"/></svg> Мои друзья</h3>
-        <div id="friend-list"></div>
-        <button class="row-btn" id="btn-friend-add">
-          <svg class="ic"><use href="#i-plus"/></svg><span>Найти по логину</span>
-        </button>
-      </section>
-
-      <section class="card">
-        <h2 class="card-title">Ваш прогресс</h2>
-        <div id="friends-board"></div>
-      </section>
-
-      <!-- пригласить: свой логин + ссылка -->
-      <section class="card">
-        <h3 class="card-title"><svg class="ic ic-s" style="vertical-align:-3px"><use href="#i-users"/></svg> Пригласить друга</h3>
-        <p class="hint" style="margin:0 0 10px">После принятия заявки вы увидите прогресс друг друга.</p>
-        <div class="invite-login">
-          <span class="il-label">Твой логин</span>
-          <b class="il-value" id="my-login">—</b>
-        </div>
-        <div class="sheet-actions" style="margin-top:10px">
-          <button class="btn-ghost" id="btn-copy-invite">Копировать ссылку</button>
-          <button class="btn-primary" id="btn-share-invite">Поделиться</button>
-        </div>
-      </section>
+      <button class="btn-primary full" id="btn-friend-add" type="button">Пригласить друга</button>
+      <section id="friends-incoming" hidden></section>
+      <section id="friends-outgoing" hidden></section>
+      <section id="friend-list"></section>
     </main>
 
     <!-- ================= ЭКРАН: ДОСТИЖЕНИЯ ================= -->
-    <main class="screen" id="screen-medals">
+    <main class="screen" id="screen-medals" data-parent="profile">
 
       <h1 class="screen-title">Достижения</h1>
 
-      <section class="card">
-        <div class="ach-top">
-          <span class="ach-progress-label" id="ach-screen-count">0 / 0</span>
-          <span class="hint" style="margin:0">получено</span>
-        </div>
-        <div class="ach-bar"><div class="ach-fill" id="ach-screen-fill"></div></div>
-      </section>
-
-      <div id="ach-earned-block" hidden>
-        <h3 class="section-title">Получены</h3>
-        <div class="medal-list" id="ach-earned"></div>
-      </div>
-
-      <div id="ach-locked-block" hidden>
-        <h3 class="section-title dim">Ещё не открыты</h3>
-        <div class="medal-list" id="ach-locked"></div>
-      </div>
+      <p class="screen-lead" id="ach-screen-count"></p>
+      <div class="tile-grid medal-grid" id="ach-earned"></div>
+      <div id="ach-next-block" hidden><h2 class="section-title">Ближайшие</h2><div class="menu-list" id="ach-next"></div></div>
+      <details class="more-medals" id="ach-locked-block" hidden><summary class="quiet-link">Показать остальные</summary><div class="menu-list" id="ach-locked"></div></details>
     </main>
 
     <!-- ================= ЭКРАН: СТАТИСТИКА (общая; личная — в карточке обещания) ================= -->
-    <main class="screen" id="screen-stats">
+    <main class="screen" id="screen-stats" data-parent="profile">
 
       <h1 class="screen-title">Статистика</h1>
 
@@ -344,7 +260,6 @@
           <span class="wc-label">выполнено обещаний за неделю</span>
         </div>
         <div id="week-chart-box"></div>
-        <ul class="week-text" id="week-text" aria-label="Результаты по дням недели"></ul>
       </section>
 
       <div class="stats-grid">
@@ -365,8 +280,8 @@
         </div>
         <div class="stat-card">
           <svg class="ic stat-ic bad"><use href="#i-coins"/></svg>
-          <div class="stat-value" id="st-lost">0₽</div>
-          <div class="stat-label">сумма штрафов</div>
+          <div class="stat-value" id="st-lost">0 ₽</div>
+          <div class="stat-label">удержано</div>
         </div>
       </div>
 
@@ -374,109 +289,73 @@
         <h3 class="card-title">История · <span id="hm-weeks-label"></span></h3>
         <div class="chips" id="hm-chips"></div>
         <div class="heatmap-wrap">
-          <div class="hm-daynames"><span>Пн</span><span>Ср</span><span>Пт</span></div>
+          <div class="hm-daynames" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
           <div class="heatmap" id="heatmap"></div>
         </div>
         <div class="hm-legend">
-          <span>провал</span>
+          <span>пропуск</span>
           <i class="hm-cell fail"></i>
           <i class="hm-cell l1"></i>
           <i class="hm-cell l2"></i>
           <i class="hm-cell l3"></i>
-          <span>всё</span>
+          <span>всё сделано</span>
         </div>
         <details class="chart-text"><summary>История текстом</summary><ul id="heatmap-text"></ul></details>
       </section>
 
       <section class="card">
-        <h3 class="card-title">Стрики</h3>
+        <h3 class="card-title">Серии</h3>
         <div id="streak-list"></div>
       </section>
 
-      <section class="card">
-        <h3 class="card-title">История штрафов</h3>
-        <p class="sim-note" data-payment-note>Режим платежей уточняется.</p>
+      <section class="card" id="stats-holds">
+        <h3 class="card-title">Удержания из депозита</h3>
         <div id="ledger-list"></div>
       </section>
     </main>
 
     <!-- ================= ЭКРАН: ПРОФИЛЬ ================= -->
     <main class="screen" id="screen-profile">
-
       <h1 class="screen-title">Профиль</h1>
-
       <section class="profile-hero">
         <div class="avatar" id="profile-avatar">?</div>
         <div class="profile-name-box">
           <h2 class="profile-name" id="profile-name">Без имени</h2>
           <p class="profile-login" id="profile-login"></p>
-          <p class="profile-since" id="profile-since"></p>
         </div>
-        <button class="icon-btn" id="btn-profile-edit" aria-label="Редактировать профиль">
-          <svg class="ic"><use href="#i-pencil"/></svg>
-        </button>
+        <button class="head-btn" id="btn-profile-edit" type="button" aria-label="Изменить имя и аватар"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button>
       </section>
 
-      <!-- достижения: компактная карточка, вся коллекция — на отдельном экране -->
-      <a class="card ach-card" id="ach-card" href="#medals"
-        aria-label="Открыть достижения">
-        <div class="ach-top">
-          <h3 class="card-title" style="margin:0">
-            <svg class="ic ic-s" style="vertical-align:-3px"><use href="#i-award"/></svg> Достижения
-          </h3>
-          <span class="ach-count" id="ach-count">0 / 0</span>
-        </div>
-        <div class="ach-preview" id="ach-preview"></div>
-        <div class="ach-bar"><div class="ach-fill" id="ach-fill"></div></div>
-      </a>
+      <div class="tile-grid">
+        <a class="tile" id="ach-card" href="#medals" data-go="medals">
+          <span class="tile-art" id="ach-preview" aria-hidden="true"></span><b>Достижения</b><small id="ach-count"></small></a>
+        <a class="tile" id="rewards-card" href="#rewards" data-go="rewards">
+          <span class="tile-art is-gold" aria-hidden="true"><svg class="ic"><use href="#i-gift"/></svg></span><b>Награды</b><small id="reward-next"></small></a>
+      </div>
 
-      <!-- мотивация -->
-      <section class="card">
-        <h3 class="card-title"><svg class="ic ic-s" style="vertical-align:-3px"><use href="#i-zap"/></svg> Мотивация</h3>
-        <div class="motivation-level">
-          <input type="range" class="slider" id="mot-level" min="0" max="100" step="5" value="50"
-            aria-label="Уровень мотивации" />
-          <output id="mot-out" for="mot-level">50%</output>
-        </div>
-        <p id="mot-read" class="mot-read" hidden></p>
-        <label class="field-label" id="mot-text-label" for="mot-text">Что тебя мотивирует</label>
-        <textarea class="field-textarea" id="mot-text" maxlength="500"
-          placeholder="Что тебя мотивирует? Твои цели, желания, ради чего всё это…"></textarea>
-        <p class="hint" id="mot-private">Личный текст. Друзья его не видят.</p>
-        <div class="sheet-actions" style="margin-top:12px">
-          <button class="btn-ghost" id="mot-edit" hidden>Изменить</button>
-          <button class="btn-primary" id="mot-save">Сохранить мотивацию</button>
-        </div>
-      </section>
+      <a class="menu-list menu-row menu-deposit" id="deposit-card" href="#deposit" data-go="deposit"><span><b>Депозит</b><small id="deposit-short"></small></span><svg class="ic" aria-hidden="true"><use href="#i-chev-r"/></svg></a>
 
-      <!-- награды -->
-      <section class="card">
-        <h3 class="card-title"><svg class="ic ic-s" style="vertical-align:-3px"><use href="#i-gift"/></svg> Награды за серии</h3>
-        <p class="hint" style="margin:0 0 8px">Сам выбираешь, чем себя порадовать за стрик. Дошёл до цели — получай.</p>
-        <div id="reward-list"></div>
-        <button class="row-btn" id="btn-reward-add">
-          <svg class="ic"><use href="#i-plus"/></svg><span>Добавить награду</span>
-        </button>
-      </section>
+      <nav class="menu-list" aria-label="Мой прогресс">
+        <a class="menu-row" href="#stats" data-go="stats" id="btn-open-stats"><span>Статистика</span><svg class="ic" aria-hidden="true"><use href="#i-chev-r"/></svg></a>
+        <a class="menu-row" href="#motivation" data-go="motivation"><span>Ради чего</span><svg class="ic" aria-hidden="true"><use href="#i-chev-r"/></svg></a>
+        <a class="menu-row" href="#archive" data-go="archive"><span>Архив и идеи</span><svg class="ic" aria-hidden="true"><use href="#i-chev-r"/></svg></a>
+      </nav>
+      <nav class="menu-list" aria-label="Аккаунт и помощь">
+        <a class="menu-row" href="#account" data-go="account"><span>Аккаунт</span><svg class="ic" aria-hidden="true"><use href="#i-chev-r"/></svg></a>
+        <a class="menu-row" href="#settings" data-go="settings"><span>Настройки</span><svg class="ic" aria-hidden="true"><use href="#i-chev-r"/></svg></a>
+        <a class="menu-row" href="#help" data-go="help"><span>Помощь и документы</span><svg class="ic" aria-hidden="true"><use href="#i-chev-r"/></svg></a>
+      </nav>
+    </main>
 
-      <!-- депозит: деньги на кону лежат заранее, штраф списывается отсюда -->
-      <section class="card" id="wallet-card" hidden>
-        <div class="deposit-title">
-          <h3 class="card-title"><svg class="ic ic-s" style="vertical-align:-3px"><use href="#i-coins"/></svg> Депозит</h3>
-          <button type="button" class="btn-ghost" id="wallet-retry" aria-label="Обновить депозит">Обновить</button>
-        </div>
-        <p class="wallet-mode" id="wallet-mode"></p>
-        <div class="wallet-top">
-          <div>
-            <div class="wallet-balance" id="wallet-balance">0 ₽</div>
-            <div class="wallet-sub" id="wallet-sub">на кону</div>
-          </div>
-          <button class="btn-primary wallet-topup" id="btn-topup">Пополнить</button>
-        </div>
-        <p class="sim-note" id="wallet-sim" hidden>
-          <svg class="ic ic-s"><use href="#i-alert"/></svg>
-          Пополнение пока недоступно. Показанные суммы — внутренние записи приложения.
-        </p>
+    <!-- ================= ЭКРАН: ДЕПОЗИТ ================= -->
+    <main class="screen" id="screen-deposit" data-parent="profile">
+      <h1 class="screen-title">Депозит</h1>
+      <p class="payment-result" id="payment-result" role="status" hidden></p>
+      <section id="wallet-card" aria-label="Депозит">
+        <p class="wallet-label" id="wallet-label">Свободно</p>
+        <div class="wallet-balance" id="wallet-balance">—</div>
+        <p class="wallet-sub" id="wallet-sub"></p>
+        <p class="hint" id="wallet-sim" hidden></p>
         <div class="wallet-legal" id="wallet-legal" hidden>
           <p class="hint">Опубликована редакция соглашения от 17 ноября 2026 года. Чтобы пополнять депозит и включать денежные условия, прими её.</p>
           <label class="auth-consent"><input type="checkbox" id="legal-accept-terms" /><span>Мне исполнилось 16 лет. Принимаю <a href="terms.html" target="_blank" rel="noopener">пользовательское соглашение</a> и <a href="terms.html#content" target="_blank" rel="noopener">правила контента</a></span></label>
@@ -484,78 +363,79 @@
           <button class="btn-ghost full" id="legal-accept-go" type="button">Принять редакцию</button>
         </div>
         <p id="wallet-state" class="hint" role="status"></p>
-        <details id="deposit-rules" hidden><summary>Условия списания</summary><div id="deposit-items"></div></details>
-
-        <details class="refund-info" id="refund-box"><summary>Возврат остатка</summary>
-          <div class="refund-caption"><label class="field-label" for="refund-amount">Сумма, ₽</label>
-            <button type="button" class="btn-ghost" id="refund-all" hidden>Вся сумма</button>
-          </div>
-          <input id="refund-amount" class="field-input" type="text" inputmode="decimal" maxlength="12" required disabled aria-describedby="refund-status refund-help">
-          <button class="btn-primary full refund-go" id="refund-go" type="button" hidden>Вернуть на карту</button><p id="refund-status" class="hint" role="status">Пока недоступно.</p>
-          <p class="hint" id="refund-help">Возврат станет доступен после подключения платежей.</p>
-          <a href="terms.html#refunds" target="_blank" rel="noopener">Правила возврата и обращение по почте</a>
-        </details>
-        <div class="wallet-history-heading"><h4 class="history-heading">Последние операции</h4><a class="history-link" href="#operations">История</a></div>
-        <div id="wallet-history"></div>
-      </section>
-
-      <!-- общая статистика: личная по каждому обещанию — в его карточке -->
-      <section class="card">
-        <h3 class="card-title"><svg class="ic ic-s" style="vertical-align:-3px"><use href="#i-chart"/></svg> Статистика</h3>
-        <p class="hint" style="margin:0 0 8px">Статистика по отдельному обещанию — тапни его карточку на главной.</p>
-        <a class="row-btn" id="btn-open-stats" href="#stats">
-          <svg class="ic"><use href="#i-chart"/></svg><span>Общая статистика</span>
-        </a>
-      </section>
-
-      <!-- календарь: из дока убран (его слот занял «Аватар»), вход отсюда -->
-      <section class="card">
-        <h3 class="card-title"><svg class="ic ic-s" style="vertical-align:-3px"><use href="#i-calendar"/></svg> Календарь</h3>
-        <p class="hint" style="margin:0 0 8px">История по дням: можно доотметить или снять отметку задним числом.</p>
-        <a class="row-btn" id="btn-open-calendar" href="#calendar">
-          <svg class="ic"><use href="#i-calendar"/></svg><span>Открыть календарь</span>
-        </a>
-      </section>
-
-      <!-- аккаунт -->
-      <section class="card">
-        <h3 class="card-title"><svg class="ic ic-s" style="vertical-align:-3px"><use href="#i-lock"/></svg> Аккаунт</h3>
-        <div id="acc-box"></div>
-      </section>
-
-      <!-- настройки -->
-      <section class="card">
-        <h3 class="card-title">Настройки</h3>
-        <button type="button" class="row-btn" id="profile-password">Изменить пароль</button>
-        <button type="button" class="row-btn" id="profile-google" hidden>Привязать Google</button>
-        <div class="setting-row">
-          <span id="set-offday-label">Показывать блок «Не сегодня»</span>
-          <button type="button" class="aswitch" id="set-offday" role="switch"
-            aria-checked="false" aria-labelledby="set-offday-label">
-            <span class="as-glow" aria-hidden="true"></span>
-            <span class="as-track" aria-hidden="true"><span class="as-fill"></span></span>
-            <span class="as-thumb" aria-hidden="true"><span class="as-thumb-art"></span></span>
-          </button>
+        <button type="button" class="btn-ghost full" id="wallet-retry" hidden>Повторить</button>
+        <button class="btn-primary full" id="btn-topup" type="button">Пополнить</button>
+        <button class="btn-ghost full" id="refund-open" type="button" hidden>Вернуть на карту</button>
+        <div id="deposit-rules" hidden><h2 class="section-title">Обещания с удержанием</h2><div class="menu-list" id="deposit-items"></div><p class="hint" id="deposit-note"></p></div>
+        <div id="wallet-history-block" hidden>
+          <h2 class="section-title">Операции</h2>
+          <div class="menu-list" id="wallet-history"></div>
+          <a class="quiet-link history-link" href="#operations" data-go="operations">Все операции</a>
         </div>
-        <div class="setting-row">
-          <span id="set-settle-label">Итог дня при запуске</span>
-          <button type="button" class="aswitch" role="switch" aria-checked="true" disabled
-            aria-labelledby="set-settle-label">
-            <span class="as-glow" aria-hidden="true"></span>
-            <span class="as-track" aria-hidden="true"><span class="as-fill"></span></span>
-            <span class="as-thumb" aria-hidden="true"><span class="as-thumb-art"></span></span>
-          </button>
-        </div>
-        <p class="hint">Прошедшие дни проверяются при запуске. Этот расчёт нельзя отключить в настройках.</p>
-        <div class="setting-row">
-          <label for="set-motion">Движение интерфейса</label>
-          <select id="set-motion" name="motion"><option value="system">Как в системе</option><option value="reduce">Уменьшить</option></select>
-        </div>
-        <p class="hint" id="motion-hint"></p>
-        <p class="hint" id="notif-browser">Напоминания доступны только в установленном приложении. Браузер не отправляет их в фоне.</p>
+      </section>
+    </main>
 
-        <!-- Напоминания. Локальные уведомления есть только в приложении:
-             в браузере плагина нет и весь блок остаётся скрытым. -->
+    <!-- ================= ЭКРАН: ИСТОРИЯ ДЕПОЗИТА ================= -->
+    <main class="screen" id="screen-operations" data-parent="deposit">
+      <h1 class="screen-title">Операции</h1>
+      <div class="menu-list" id="operations-list" aria-label="Операции по депозиту"></div>
+      <p class="hint" id="operations-state" role="status"></p>
+      <button class="btn-ghost full" id="operations-more" type="button" hidden>Показать ещё</button>
+    </main>
+
+    <!-- ================= ЭКРАН: НАГРАДЫ ================= -->
+    <main class="screen" id="screen-rewards" data-parent="profile">
+      <h1 class="screen-title">Награды</h1>
+      <p class="hint">Выбери, чем порадуешь себя за серию дней подряд. Когда серия дойдёт, награда появится на «Сегодня».</p>
+      <div class="menu-list" id="reward-list"></div>
+      <button class="btn-primary full" id="btn-reward-add" type="button">Добавить награду</button>
+    </main>
+
+    <!-- ================= ЭКРАН: РАДИ ЧЕГО ================= -->
+    <main class="screen" id="screen-motivation" data-parent="profile">
+      <h1 class="screen-title">Ради чего</h1>
+      <label class="field-label" for="mot-text">Зачем тебе эти обещания</label>
+      <textarea class="field-textarea" id="mot-text" maxlength="500" placeholder="Например: хочу больше сил и времени на семью"></textarea>
+      <p class="hint" id="mot-private">Покажем этот текст, когда захочешь пропустить день. Друзья его не видят.</p>
+      <button class="btn-primary full" id="mot-save" type="button">Сохранить</button>
+    </main>
+
+    <!-- ================= ЭКРАН: АРХИВ И ИДЕИ ================= -->
+    <main class="screen" id="screen-archive" data-parent="profile">
+      <h1 class="screen-title">Архив и идеи</h1>
+      <h2 class="section-title">Архив</h2>
+      <div class="menu-list" id="archive-list"></div>
+      <h2 class="section-title">Идеи на будущее</h2>
+      <div class="menu-list" id="backlog-list"></div>
+      <button class="btn-ghost full" id="btn-backlog-add" type="button">Записать идею</button>
+    </main>
+
+    <!-- ================= ЭКРАН: АККАУНТ ================= -->
+    <main class="screen" id="screen-account" data-parent="profile">
+      <h1 class="screen-title">Аккаунт</h1>
+      <div class="menu-list" id="acc-box"></div>
+      <div class="menu-list" id="account-actions">
+        <button type="button" class="menu-row" id="profile-password"><span>Изменить пароль</span></button>
+        <button type="button" class="menu-row" id="profile-google" hidden><span>Привязать Google</span></button>
+      </div>
+      <h2 class="section-title">Данные на устройстве</h2>
+      <p class="hint" id="data-scope">В файл попадут обещания, история, оформление и настройки. Депозита, фото и паролей в нём нет.</p>
+      <div class="menu-list">
+        <button class="menu-row" id="btn-export" type="button"><span>Скачать мои данные</span></button>
+        <button class="menu-row" id="btn-import" type="button"><span>Загрузить из файла</span></button>
+        <button class="menu-row danger" id="btn-wipe" type="button"><span>Очистить это устройство</span></button>
+      </div>
+      <input type="file" id="import-file" accept="application/json" hidden />
+      <p id="data-status" class="hint" role="status" tabindex="-1" hidden></p>
+      <a class="quiet-link danger" href="delete-account.html">Удалить аккаунт</a>
+    </main>
+
+    <!-- ================= ЭКРАН: НАСТРОЙКИ ================= -->
+    <main class="screen" id="screen-settings" data-parent="profile">
+      <h1 class="screen-title">Настройки</h1>
+      <h2 class="section-title">Напоминания</h2>
+      <section class="card">
+        <p class="hint" id="notif-browser">Напоминания работают в приложении для телефона и в Telegram.</p>
         <div id="notif-block" hidden>
           <div class="setting-row">
             <span id="set-notif-label">Напоминания</span>
@@ -587,46 +467,42 @@
           <p class="hint" id="notif-status" role="status"></p>
           <details id="notif-help" hidden><summary>Как разрешить уведомления</summary><p>В настройках телефона открой «Приложения» → disbit → «Уведомления» и разреши показ. Затем вернись сюда и включи напоминания.</p><button class="btn-secondary" id="notif-check" type="button">Проверить разрешение</button></details>
         </div>
-        <div class="capability-note"><b>Блокировка приложений</b><span>Доступность зависит от устройства и разрешения на ограничение приложений.</span><button class="row-btn" type="button" id="capability-open">Настройки блокировки</button></div>
       </section>
-
-      <!-- данные -->
-      <section class="card">
-        <h3 class="card-title">Данные</h3>
-        <p class="hint" id="data-scope">JSON содержит локальную копию обещаний, истории, оформления и настроек. Баланс депозита, медиафайлы и пароли в неё не входят.</p>
-        <a class="row-btn" href="delete-account.html">Удалить аккаунт и данные</a>
-        <a class="row-btn" href="support.html">Поддержка</a>
-        <a class="row-btn" href="safety.html">Пожаловаться или заблокировать пользователя</a>
-        <button class="row-btn" id="btn-export">
-          <svg class="ic"><use href="#i-download"/></svg><span>Экспорт данных (JSON)</span>
-        </button>
-        <button class="row-btn" id="btn-import">
-          <svg class="ic"><use href="#i-upload"/></svg><span>Импорт данных</span>
-        </button>
-        <input type="file" id="import-file" accept="application/json" hidden />
-        <button class="row-btn danger" id="btn-wipe">
-          <svg class="ic"><use href="#i-trash"/></svg><span>Очистить данные на устройстве</span>
-        </button>
-        <p id="data-status" class="hint" role="status" tabindex="-1" hidden></p>
-        <a class="row-btn" href="privacy.html?from=profile">
-          <svg class="ic"><use href="#i-lock"/></svg><span>Политика конфиденциальности</span>
-        </a>
-      </section>
-
-      <p class="about-note">Режим платежей указан в депозите. Блокировка приложений пока недоступна.</p>
+      <h2 class="section-title">Вид</h2>
+      <section class="card theme-card"><p class="menu-title">Цвет приложения</p><div class="theme-grid" id="theme-grid"></div></section>
+      <div class="menu-list">
+        <div class="setting-row menu-row">
+          <span id="set-offday-label">Показывать обещания не на сегодня</span>
+          <button type="button" class="aswitch" id="set-offday" role="switch" aria-checked="false" aria-labelledby="set-offday-label">
+            <span class="as-glow" aria-hidden="true"></span>
+            <span class="as-track" aria-hidden="true"><span class="as-fill"></span></span>
+            <span class="as-thumb" aria-hidden="true"><span class="as-thumb-art"></span></span>
+          </button>
+        </div>
+        <div class="setting-row menu-row">
+          <label for="set-motion">Движение</label>
+          <select id="set-motion" name="motion"><option value="system">Как в системе</option><option value="reduce">Уменьшить</option></select>
+        </div>
+      </div>
+      <p class="hint" id="motion-hint"></p>
+      <div id="capability-note" hidden>
+        <h2 class="section-title">Блокировка приложений</h2>
+        <div class="menu-list"><button class="menu-row" type="button" id="capability-open"><span>Настроить блокировку</span><svg class="ic" aria-hidden="true"><use href="#i-chev-r"/></svg></button></div>
+      </div>
     </main>
 
-    <!-- ================= ЭКРАН: ИСТОРИЯ ДЕПОЗИТА ================= -->
-    <main class="screen" id="screen-operations">
-      <a class="history-back" href="#profile">← Профиль</a>
-      <h1 class="screen-title">История операций</h1>
-      <p class="hint">Все операции по депозиту. Нажми запись, чтобы увидеть подробности.</p>
-      <section class="card" aria-label="Операции по депозиту">
-        <p class="wallet-mode" id="operations-mode"></p>
-        <div id="operations-list"></div>
-        <p class="hint" id="operations-state" role="status"></p>
-        <button class="btn-ghost full" id="operations-more" hidden>Показать ещё</button>
-      </section>
+    <!-- ================= ЭКРАН: ПОМОЩЬ ================= -->
+    <main class="screen" id="screen-help" data-parent="profile">
+      <h1 class="screen-title">Помощь и документы</h1>
+      <div class="menu-list">
+        <a class="menu-row" href="support.html"><span>Написать в поддержку</span><svg class="ic" aria-hidden="true"><use href="#i-chev-r"/></svg></a>
+        <a class="menu-row" href="safety.html"><span>Пожаловаться на пользователя</span><svg class="ic" aria-hidden="true"><use href="#i-chev-r"/></svg></a>
+      </div>
+      <div class="menu-list">
+        <a class="menu-row" href="terms.html"><span>Пользовательское соглашение</span><svg class="ic" aria-hidden="true"><use href="#i-chev-r"/></svg></a>
+        <a class="menu-row" href="privacy.html?from=profile"><span>Политика конфиденциальности</span><svg class="ic" aria-hidden="true"><use href="#i-chev-r"/></svg></a>
+        <a class="menu-row" href="consent.html"><span>Согласие на обработку данных</span><svg class="ic" aria-hidden="true"><use href="#i-chev-r"/></svg></a>
+      </div>
     </main>
 
     <!-- ПЛАВАЮЩИЙ GLASS-ДОК (по мотивам dock.tsx: гауссова магнификация) -->
@@ -671,92 +547,83 @@
       <div class="sheet-handle"></div>
       <h2 class="sheet-title" id="add-title">Новое обещание</h2>
 
-      <label class="field-label" for="f-name">Название</label>
-      <input class="field-input" id="f-name" type="text" placeholder="Например: Читать 20 страниц" maxlength="40" autocomplete="off" />
-      <span class="hint" id="name-limit" hidden></span>
-      <div class="habit-preview" id="habit-preview" aria-label="Предпросмотр обещания"></div>
+      <label class="field-label" for="f-name">Что обещаешь</label>
+      <input class="field-input" id="f-name" type="text" placeholder="Например: Читать 20 страниц" maxlength="60" autocomplete="off" />
+      <span class="hint" id="name-limit" role="status" hidden></span>
 
-      <span class="field-label">Иконка</span>
-      <div class="picker" id="icon-picker"></div>
-
-      <span class="field-label">Акцент карточки</span>
-      <div class="picker" id="color-picker"></div>
-
-      <span class="field-label">Расписание</span>
-      <div class="seg" id="schedule-mode"><button class="seg-btn active" data-schedule="fixed" type="button">По дням</button><button class="seg-btn" data-schedule="flex" type="button">N дней в неделю</button></div>
-      <span class="field-label" id="fixed-days-label">Дни недели <span class="days-count" id="days-count">7 в неделю</span></span>
-      <div class="day-picker" id="day-picker"></div>
-
-      <!-- гибкий режим: N раз в неделю вместо строгих дней -->
-      <section class="card wt-card off" id="wt-card">
-        <div class="wt-row">
-          <div>
-            <h3 class="wt-title">Сколько дней в неделю</h3>
-            <span class="sr-only" id="wt-sub">Строго по выбранным дням</span>
-          </div>
+      <div class="terms-lockable">
+        <span class="field-label" id="fixed-days-label">Дни</span>
+        <div class="day-picker" id="day-picker" role="group" aria-labelledby="fixed-days-label"></div>
+        <section class="wt-card off" id="wt-card" aria-label="Сколько дней в неделю">
+          <span class="field-label">Сколько дней в неделю, любые</span>
           <div class="wt-stepper">
             <button type="button" class="wt-step" id="wt-minus" aria-label="Меньше дней в неделю">−</button>
             <span class="ac wt-count" id="wt-count" role="status" aria-live="polite"></span>
             <button type="button" class="wt-step" id="wt-plus" aria-label="Больше дней в неделю">+</button>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <span class="field-label">Цель</span>
-      <div class="seg" id="goal-type">
-        <button class="seg-btn active" data-goal="check">Отметить</button>
-        <button class="seg-btn" data-goal="count">Счётчик</button>
+        <label class="field-label" id="minimum-label" for="f-min">Минимум, если нет сил</label>
+        <input class="field-input" id="f-min" type="text" maxlength="60" placeholder="Например: 1 страница" autocomplete="off" aria-describedby="minimum-hint" />
+        <p class="hint" id="minimum-hint">Сохранит серию и отменит списание. Можно не заполнять.</p>
       </div>
-      <div class="count-fields" id="count-fields" hidden>
-        <input class="field-input small" id="f-target" type="number" inputmode="numeric" min="1" value="5" aria-label="Сколько раз" />
-        <input class="field-input" id="f-unit" type="text" placeholder="Страниц, стаканов…" maxlength="14" aria-label="Единица измерения" />
-      </div>
+      <p class="hint terms-lock-note" id="terms-lock-note" hidden></p>
 
-      <section class="extra-conditions" id="extra-conditions" aria-labelledby="minimum-label">
-      <label class="field-label" id="minimum-label" for="f-min">Минимум</label>
-      <input class="field-input" id="f-min" type="text" maxlength="60"
-        placeholder="Например: прочитать 1 страницу" />
-      <p class="hint">Минимум сохраняет серию. По правилам сервиса он не освобождает от неустойки.</p>
-      </section>
-
-      <span class="field-label">Условия пропуска</span>
-      <div class="seg" id="stake-mode">
-        <button class="seg-btn active" data-stake="money"><svg class="ic ic-s"><use href="#i-coins"/></svg>Деньги</button>
-        <button class="seg-btn" data-stake="lock" disabled aria-describedby="lock-unavailable"><svg class="ic ic-s"><use href="#i-lock"/></svg>Недоступно</button>
-      </div>
-      <p class="hint" id="lock-unavailable">Блокировка других приложений пока не поддерживается. Старые обещания сохраняются, но приложения не блокируют.</p>
-
-      <div class="stake-money" id="stake-money">
-        <div class="count-fields">
-          <input class="field-input small" id="f-amount" type="number" inputmode="numeric" min="0" step="1" value="100" aria-label="Сумма штрафа" />
-          <span class="suffix">₽ за пропуск</span><button type="button" class="quiet-link" id="no-stake">Без штрафа</button>
+      <details class="form-step" id="more-step">
+        <summary><span><b>Дополнительно</b><small>Значок, цвет, счётчик, дни в неделю</small></span><svg class="ic" aria-hidden="true"><use href="#i-chev-r"/></svg></summary>
+        <div class="form-step-body">
+          <span class="field-label">Значок</span>
+          <div class="picker" id="icon-picker" role="group" aria-label="Значок"></div>
+          <span class="field-label">Цвет</span>
+          <div class="picker" id="color-picker" role="group" aria-label="Цвет"></div>
+          <div class="terms-lockable">
+            <span class="field-label">Как отмечать</span>
+            <div class="seg" id="goal-type">
+              <button class="seg-btn active" data-goal="check" type="button">Одним нажатием</button>
+              <button class="seg-btn" data-goal="count" type="button">Счётчиком</button>
+            </div>
+            <div class="count-fields" id="count-fields" hidden>
+              <input class="field-input small" id="f-target" type="number" inputmode="numeric" min="1" max="999" value="5" aria-label="Сколько раз" />
+              <input class="field-input" id="f-unit" type="text" placeholder="Страниц, стаканов…" maxlength="14" aria-label="Единица измерения" />
+            </div>
+            <span class="field-label">Расписание</span>
+            <div class="seg" id="schedule-mode"><button class="seg-btn active" data-schedule="fixed" type="button">По дням</button><button class="seg-btn" data-schedule="flex" type="button">N дней в неделю</button></div>
+          </div>
         </div>
-        <div class="seg" id="recipient">
-          <button class="seg-btn" data-rec="charity" disabled hidden>Недоступно</button>
-          <button class="seg-btn active" data-rec="creators"><svg class="ic ic-s"><use href="#i-tool"/></svg>Создателям</button>
-        </div>
-        <div class="money-terms" id="money-terms" hidden>
-          <p class="hint" id="money-terms-state"></p>
-          <label class="auth-consent" id="money-terms-row"><input type="checkbox" id="f-money-accept" /><span id="money-terms-text"></span></label>
-        </div>
-      </div>
+      </details>
 
-      <div class="stake-lock" id="stake-lock" hidden>
-        <div class="count-fields">
-          <input class="field-input small" id="f-lock-mins" type="number" inputmode="numeric"
-            min="15" step="15" value="60" aria-label="На сколько блокировать" disabled />
-          <span class="suffix" id="f-lock-suffix">минут за пропуск</span>
+      <details class="form-step" id="money-step">
+        <summary><span><b id="money-step-title">Добавить деньги</b><small id="money-step-state">Сейчас без денег</small></span><svg class="ic" aria-hidden="true"><use href="#i-chev-r"/></svg></summary>
+        <div class="form-step-body">
+          <div class="seg" id="stake-mode" hidden>
+            <button class="seg-btn active" data-stake="money" type="button">Деньги</button>
+            <button class="seg-btn" data-stake="lock" type="button" disabled aria-describedby="lock-unavailable">Блокировка</button>
+          </div>
+          <p class="hint" id="lock-unavailable" hidden></p>
+          <div class="stake-money" id="stake-money">
+            <p class="hint" id="money-terms-state"></p>
+            <div id="money-terms" hidden>
+              <label class="field-label" for="f-amount">Сколько списать из депозита за пропуск</label>
+              <div class="amount-row"><input class="field-input" id="f-amount" type="number" inputmode="numeric" min="0" step="1" value="0" /><span class="suffix">₽</span><button type="button" class="text-btn" id="no-stake">Без денег</button></div>
+              <label class="auth-consent" id="money-terms-row"><input type="checkbox" id="f-money-accept" /><span id="money-terms-text"></span></label>
+            </div>
+          </div>
+          <div class="stake-lock" id="stake-lock" hidden>
+            <div class="count-fields">
+              <input class="field-input small" id="f-lock-mins" type="number" inputmode="numeric" min="15" step="15" value="60" aria-label="На сколько блокировать" disabled />
+              <span class="suffix" id="f-lock-suffix">минут за пропуск</span>
+            </div>
+            <input class="field-input" id="f-apps" type="text" placeholder="Приложения" aria-label="Приложения для ограничения" disabled />
+            <div id="lock-app-list" hidden></div>
+            <p class="hint" id="lock-note">Блокировка пока не действует: настройки сохранены, но приложения не ограничены.</p>
+          </div>
         </div>
-        <input class="field-input" id="f-apps" type="text" placeholder="Приложения" aria-label="Приложения для ограничения" disabled />
-        <div id="lock-app-list" hidden></div>
-        <p class="hint" id="lock-note">Ограничение приложений пока не действует: настройки сохранены, но ничего не блокируют. Денежный штраф можно выбрать отдельно.</p>
-      </div>
+      </details>
 
-      <p class="form-summary" id="habit-summary"></p>
       <p class="form-error" id="habit-form-error" role="alert" hidden></p>
       <div class="sheet-actions">
-        <button class="btn-ghost" id="btn-cancel">Отмена</button>
-        <button class="btn-primary" id="btn-save">Дать обещание</button>
+        <button class="btn-primary" id="btn-save" type="button">Создать</button>
+        <button class="quiet-link" id="btn-cancel" type="button">Отмена</button>
       </div>
     </div>
   </div>
@@ -792,9 +659,7 @@
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="topup-title">
       <div class="sheet-handle"></div>
       <h2 class="sheet-title" id="topup-title">Пополнить депозит</h2>
-      <p id="topup-mode" class="sim-note"></p>
       <p class="hint" id="topup-help">Депозит — обеспечительный платёж: неустойка за невыполненное обещание засчитывается из него. Карта не привязывается, свободный остаток можно вернуть.</p>
-      <p class="hint"><a href="terms.html#refunds" target="_blank" rel="noopener">Условия пополнения и возврата</a></p>
 
       <div class="topup-amounts" id="topup-amounts">
         <button class="topup-chip" data-sum="10000">100 ₽</button>
@@ -806,7 +671,8 @@
       <label class="field-label" for="topup-custom">Другая сумма, ₽</label>
       <input class="field-input" id="topup-custom" name="topup-amount" type="number" inputmode="decimal"
         min="1" max="10000" step="0.01" placeholder="Например, 300…" autocomplete="off" aria-describedby="topup-error" />
-      <p class="hint">От 1 до 10 000 ₽ за одно пополнение. Депозит — не больше 100 000 ₽.</p>
+      <p class="hint">От 1 до 10 000 ₽ за раз, всего в депозите до 100 000 ₽. <a href="terms.html#refunds" target="_blank" rel="noopener">Условия пополнения и возврата</a></p>
+      <p class="hint" id="topup-mode"></p>
       <p class="auth-error" id="topup-error" role="alert" hidden></p>
 
       <div class="sheet-actions">
@@ -817,6 +683,22 @@
   </div>
 
   <!-- ===== ШТОРКА: ПРИНЯТЬ ПРИГЛАШЕНИЕ (пришли по ссылке/QR) ===== -->
+  <div class="sheet-overlay" id="refund-overlay" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="refund-title">
+      <div class="sheet-handle"></div>
+      <h2 class="sheet-title" id="refund-title">Вернуть на карту</h2>
+      <label class="field-label" for="refund-amount">Сумма, ₽</label>
+      <div class="amount-row"><input id="refund-amount" class="field-input" type="text" inputmode="decimal" maxlength="12" autocomplete="off" disabled aria-describedby="refund-status refund-help" />
+        <button type="button" class="text-btn" id="refund-all" hidden>Вся сумма</button></div>
+      <p id="refund-status" class="hint" role="status"></p>
+      <p class="hint" id="refund-help"></p>
+      <p class="hint"><a href="terms.html#refunds" target="_blank" rel="noopener">Правила возврата</a></p>
+      <div class="sheet-actions">
+        <button class="btn-ghost" data-close-sheet="refund-overlay" type="button">Отмена</button>
+        <button class="btn-primary" id="refund-go" type="button" hidden>Продолжить</button>
+      </div>
+    </div>
+  </div>
   <div class="sheet-overlay" id="operation-overlay" hidden>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="operation-title">
       <h2 class="sheet-title" id="operation-title">Операция</h2><div id="operation-body"></div>
@@ -827,15 +709,15 @@
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="join-title">
       <div class="sheet-handle"></div>
       <div class="join-top">
-        <div class="join-icon" id="join-icon">🤝</div>
-        <h2 class="sheet-title" id="join-title">Зовут делать вместе</h2>
+        <div class="join-icon" id="join-icon"></div>
         <p class="join-who" id="join-who"></p>
+        <h2 class="sheet-title" id="join-title"></h2>
       </div>
-      <p class="hint" style="text-align:center">У тебя появится такое же обещание,
-        и вы будете видеть, кто её сегодня закрыл.</p>
+      <dl class="facts" id="join-facts"></dl>
+      <p class="hint">У тебя появится такое же обещание. Вы увидите, кто уже отметил его сегодня.</p>
       <div class="sheet-actions">
-        <button class="btn-ghost" id="join-no">Не сейчас</button>
-        <button class="btn-primary" id="join-yes">Погнали 🔥</button>
+        <button class="btn-ghost" id="join-no" type="button">Не сейчас</button>
+        <button class="btn-primary" id="join-yes" type="button">Принять</button>
       </div>
     </div>
   </div>
@@ -844,15 +726,13 @@
   <div class="sheet-overlay" id="invite-overlay" hidden>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="invite-title">
       <div class="sheet-handle"></div>
-      <h2 class="sheet-title" id="invite-title">Позвать делать вместе</h2>
+      <h2 class="sheet-title" id="invite-title">Позвать друга</h2>
       <p class="hint" id="invite-habit"></p>
-
-      <div class="qr-box" id="invite-qr"><span class="qr-wait">Готовлю код…</span></div>
-      <p class="hint" style="text-align:center">Друг наводит камеру — и у него появится такое же обещание.</p>
-
+      <div class="qr-box" id="invite-qr"></div>
+      <p class="hint">Друг наводит камеру или открывает ссылку, и у него появляется такое же обещание, без денег.</p>
       <div class="sheet-actions">
-        <button class="btn-ghost" id="invite-close">Закрыть</button>
-        <button class="btn-primary" id="invite-share">Поделиться ссылкой</button>
+        <button class="btn-ghost" id="invite-close" type="button">Закрыть</button>
+        <button class="btn-primary" id="invite-share" type="button">Поделиться ссылкой</button>
       </div>
     </div>
   </div>
@@ -862,11 +742,11 @@
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="buddy-title">
       <div class="sheet-handle"></div>
       <h2 class="sheet-title" id="buddy-title">Делать вместе</h2>
-      <p class="hint" id="buddy-hint">Выбери друга — вы увидите, кто уже выполнил обещание сегодня.</p>
-      <div id="buddy-list"></div>
-      <div class="sheet-actions">
-        <button class="btn-ghost" id="buddy-cancel">Отмена</button>
-      </div>
+      <p class="hint" id="buddy-hint"></p>
+      <button class="btn-primary full" id="buddy-invite" type="button">Отправить ссылку или QR</button>
+      <div id="buddy-pick"><h3 class="section-title">У друга уже есть такое обещание</h3><div class="menu-list" id="buddy-list"></div></div>
+      <button class="btn-ghost full" id="buddy-off" type="button">Делать одному</button>
+      <button class="text-btn full" id="buddy-cancel" type="button">Отмена</button>
     </div>
   </div>
 
@@ -875,15 +755,16 @@
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mdone-title">
       <div class="sheet-handle"></div>
       <div class="mdone-top">
-        <div class="mdone-medal">🏆</div>
-        <h2 class="sheet-title" id="mdone-title">Марафон пройден!</h2>
+        <img id="mdone-art" src="icons/medals/trophy-1.png" width="150" height="150" alt="">
+        <h2 class="sheet-title" id="mdone-title">Марафон пройден</h2>
         <p class="mdone-goal" id="mdone-goal"></p>
       </div>
-      <div class="mdone-grid" id="mdone-grid"></div>
-      <div id="mdone-habits"></div>
-      <div class="sheet-actions">
-        <button class="btn-primary" id="mdone-close">Готово</button>
-      </div>
+      <div class="hstat-tiles card" id="mdone-grid"></div>
+      <div class="card finish-hint" id="mdone-medal" hidden></div>
+      <p class="hint" id="mdone-held"></p>
+      <button class="btn-primary full" id="mdone-new" type="button">Начать новый</button>
+      <button class="btn-ghost full" id="mdone-share" type="button">Поделиться</button>
+      <button class="text-btn full" id="mdone-close" type="button">Готово</button>
     </div>
   </div>
 
@@ -893,45 +774,22 @@
       <div class="sheet-handle"></div>
 
       <div class="hstat-head">
-        <button class="icon-btn hstat-back" data-close-sheet="hstat-overlay" aria-label="Назад">
-          <svg class="ic" aria-hidden="true"><use href="#i-chev-l"/></svg>
-        </button>
-        <div class="hstat-menu-wrap">
-          <button class="icon-btn" id="hstat-menu-btn" aria-label="Меню обещания"
-            aria-haspopup="true" aria-expanded="false">
-            <svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true">
-              <circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
-            </svg>
-          </button>
-          <div class="hstat-menu" id="hstat-menu" hidden role="menu">
-            <button class="hstat-mi" id="hstat-edit" role="menuitem">
-              <svg class="ic ic-s"><use href="#i-pencil"/></svg><span>Редактировать</span>
-            </button>
-            <button class="hstat-mi" id="hstat-minimum" role="menuitem">
-              <svg class="ic ic-s"><use href="#i-check"/></svg><span>Отметить минимум</span>
-            </button>
-            <button class="hstat-mi" id="hstat-skip" role="menuitem">Пропустить день</button>
-            <button class="hstat-mi" id="hstat-invite" role="menuitem">
-              <svg class="ic ic-s"><use href="#i-users"/></svg><span>Позвать по QR / ссылке</span>
-            </button>
-            <button class="hstat-mi" id="hstat-buddy" role="menuitem">
-              <svg class="ic ic-s"><use href="#i-users"/></svg><span id="hstat-buddy-label">Выбрать из друзей</span>
-            </button>
-            <button class="hstat-mi danger" id="hstat-del" role="menuitem">
-              <svg class="ic ic-s"><use href="#i-trash"/></svg><span>Удалить</span>
-            </button>
+        <button class="head-btn" data-close-sheet="hstat-overlay" aria-label="Назад"><svg class="ic" aria-hidden="true"><use href="#i-chev-l"/></svg></button>
+        <h2 class="sheet-title" id="hstat-title">Обещание</h2>
+        <div class="head-menu-wrap">
+          <button class="head-btn" id="hstat-menu-btn" type="button" aria-label="Меню обещания" aria-expanded="false" aria-controls="hstat-menu"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg></button>
+          <div class="head-menu" id="hstat-menu" hidden>
+            <button type="button" id="detail-pin">Закрепить</button>
+            <button type="button" id="detail-share">Поделиться карточкой</button>
+            <button type="button" id="detail-archive">В архив</button>
+            <button type="button" class="danger" id="hstat-del">Удалить</button>
           </div>
         </div>
-        <h2 class="sheet-title" id="hstat-title">Обещание</h2>
       </div>
-
       <div id="hstat-body"></div>
       <div class="detail-actions">
-        <button class="btn-ghost" id="detail-pin">Закрепить</button>
-        <button class="btn-ghost" id="detail-share">Поделиться</button>
-        <button class="btn-ghost" id="detail-undo" hidden>Отменить выполнение</button>
-        <button class="btn-ghost" id="detail-archive">В архив</button>
-        <button class="btn-ghost" data-close-sheet="hstat-overlay">Закрыть</button>
+        <button class="btn-ghost" type="button" id="hstat-edit"><svg class="ic ic-s" aria-hidden="true"><use href="#i-pencil"/></svg>Изменить</button>
+        <button class="btn-ghost" type="button" id="hstat-buddy"><svg class="ic ic-s" aria-hidden="true"><use href="#i-users"/></svg><span id="hstat-buddy-label">Позвать друга</span></button>
       </div>
     </div>
   </div>
@@ -992,43 +850,36 @@
   <div class="sheet-overlay" id="goal-overlay" hidden>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="goal-sheet-title">
       <div class="sheet-handle"></div>
-      <h2 class="sheet-title" id="goal-sheet-title">Большая цель</h2>
-
+      <h2 class="sheet-title" id="goal-sheet-title">Новый марафон</h2>
       <label class="field-label" for="g-name">Цель</label>
-      <input class="field-input" id="g-name" type="text" placeholder="Например: пробежать полумарафон" maxlength="60" />
-
-      <span class="field-label">Иконка</span>
-      <div class="picker" id="goal-icon-picker"></div>
-
-      <label class="field-label" for="g-deadline">Срок (необязательно)</label>
-      <input class="field-input" id="g-deadline" type="date" hidden />
-
-      <label class="field-label" for="g-steps">
-        Шагов до финиша
-        <button type="button" class="days-count" id="g-steps-hint">1 шаг = 1 обещание</button>
-      </label>
-      <input class="field-input small" id="g-steps" type="number" min="0" max="999" step="1" placeholder="30" hidden />
-      <p class="hint">Путник идёт к цели: каждое выполненное обещание — шаг вперёд.
-        Поставь 0, чтобы вести прогресс вручную, без путника.</p>
-
-      <span class="field-label">Сцена<span class="bit-chip" title="Копится за выполненные обещания">0</span></span>
-      <div class="scene-picker" id="goal-scene-picker"></div>
-
-      <span class="field-label">
-        Обещания марафона
-        <span class="days-count" id="g-habits-count">0 / 5</span>
-      </span>
-      <div id="goal-habit-list"></div>
-      <p class="hint" id="g-habits-hint">
-        Выбери от 1 до 5 существующих обещаний. Новые обещания и штрафы не создаются.
-        Одно обещание участвует только в одном марафоне.
-      </p>
-
-      <div class="sheet-actions">
-        <button class="btn-ghost" id="g-cancel">Отмена</button>
-        <button class="btn-primary" id="g-save">Сохранить</button>
+      <input class="field-input" id="g-name" type="text" placeholder="Например: пробежать полумарафон" maxlength="60" autocomplete="off" />
+      <div id="goal-route">
+        <h3 class="field-label">Обещания <span class="days-count" id="g-habits-count"></span></h3>
+        <div class="menu-list" id="goal-habit-list" tabindex="-1" role="group" aria-label="Обещания марафона"></div>
+        <h3 class="field-label" id="g-length-label">Сколько шагов до финиша</h3>
+        <div class="length-row" id="g-lengths" role="group" aria-labelledby="g-length-label">
+          <button type="button" data-steps="7">7</button><button type="button" data-steps="14">14</button><button type="button" data-steps="21">21</button><button type="button" data-steps="30">30</button><button type="button" data-steps="custom">Своё число</button>
+        </div>
+        <div class="amount-row" id="g-steps-row"><input class="field-input" id="g-steps" type="number" inputmode="numeric" min="1" max="999" step="1" aria-label="Шагов до финиша" /></div>
+        <button type="button" class="text-btn" id="g-steps-hint" hidden></button>
+        <p class="hint">Одно выполненное обещание это один шаг.</p>
+        <h3 class="field-label">Сцена</h3>
+        <div class="scene-picker" id="goal-scene-picker"></div>
       </div>
-      <p class="auth-error" id="g-error" role="alert" hidden></p>
+      <details class="form-step is-single" id="goal-more">
+        <summary><span><b>Дополнительно</b><small>Срок, значок, цель без шагов</small></span><svg class="ic" aria-hidden="true"><use href="#i-chev-r"/></svg></summary>
+        <div class="form-step-body">
+          <label class="field-label" for="g-deadline">Срок</label>
+          <input class="field-input" id="g-deadline" type="date" />
+          <h3 class="field-label">Значок</h3>
+          <div class="picker" id="goal-icon-picker"></div>
+          <label class="menu-row check-line" for="g-manual"><span><b>Цель без шагов</b><small>Прогресс отмечаешь сам, без обещаний</small></span><input type="checkbox" class="mh-check" id="g-manual"></label>
+        </div>
+      </details>
+      <div class="sheet-actions">
+        <button class="btn-primary" id="g-save" type="button">Сохранить</button>
+        <button class="text-btn" id="g-cancel" type="button">Отмена</button>
+      </div>
     </div>
   </div>
 
@@ -1036,18 +887,26 @@
   <div class="sheet-overlay" id="friend-overlay" hidden>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="friend-sheet-title">
       <div class="sheet-handle"></div>
-      <h2 class="sheet-title" id="friend-sheet-title">Добавить друга</h2>
-
-      <label class="field-label" for="fr-login">Логин друга</label>
-      <input class="field-input" id="fr-login" type="text" placeholder="например: bob"
-        maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" />
-      <p class="hint">Логин он найдёт у себя на вкладке «Друзья» → «Пригласить друга».
-        Серии станут видны после принятия заявки.</p>
-      <p class="auth-error" id="fr-error" hidden></p>
-
-      <div class="sheet-actions">
-        <button class="btn-ghost" id="fr-cancel">Отмена</button>
-        <button class="btn-primary" id="fr-save">Отправить заявку</button>
+      <h2 class="sheet-title" id="friend-sheet-title">Пригласить друга</h2>
+      <div class="qr-box" id="friend-qr"></div>
+      <p class="invite-me">Твой логин: <b id="my-login"></b></p>
+      <button class="btn-primary full" id="btn-share-invite" type="button">Поделиться ссылкой</button>
+      <button class="btn-ghost full" id="btn-copy-invite" type="button">Скопировать ссылку</button>
+      <label class="field-label" for="fr-login">Или найди по логину</label>
+      <div class="amount-row login-row"><input class="field-input" id="fr-login" type="text" maxlength="25" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Логин друга" /><button class="btn-ghost" id="fr-save" type="button">Отправить</button></div>
+    </div>
+  </div>
+  <div class="sheet-overlay" id="friend-card-overlay" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="friend-card-title">
+      <div class="sheet-handle"></div>
+      <div class="profile-hero"><div class="avatar" id="friend-card-ava"></div><div class="profile-name-box"><h2 class="profile-name" id="friend-card-title"></h2><p class="profile-login" id="friend-card-login"></p></div></div>
+      <div class="hstat-tiles" id="friend-card-stats"></div>
+      <h3 class="section-title">Вместе</h3>
+      <div class="menu-list" id="friend-card-shared"></div>
+      <div class="menu-list">
+        <a class="menu-row" id="friend-report" href="safety.html"><span>Пожаловаться</span></a>
+        <button class="menu-row" id="friend-block" type="button"><span>Заблокировать</span></button>
+        <button class="menu-row danger" id="friend-remove" type="button"><span>Удалить из друзей</span></button>
       </div>
     </div>
   </div>
@@ -1091,43 +950,38 @@
     </div>
   </div>
 
-  <!-- ===== БАННЕР ПРУФА: сними живое фото/видео после отметки ===== -->
-  <div class="proof-overlay" id="proof-overlay" role="dialog" aria-modal="true" aria-labelledby="proof-title" hidden>
+  <!-- ===== ФОТО ИЛИ ВИДЕО ДЛЯ ОБЕЩАНИЯ С ДЕНЬГАМИ ===== -->
+  <div class="proof-overlay" id="proof-overlay" role="dialog" aria-modal="true" aria-labelledby="proof-title" data-step="start" hidden>
     <div class="proof-inner">
-      <button class="icon-btn proof-close" id="proof-close" aria-label="Закрыть съёмку"><svg class="ic"><use href="#i-x"/></svg></button>
-      <h2 class="proof-title" id="proof-title">Поделиться моментом</h2>
+      <h2 class="proof-title" id="proof-title">Подтверди фото или видео</h2>
       <p class="proof-habit" id="proof-habit-name"></p>
-      <p class="proof-sub">Фото до 5 МБ или видео до 15 секунд и 10 МБ. Камера включится по нажатию. Для сохранения шага отправь пруф или используй пропуск.</p>
-      <button class="btn-primary" id="proof-start">Включить камеру</button>
-      <button class="btn-secondary" id="proof-gallery" type="button">Выбрать из галереи</button>
-      <input id="proof-file" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" aria-label="Фото или видео из галереи" hidden />
-      <p class="proof-sub" id="proof-source" role="status" hidden></p>
 
       <div class="proof-stage">
         <video class="proof-media proof-cam" id="proof-cam" autoplay playsinline muted></video>
-        <img class="proof-media proof-preview" id="proof-preview" alt="Снятое подтверждение выполнения" hidden />
+        <img class="proof-media proof-preview" id="proof-preview" alt="Снимок для проверки" hidden />
         <video class="proof-media proof-preview" id="proof-preview-vid" playsinline controls hidden></video>
-        <span class="proof-rec" id="proof-rec" hidden>● <b id="proof-rec-time">0</b>с</span>
+        <span class="proof-rec" id="proof-rec" hidden>● <b id="proof-rec-time">0</b> с</span>
       </div>
+      <p class="proof-sub" id="proof-source" role="status" hidden></p>
       <p class="proof-cam-err" id="proof-cam-err" role="alert" hidden></p>
       <p class="form-error" id="proof-upload-error" role="alert" hidden></p>
 
-      <!-- режим съёмки -->
+      <button class="proof-camera" id="proof-start" type="button"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg><span id="proof-start-label">Открыть камеру</span></button>
       <div class="proof-controls" id="proof-cap">
-        <button class="proof-flip" id="proof-flip" aria-label="Сменить камеру">⟲</button>
-        <button class="proof-shoot" id="proof-photo" aria-label="Снять фото"></button>
-        <button class="proof-vidbtn" id="proof-video">● Видео</button>
+        <button class="proof-flip" id="proof-flip" type="button" aria-label="Сменить камеру"><svg class="ic" aria-hidden="true"><use href="#i-swap"/></svg></button>
+        <button class="proof-shoot" id="proof-photo" type="button" aria-label="Снять фото"></button>
+        <button class="proof-vidbtn" id="proof-video" type="button">● Видео</button>
       </div>
-      <!-- подтверждение снятого -->
       <div class="proof-controls" id="proof-confirm" hidden>
-        <button class="btn-ghost" id="proof-retake">Переснять</button>
-        <button class="btn-primary" id="proof-send">Отправить пруф</button>
+        <button class="btn-ghost" id="proof-retake" type="button">Переснять</button>
+        <button class="btn-primary" id="proof-send" type="button">Отправить</button>
       </div>
 
-      <button class="proof-skip" id="proof-skip">
-        Без фото
-      </button>
-      <button class="btn-ghost" id="proof-share-card">Поделиться карточкой</button>
+      <button class="btn-ghost full" id="proof-gallery" type="button">Из галереи</button>
+      <input id="proof-file" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" aria-label="Фото или видео из галереи" hidden />
+      <button class="btn-ghost full" id="proof-skip" type="button">Без фото</button>
+      <p class="proof-sub proof-limits">Фото до 5 МБ или видео до 15 секунд. Снимок увидит только проверяющий.</p>
+      <button class="quiet-link" id="proof-close" type="button">Вернуться без отметки</button>
     </div>
   </div>
 
@@ -1141,20 +995,16 @@
       </div>
     </form>
   </dialog>
-  <dialog class="completion-dialog" id="completion-dialog" aria-labelledby="completion-title" aria-describedby="completion-name">
-    <form method="dialog" class="completion-content">
-      <p class="completion-eyebrow">ТВОЙ ШАГ</p>
-      <h2 id="completion-title">Ещё один шаг вперёд</h2>
-      <p id="completion-name"></p>
-      <div id="completion-scenes"></div>
-      <p id="completion-streak"></p>
+  <dialog class="action-dialog" id="count-dialog" aria-labelledby="count-title">
+    <form method="dialog">
+      <h2 id="count-title"></h2>
+      <label class="field-label" for="count-input" id="count-label"></label>
+      <input id="count-input" name="count" type="number" inputmode="numeric" min="0" max="999" step="1" autocomplete="off" />
+      <p class="hint" id="count-goal"></p>
       <div class="dialog-actions">
-        <button class="btn-primary" type="button" id="completion-skip">Пропустить</button>
-        <button class="btn-ghost" value="summary" id="completion-summary" hidden>Итоги марафона</button>
-        <button class="btn-ghost" value="share">Добавить фото или видео</button>
-        <button class="quiet-link" value="cancel">Вернуться без отметки</button>
+        <button class="btn-ghost" value="cancel" formnovalidate>Отмена</button>
+        <button class="btn-primary" value="confirm">Сохранить</button>
       </div>
-      <p class="hint" id="completion-proof-hint" role="status">Подтверди шаг фото или видео, либо используй пропуск.</p>
     </form>
   </dialog>
 
@@ -1418,34 +1268,11 @@
       <h2 id="capability-title" class="sheet-title">Блокировка приложений</h2>
       <div id="blocking-link" hidden><p id="blocking-link-status" role="status"></p><button type="button" class="row-btn" id="blocking-link-connect">Подключить телефон</button><button type="button" class="row-btn" id="blocking-link-disconnect" hidden>Отключить телефон</button></div>
       <div id="blocking-native-controls" hidden>
-        <p class="hint">Нативная проверка: выбери приложения, предоставь разрешение и проверь временное ограничение. Для автоматических ограничений подключи телефон к аккаунту.</p>
+        <p class="hint">Выбери приложения и дай разрешение. Потом подключи телефон к обещаниям.</p>
         <button type="button" class="btn-primary full" id="blocking-native-open">Настроить на этом устройстве</button>
         <p id="blocking-native-status" role="status" aria-live="polite"></p>
       </div>
-      <p class="hint">В браузере ограничивать другие приложения нельзя. Ниже — макеты состояний; они не запрашивают разрешения. В совместимой нативной сборке выше появляется отдельная кнопка настройки устройства.</p>
-      <fieldset class="capability-picker"><legend>Макеты состояний</legend>
-        <button type="button" data-capability="choose" aria-pressed="true">Выбор</button>
-        <button type="button" data-capability="permission" aria-pressed="false">Разрешение</button>
-        <button type="button" data-capability="active" aria-pressed="false">Ограничение</button>
-        <button type="button" data-capability="finished" aria-pressed="false">Завершение</button>
-        <button type="button" data-capability="revoked" aria-pressed="false">Отзыв доступа</button>
-      </fieldset>
-      <section class="capability-preview" aria-live="polite">
-        <h3 id="capability-state-title">Выбранные приложения</h3>
-        <p id="capability-state-copy">Приложения не выбраны. Список и длительность появятся после подключения нативной функции.</p>
-        <button class="btn-secondary full" id="capability-state-action" type="button" disabled>Выбор пока недоступен</button>
-      </section>
-      <details><summary>Как будет работать</summary>
-      <ol class="capability-steps">
-        <li><b>Выбор приложений.</b> Список выбранного и длительность ограничения перед подтверждением.</li>
-        <li><b>Разрешение.</b> Объяснение доступа, переход к системному запросу, отдельное состояние отказа.</li>
-        <li><b>Активное ограничение.</b> Причина, выбранные приложения и реальное время окончания от системы.</li>
-        <li><b>Завершение.</b> Подтверждение снятия ограничения только после ответа системы.</li>
-        <li><b>Отзыв доступа.</b> Путь в системные настройки и сообщение, что блокировка больше не работает.</li>
-      </ol>
-      </details>
-      <p class="hint">Старые условия не превращаются в денежный штраф автоматически.</p>
-      <button type="button" class="btn-secondary full" data-close-sheet="capability-overlay">Закрыть</button>
+      <button type="button" class="btn-ghost full" data-close-sheet="capability-overlay">Закрыть</button>
     </section>
   </div>
 
@@ -1461,6 +1288,11 @@
   <script src="path-motion.js"></script>
   <script src="path-faces.js"></script>
   <script src="path-archive.js"></script>
+  <script src="path-marks.js"></script>
+  <script src="path-details.js"></script>
+  <script src="path-profile.js"></script>
+  <script src="path-marathon.js"></script>
+  <script src="path-friends.js"></script>
   <script src="path-performance.js"></script>
   <script src="blocking-client.js"></script>
   <script src="script.js"></script>

@@ -1,5 +1,5 @@
 /* Visual spec 16–20. Derived views never change the underlying history. */
-const calendarLabels = {done:'Всё выполнено', min:'Выполнен минимум', skip:'Грэйс-день', part:'Частично выполнено', fail:'Не выполнено', off:'Не запланировано', plain:'Ожидает выполнения', future:'Будущий день'};
+const calendarLabels = {done:'Всё выполнено', min:'Выполнен минимум', skip:'Пропуск дня', part:'Частично выполнено', fail:'Не выполнено', off:'Не запланировано', plain:'Ожидает выполнения', future:'Будущий день'};
 function calendarStatus(d) {
   const key = dateKey(d), scheduled = habits.filter(h => h.createdAt <= key && isScheduledOn(h,d));
   if (key > TODAY) return 'future';
@@ -13,46 +13,10 @@ function calendarStatus(d) {
 }
 function calendarDayDescription(key) {
   const scheduled = habits.filter(h => h.createdAt <= key && isScheduledOn(h,keyToDate(key)));
-  return `${formatDay(key)}: ${calendarLabels[calendarStatus(keyToDate(key))]}. Выполнено ${scheduled.filter(h=>doneOn(h,key)).length} из ${scheduled.length}; грэйс-дней ${scheduled.filter(h=>isSkipOn(h,key)).length}.`;
-}
-const calendarPending = new Set();
-const calendarErrors = new Map();
-async function saveCalendarMark(h,key,mark,count=h.counts?.[key]||0) {
-  const lock=h.id+':'+key, owner=authToken;
-  if(calendarPending.has(lock)||pendingHabitMarks.has(h.id)||h.archived||!isEditableDay(key)||isSkipOn(h,key)) return false;
-  const wasDone = doneOn(h,key), nextDone = mark===true || mark==='min';
-  const focusData={...document.activeElement?.dataset};
-  calendarPending.add(lock);calendarErrors.delete(lock);
-  if(daySheetKey===key)renderDaySheet();
-  try {
-    if(nextDone&&!wasDone&&!(await requireCompletionProof(h))) return false;
-    if(owner!==authToken||!habits.includes(h))return false;
-    if(API&&authToken) {
-      const result=await apiCallStrict('PUT',`/habits/${h.id}/day/${key}`,{done:mark===true||mark==='min',minimum:mark==='min',count});
-      if(owner!==authToken||!habits.includes(h))return;
-      if(result.error){calendarErrors.set(lock,result.error);toast(result.error);return false;}
-    }
-    h.counts[key]=count;h.history[key]=mark;
-    const delta=Number(nextDone)-Number(wasDone);
-    h.bit=Math.max(0,(h.bit||0)+delta);save();addBit(delta);
-    return true;
-  } finally {
-    calendarPending.delete(lock);
-    if(daySheetKey===key)renderDaySheet();
-    render();
-    if(daySheetKey===key) {
-      const next=[...document.querySelectorAll('#day-body button')].find(b=>Object.keys(focusData).length&&Object.entries(focusData).every(([k,v])=>b.dataset[k]===v));
-      next?.focus({preventScroll:true});
-    }
-  }
+  return `${formatDay(key)}: ${calendarLabels[calendarStatus(keyToDate(key))]}. Выполнено ${scheduled.filter(h=>doneOn(h,key)).length} из ${scheduled.length}; пропусков ${scheduled.filter(h=>isSkipOn(h,key)).length}.`;
 }
 function renderStatsText() {
   const monday = weekStartOf(new Date());
-  document.getElementById('week-text').innerHTML = Array.from({length:7},(_,i)=>{
-    const day = addDays(monday,i), key=dateKey(day);
-    const scheduled=habits.filter(h=>h.createdAt<=key && isScheduledOn(h,day));
-    return `<li><span>${DAY_NAMES[i]}</span><b>${key>TODAY ? 'Позже' : scheduled.length ? `${scheduled.filter(h=>doneOn(h,key)).length} / ${scheduled.length}` : 'Нет плана'}</b></li>`;
-  }).join('');
   const box=document.getElementById('heatmap-text');
   const pool=hmFilter==='all'?habits:habits.filter(h=>h.id===hmFilter);
   box.innerHTML=Array.from({length:HEATMAP_WEEKS*7},(_,i)=>{
@@ -62,33 +26,6 @@ function renderStatsText() {
     return `<li>${formatDay(key)}: ${scheduled.length ? `${scheduled.filter(h=>doneOn(h,key)).length} из ${scheduled.length}` : 'нет плана'}</li>`;
   }).join('');
 }
-function renderProfileIdentity() {
-  document.getElementById('profile-login').textContent=authUser?.login ? '@'+authUser.login : 'Локальный профиль';
-}
-function appendHabitHistory(h) {
-  const details=document.createElement('details');details.className='chart-text';
-  const summary=document.createElement('summary');summary.textContent='История этого обещания';details.append(summary);
-  const list=document.createElement('ul');
-  const days=Object.keys(h.history || {}).sort().reverse();
-  list.innerHTML=days.map(key=>`<li>${formatDay(key)}: ${isSkipOn(h,key)?'грэйс-день':isMinOn(h,key)?'минимум':doneOn(h,key)?'выполнено':'не выполнено'}</li>`).join('') || '<li>Отметок пока нет</li>';
-  details.append(list);document.getElementById('hstat-body').append(details);
-  const charges=ledger.filter(e=>e.habitId===h.id);
-  if(charges.length) {
-    const history=document.createElement('details');history.className='chart-text';
-    history.innerHTML='<summary>Удержания этого обещания</summary><ul>'+charges.map(e=>`<li>${formatDay(e.day)}: ${rub(e.amount)}</li>`).join('')+'</ul>';
-    document.getElementById('hstat-body').append(history);
-  }
-}
-function renderMotivationRead(editing) {
-  const box=document.getElementById('mot-read');
-  if(!box) return;
-  box.hidden=editing;
-  box.textContent=profile.motivation?.text || '';
-  document.getElementById('mot-text').hidden=!editing;
-  document.getElementById('mot-text-label').hidden=!editing;
-  document.querySelector('.motivation-level').classList.toggle('is-reading',!editing);
-}
-
 let walletLoading=false, walletError='', walletRequest=0, topupBusy=false;
 let topupUncertain=false, paymentReturnNotice='';
 function paymentKey() { return `disbit-payment:${authUser?.id || authUser?.login || 'local'}`; }
@@ -116,21 +53,21 @@ function operationDate(value) {
   }
   return operationDateFormatter.format(d);
 }
-function operationName(op) { return op.type==='topup'?'Пополнение':op.type==='charge'?(op.provider==='yookassa'?'Неустойка':'Штраф'):op.type==='refund'?'Возврат на карту':op.type==='correction'?'Возврат неустойки':'Операция'; }
+function operationDay(value) { return operationDate(value).replace(/ \d{4} г\..*$/,''); }
+function operationName(op) { return op.type==='topup'?'Пополнение':op.type==='charge'?'Удержание за пропуск':op.type==='refund'?'Возврат на карту':op.type==='correction'?'Возврат удержания':'Операция'; }
 function operationSettled(op) { return op.status==='done'||op.status==='succeeded'; }
 function operationAmount(op) {
   const amount=rub(Math.abs(op.amount));
-  if(!operationSettled(op)) return `Запрос: ${amount}`;
+  if(!operationSettled(op)) return amount;
   return `${op.amount>0?'+':op.amount<0?'−':''}${amount}`;
 }
 function operationAmountClass(op) { return !operationSettled(op)?'neutral':op.amount>0?'plus':''; }
-function operationRow(op,index,detailed=false) {
-  return `<button class="ledger-row operation-row" type="button" data-operation="${index}" aria-label="${operationName(op)}, ${operationAmount(op)}, ${operationDate(op.created_at)}, ${operationStatus(op)}. Подробнее">
-    <span class="ledger-main"><span class="ledger-name">${operationName(op)}</span>
-    ${op.meta?.name?`<span class="ledger-day">${escapeHtml(op.meta.name)}</span>`:''}
-    <span class="ledger-day">${operationDate(op.created_at)}</span>
-    <span class="operation-status">${operationStatus(op)}${detailed&&op.balance_after!=null?' · Остаток '+rub(op.balance_after):''}</span></span>
-    <span class="ledger-amount ${operationAmountClass(op)}">${operationAmount(op)}</span></button>`;
+function operationRow(op,index) {
+  const name=op.meta?.name, day=/^\d{4}-\d{2}-\d{2}$/.test(op.meta?.day||'')?formatDayLong(op.meta.day).replace(/^[^,]+, /,''):'';
+  const title=name||operationName(op);
+  const about=name?(op.type==='charge'?`Пропуск ${day||operationDay(op.created_at)}`:`${operationName(op)}, ${operationDay(op.created_at)}`):operationDay(op.created_at);
+  const state=operationSettled(op)?'':' · '+operationStatus(op);
+  return `<button class="menu-row operation-row" type="button" data-operation="${index}"><span><b>${escapeHtml(title)}</b><small>${escapeHtml(about+state)}</small></span><span class="menu-value ledger-amount ${operationAmountClass(op)}">${operationAmount(op)}</span></button>`;
 }
 let operationHistory=[], operationHistoryOffset=0, operationHistoryHasMore=false;
 let operationHistoryLoading=false, operationHistoryError='', operationHistoryRequest=0, operationHistorySandbox=false;
@@ -138,20 +75,18 @@ let operationHistoryRendered=0;
 function renderOperationHistory() {
   const list=document.getElementById('operations-list'); if(!list) return;
   const signed=!!(API&&authToken);
-  document.getElementById('operations-mode').textContent=!signed?'Войди в аккаунт, чтобы увидеть историю':operationHistorySandbox?'Тестовый депозит ЮKassa':'Депозит';
   if(operationHistoryRendered>operationHistory.length) {
     list.replaceChildren(); operationHistoryRendered=0;
   }
   if(operationHistoryRendered<operationHistory.length) {
     list.insertAdjacentHTML('beforeend',operationHistory.slice(operationHistoryRendered)
-      .map((op,index)=>operationRow(op,operationHistoryRendered+index,true)).join(''));
+      .map((op,index)=>operationRow(op,operationHistoryRendered+index)).join(''));
     operationHistoryRendered=operationHistory.length;
   }
   list.setAttribute('aria-busy',String(operationHistoryLoading));
   const state=!signed?'История доступна после входа.'
     :operationHistoryError|| (operationHistoryLoading?'Загружаем операции…'
-      :operationHistoryHasMore?'Есть более ранние операции.'
-      :operationHistory.length?'Показаны все операции.':'Операций пока нет.');
+      :operationHistory.length?'':'Операций пока нет.');
   document.getElementById('operations-state').textContent=state;
   const more=document.getElementById('operations-more');
   more.hidden=!signed||(!operationHistoryHasMore&&!operationHistoryError);
@@ -190,8 +125,6 @@ function resetDepositView() {
   if(refund){ refund.value='';refund.removeAttribute('aria-invalid'); }
   const status=document.getElementById('refund-status');
   if(status){ delete status.dataset.result;status.textContent=''; }
-  const box=document.getElementById('refund-box');
-  if(box)box.open=false;
   operationHistoryRequest++;
   operationHistory=[];operationHistoryOffset=operationHistoryRendered=0;
   operationHistoryLoading=operationHistoryHasMore=operationHistorySandbox=false;
@@ -199,75 +132,39 @@ function resetDepositView() {
   document.getElementById('operations-list')?.replaceChildren();
   document.getElementById('wallet-sub')?.replaceChildren();
   document.getElementById('wallet-state')?.replaceChildren();
-  wallet=null;walletLoading=false;walletError='';paymentReturnNotice='';
+  wallet=null;walletLoading=false;walletError='';paymentReturnNotice='';clearTimeout(paymentPollTimer);
   const panel=document.getElementById('deposit-rules');
-  if(panel){panel.hidden=true;panel.open=false;document.getElementById('deposit-items').replaceChildren();}
+  if(panel){panel.hidden=true;document.getElementById('deposit-items').replaceChildren();}
   document.getElementById('wallet-history')?.replaceChildren();
   const balance=document.getElementById('wallet-balance');
   if(balance) balance.textContent='—';
 }
 function refreshVisibleDeposit() {
-  if (!document.hidden && authToken && !walletLoading && document.querySelector('#screen-profile.active') &&
+  if (!document.hidden && authToken && !walletLoading && document.querySelector('#screen-profile.active,#screen-deposit.active') &&
       (liveMoney() || !wallet || walletError)) void loadWallet();
 }
 function depositExplanation(term) {
   const day=wallet.accountDay || TODAY;
-  const outcomes={paid:'Удержано '+rub(term.amount),insufficient:'Не хватило свободных средств. Долга нет',
-    'manual-review':'Автоматического удержания нет. Нужна ручная проверка',
+  const outcomes={paid:'Удержано '+rub(term.amount),insufficient:'Не хватило депозита, долга нет',
+    'manual-review':'Удержания нет, день проверит человек',
     corrected:'Удержание возвращено',archived:'Обещание в архиве',deferred:'Расчёт отложен',
-    'not-scheduled':'День вне расписания','weekly-slack':'Недельная цель достигнута или ещё достижима',
-    'completed-or-skipped':'Выполнение или пропуск дня засчитан'};
+    'not-scheduled':'День вне расписания','weekly-slack':'Недельная цель ещё достижима',
+    'completed-or-skipped':'Без удержания'};
   if(term.pendingDay && term.pendingDay<day)
-    return formatDayLong(term.pendingDay)+' · Пруф на проверке. Решение об удержании ещё не принято.';
+    return formatDayLong(term.pendingDay)+' · Фото на проверке, удержания пока нет';
   if(term.lastDay) {
     const result=formatDayLong(term.lastDay)+' · '+(outcomes[term.lastResult] || 'День обработан. Подробности в истории');
     const next=new Date(Date.parse(term.lastDay+'T12:00:00Z')+86400000).toISOString().slice(0,10);
-    return next<day ? result+'. Следующий расчёт ещё не завершён.' : result;
+    return next<day ? result+'. Следующий день ещё считается' : result;
   }
-  if(term.effectiveDay>=day) return 'Первый день — '+formatDayLong(term.effectiveDay)+'. Расчёт после его окончания.';
-  return 'Расчёт ещё не завершён. Ожидание проверки пруфа может его задержать.';
-}
-function renderDepositRules() {
-  const panel=document.getElementById('deposit-rules');
-  if(!panel)return;
-  panel.hidden=!(authToken && liveMoney());
-  if(panel.hidden)return;
-  const items=document.getElementById('deposit-items');
-  const terms=new Map((wallet.terms||[]).map(t=>[t.habitId,t]));
-  const rows=habits.filter(h=>!h.archived && (terms.has(h.id) || (h.stake?.mode==='money' && h.stake.amount>0)));
-  // Keep the focused button and the open state across unchanged snapshots.
-  const key=JSON.stringify([wallet.accountDay||TODAY,wallet.accountZone,rows.map(h=>[h.id,h.name,terms.get(h.id)])]);
-  if(items.firstChild && items.depositKey===key)return;
-  items.depositKey=key;
-  const focused=items.contains(document.activeElement)?document.activeElement.dataset.habitId:null;
-  const active=rows.filter(h=>terms.has(h.id)).length;
-  panel.querySelector('summary').textContent=active?'Удержание включено · '+active:'Удержание не включено';
-  const fragment=document.createDocumentFragment();
-  for(const h of rows) {
-    const t=terms.get(h.id), btn=document.createElement('button');
-    btn.type='button';btn.className='deposit-rule';btn.dataset.habitId=h.id;
-    const name=document.createElement('strong'), detail=document.createElement('span');
-    name.textContent=h.name+' · '+(t?rub(t.amount):'Только журнал');
-    detail.textContent=t?depositExplanation(t):'Открыть обещание и проверить условия';
-    btn.append(name,detail);btn.onclick=()=>openHabitStats(h.id);fragment.append(btn);
-  }
-  const note=document.createElement('p');note.className='hint';
-  note.textContent=active?'Расчёт после полуночи ('+(wallet.accountZone||'часовой пояс аккаунта')+'). Сервер проверяет закрытые дни каждые 10 минут.':'Для списания нужно отдельно принять условие в обещании.';
-  fragment.append(note);items.replaceChildren(fragment);
-  if(focused)Array.from(items.children).find(b=>b.dataset.habitId===focused)?.focus({preventScroll:true});
+  if(term.effectiveDay>=day) return 'Начинается '+formatDayLong(term.effectiveDay);
+  return 'Первый день ещё считается';
 }
 async function loadWallet() {
   const request=++walletRequest, token=authToken;
   if(!API || !token) { wallet=null; walletLoading=false; walletError=''; renderWallet(); return; }
   walletLoading=true; walletError='';
-  if (!liveMoney()) renderWallet();
-  else {
-    document.getElementById('wallet-card').setAttribute('aria-busy','true');
-    document.getElementById('wallet-state').textContent='Обновляем депозит…';
-    document.getElementById('wallet-retry').disabled=true;
-    document.getElementById('btn-topup').disabled=true;
-    renderRefund();
-  }
+  renderWallet();
   const waiting=pendingPayment();
   if(!window.DisbitTelegram && waiting?.mode==='sandbox') {
     const check=waiting.providerId
@@ -278,7 +175,7 @@ async function loadWallet() {
       topupUncertain=false;
       if(['succeeded','canceled'].includes(check.status)) {
         sessionStorage.removeItem(paymentKey());topupUncertain=false;
-        paymentReturnNotice=check.status==='succeeded'?'Тестовый платёж подтверждён ЮKassa':'Тестовый платёж отменён';
+        check.status==='succeeded'?paymentResult(`Депозит пополнен на ${rub(waiting.amount)}.`,'good'):paymentResult('Платёж не прошёл, деньги не списаны.','bad');
       } else sessionStorage.setItem(paymentKey(),JSON.stringify({...waiting,intentId:check.id,providerId:check.providerId,url:check.url}));
     } else if(check.status===404) sessionStorage.removeItem(paymentKey());
   }
@@ -297,69 +194,33 @@ async function loadWallet() {
     const matched=pending?.mode!=='sandbox' && pending?.providerId && wallet.history.find(op=>op.provider_id===pending.providerId);
     if(matched && ['done','failed','cancelled','canceled'].includes(matched.status)) {
       sessionStorage.removeItem(paymentKey());
-      paymentReturnNotice=matched.status==='done'?'Пополнение подтверждено сервером':`Пополнение: ${operationStatus(matched).toLowerCase()}`;
-      toast(paymentReturnNotice);
+      matched.status==='done'?paymentResult(`Депозит пополнен на ${rub(matched.amount)}.`,'good'):paymentResult('Платёж не прошёл, деньги не списаны.','bad');
     }
   }
   renderWallet();
 }
 /* В Telegram страницу оплаты открываем вне мини-приложения, иначе оно теряет сессию. */
 function goPay(href) { if(window.DisbitOpenExternal) window.DisbitOpenExternal(href); else location.assign(href); }
-function renderWallet() {
-  const card=document.getElementById('wallet-card'); if(!card) return;
-  card.hidden=false; card.setAttribute('aria-busy',String(walletLoading));
-  const signed=!!(API&&authToken), balance=document.getElementById('wallet-balance');
-  renderRefund();
-  document.getElementById('wallet-card').classList.toggle('has-live-deposit', signed && liveMoney());
-  renderDepositRules();
-  document.getElementById('wallet-legal').hidden=!(signed&&liveMoney()&&!legalCurrent());
-  if(signed&&liveMoney()) { renderLiveWallet(); return; }
-  document.getElementById('wallet-history').historyKey=null;
-  const sandboxMode=!!wallet?.sandbox?.available;
-  const shownBalance=sandboxMode?wallet.sandbox.balance:wallet?.balance;
-  balance.textContent=signed&&wallet?rub(shownBalance):signed?'Загружаем…':'Нужен аккаунт';
-  balance.classList.toggle('wallet-skeleton',signed&&!wallet&&walletLoading);
-  if(signed&&!wallet&&!walletLoading) balance.textContent='Баланс недоступен';
-  const simulated=!!wallet?.payments?.simulated || sandboxMode;
-  const unavailable=!!wallet&&!sandboxMode&&wallet.payments?.available!==true;
-  document.getElementById('wallet-sub').textContent=!signed?'Войди, чтобы открыть депозит':sandboxMode?'Тестовые ₽ не покрывают штрафы':wallet?`${unavailable?'Учтено условных штрафов':'Списано штрафов'}: ${rub(wallet.charged || 0)}`:'Подключись к сети и обнови депозит';
-  const simNote=document.getElementById('wallet-sim');
-  simNote.hidden=!signed||!(simulated||unavailable);
-  if(sandboxMode) simNote.textContent='Тестовый магазин ЮKassa: реальные деньги не списываются. Этот остаток нельзя вывести или использовать для настоящих штрафов.';
-  else simNote.textContent='Реальные платежи пока не подключены. Показанные суммы — внутренние записи приложения.';
-  document.getElementById('wallet-mode').textContent=!signed?'Рубли, отдельно от битов':!wallet?'Режим уточняется':sandboxMode?'Тестовый депозит ЮKassa':unavailable?'Пополнение и возврат пока недоступны':simulated?'Тестовый депозит':'Платёжный провайдер подключён';
-  const pending=pendingPayment();
-  const canResume=sandboxMode&&pending?.mode==='sandbox'&&!!pending.url;
-  const topup=document.getElementById('btn-topup'); topup.textContent=!signed?'Войти':!wallet?'Загружаем депозит…':unavailable?'Пополнение недоступно':canResume?'Продолжить оплату':sandboxMode?'Тестовое пополнение':'Пополнить'; topup.disabled=signed&&(unavailable||!wallet||walletLoading||!!walletError||topupBusy||topupUncertain|| (!!pending&&!canResume));
-  topup.setAttribute('aria-describedby','wallet-mode wallet-state');
-  if (window.DisbitTelegram) {
-    topup.hidden = true;
-    document.getElementById('wallet-mode').textContent = 'Пополнение в Telegram недоступно.';
-  }
-  const state=document.getElementById('wallet-state');
-  state.textContent=walletLoading?'Обновляем депозит…':walletError?(wallet?'Не удалось обновить. Показаны последние загруженные данные. ':'')+walletError:topupUncertain?'Ответ на пополнение не получен. Не создавай новый платёж, пока результат не уточнён. Обнови историю.':pending?'Платёж ещё не подтверждён. Возвращение со страницы оплаты само по себе не означает зачисление.':paymentReturnNotice;
-  document.getElementById('wallet-retry').hidden=!signed;
-  document.getElementById('wallet-retry').disabled=walletLoading;
-  const box=document.getElementById('wallet-history');
-  const shownHistory=sandboxMode?wallet.sandbox.history:wallet?.history || [];
-  box.innerHTML=!signed||!wallet?'':shownHistory.length?shownHistory.slice(0,2).map((op,index)=>operationRow(op,index)).join(''):'<p class="hint">Операций пока нет. Пополнение появится здесь после подтверждения.</p>';
-  box.querySelectorAll('[data-operation]').forEach(b=>b.onclick=()=>openOperation(shownHistory[Number(b.dataset.operation)]));
-  document.querySelectorAll('[data-payment-note]').forEach(el=>el.textContent=!signed?'Локальный журнал. Реальные деньги не списываются.':!wallet?'Режим платежей ещё не загружен.':unavailable||simulated?'Реальные деньги не списываются. Суммы показаны для внутреннего учёта.':'Журнал штрафов. Статус списания смотри в депозите.');
-}
 function operationNote(op) {
   if(op.provider==='yookassa') {
     if(op.type==='charge') return op.status==='done'
-      ? 'Неустойка по денежному условию. Заявку на пересмотр можно подать в течение 30 дней на disbitx1@gmail.com, ответ — в течение 10 дней.'
-      : 'Неустойка не удержана: на депозите не хватило денег. Долга не возникает.';
+      ? 'Удержано по условию обещания. Заявку на пересмотр можно подать в течение 30 дней на disbitx1@gmail.com, ответ — в течение 10 дней.'
+      : 'На депозите не хватило денег, поэтому ничего не удержано. Долга нет.';
     if(op.type==='refund') return 'Возврат на карту, с которой было пополнение. Отправляется в течение 5 рабочих дней, срок зачисления зависит от банка.';
-    if(op.type==='correction') return 'Неустойка возвращена в депозит после пересмотра.';
-    return 'Зачисление — только после подтверждения ЮKassa. Чек придёт на почту аккаунта.';
+    if(op.type==='correction') return 'Удержание возвращено в депозит после пересмотра.';
+    return 'Чек придёт на почту аккаунта.';
   }
-  return op.type==='charge'?'Штраф за невыполнение. Изменение отметки не отменяет зафиксированную операцию.':op.type==='refund'?'Возврат остатка по данным сервера.':'Пополнение отображается по данным сервера, а не по возвращению со страницы оплаты.';
+  return op.provider==='yookassa-test'||op.meta?.test?'Проверочный платёж, реальные деньги не списывались.':'';
 }
 function openOperation(op) {
   document.getElementById('operation-title').textContent=operationName(op);
-  document.getElementById('operation-body').innerHTML=`<p class="operation-total ${operationAmountClass(op)}">${operationAmount(op)}</p><dl class="operation-details"><dt>Статус</dt><dd>${operationStatus(op)}</dd><dt>Дата</dt><dd>${operationDate(op.created_at)}</dd><dt>Обещание</dt><dd>${escapeHtml(op.meta?.name || 'Не связано с обещанием')}</dd><dt>После операции</dt><dd>${op.balance_after==null?(operationSettled(op)?'Не указан':'Не проведена') :rub(op.balance_after)}</dd><dt>Режим</dt><dd>${op.meta?.test||op.provider==='manual'||op.provider==='yookassa-test'?'Тестовый, без реальных денег':op.provider==='yookassa'?'ЮKassa':escapeHtml(op.provider || 'Списание с депозита')}</dd>${op.meta?.day?`<dt>День</dt><dd>${escapeHtml(op.meta.day)}</dd>`:''}${op.meta?.fee?`<dt>Комиссия</dt><dd>${rub(op.meta.fee)} (не возвращается)</dd>`:''}${op.provider_id?`<dt>ID платежа</dt><dd>${escapeHtml(String(op.provider_id))}</dd>`:''}</dl><p class="hint">${operationNote(op)}</p>`;
+  const rows=[['Статус',operationStatus(op)],['Дата',operationDate(op.created_at)]];
+  if(op.meta?.name) rows.push(['Обещание',op.meta.name]);
+  if(op.meta?.day) rows.push(['День',formatDayLong(op.meta.day)]);
+  if(op.balance_after!=null) rows.push(['Депозит после операции',rub(op.balance_after)]);
+  if(op.meta?.fee) rows.push(['Комиссия',rub(op.meta.fee)+', не возвращается']);
+  if(op.provider_id) rows.push(['Номер платежа',String(op.provider_id)]);
+  document.getElementById('operation-body').innerHTML=`<p class="operation-total ${operationAmountClass(op)}">${operationAmount(op)}</p><dl class="operation-details">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${escapeHtml(v)}</dd>`).join('')}</dl><p class="hint">${operationNote(op)}</p>`;
   openSheet('operation-overlay');
 }
 function openTopupSheet() {
@@ -378,7 +239,7 @@ function openTopupSheet() {
   document.getElementById('topup-custom').value='';
   document.getElementById('topup-custom').removeAttribute('aria-invalid');
   document.getElementById('topup-title').textContent=sandboxMode?'Тестовое пополнение':'Пополнить депозит';
-  document.getElementById('topup-help').textContent=sandboxMode?'ЮKassa откроет тестовую платёжную страницу. Реальные деньги не спишутся; остаток нельзя вывести или использовать для настоящих штрафов.':'Депозит — обеспечительный платёж: неустойка за невыполненное обещание засчитывается из него. Карта не привязывается, свободный остаток можно вернуть.';
+  document.getElementById('topup-help').textContent=sandboxMode?'ЮKassa откроет тестовую платёжную страницу. Реальные деньги не спишутся; остаток нельзя вывести или использовать для настоящих штрафов.':'Из депозита удерживается сумма за пропуск. Карта не привязывается, свободный остаток можно вернуть.';
   document.getElementById('topup-mode').textContent=sandboxMode?'Тестовый магазин ЮKassa':wallet.payments?.simulated?'Тестовое пополнение. С карты ничего не спишется.':'Перейдёшь к платёжному провайдеру. Зачисление появится после подтверждения.';
   document.getElementById('topup-go').textContent=sandboxMode?'Перейти к тестовой оплате':wallet.payments?.simulated?'Зачислить тестовые ₽':'Перейти к оплате';
   updateTopupFee();
@@ -456,47 +317,19 @@ async function settleLiveTopupRequest(snapshot) {
   if(snapshot.pending?.id===asked.requestId) return;
   const check=await apiCallStrict('GET',`/wallet/topup/${encodeURIComponent(asked.requestId)}`);
   if(check.status===404 || ['succeeded','canceled'].includes(check.status)) setLiveTopupRequest(null);
+  topupOutcome(check.status,asked.amount);
 }
+function topupOutcome(status,amount) {
+  if(status==='succeeded') paymentResult(`Депозит пополнен на ${rub(amount)}. Чек придёт на почту.`,'good');
+  if(status==='canceled') paymentResult('Платёж не прошёл, деньги не списаны. Можно попробовать ещё раз.','bad');
+}
+// Платёж закрылся, пока приложение было открыто.
 function liveWalletNotice(before,now) {
   const was=before?.payments?.live&&before.pending;
-  if(was&&!now.pending) {
-    const done=now.history.find(op=>op.id==='p-'+was.id);
-    paymentReturnNotice=done?.status==='succeeded'?`Зачислено ${rub(done.amount)}. Чек придёт на почту.`:done?.status==='canceled'?'Платёж отменён, деньги не списаны.':'';
-    if(paymentReturnNotice) toast(paymentReturnNotice);
-  }
-}
-function renderLiveWallet() {
-  const balance=document.getElementById('wallet-balance');
-  balance.classList.remove('wallet-skeleton');
-  balance.textContent=rub(wallet.balance);
-  document.getElementById('wallet-sub').textContent=wallet.reserved
-    ?`Свободно ${rub(wallet.available)} · ${rub(wallet.reserved)} возвращается на карту`
-    :`Удержано неустоек: ${rub(wallet.charged||0)}`;
-  document.getElementById('wallet-sim').hidden=true;
-  document.getElementById('wallet-mode').textContent='Рубли отдельно от битов · ЮKassa';
-  const pending=wallet.pending, topup=document.getElementById('btn-topup');
-  topup.textContent=pending?.url?'Продолжить оплату':pending?'Повторить запрос оплаты':'Пополнить';
-  topup.disabled=walletLoading||topupBusy;
-  topup.setAttribute('aria-describedby','wallet-mode wallet-state');
-  if (window.DisbitTelegram) {
-    topup.hidden = true;
-    document.getElementById('wallet-mode').textContent = 'Пополнение в Telegram недоступно.';
-  }
-  document.getElementById('wallet-state').textContent=walletLoading?'Обновляем депозит…'
-    :walletError?'Не удалось обновить. Показаны последние загруженные данные. '+walletError
-    :pending?(pending.url?`Пополнение на ${rub(pending.amount)} ждёт оплаты. Зачислим после подтверждения ЮKassa.`:`Ссылка для пополнения на ${rub(pending.amount)} ещё не получена. Повтори запрос оплаты.`)
-    :paymentReturnNotice;
-  document.getElementById('wallet-retry').hidden=false;
-  document.getElementById('wallet-retry').disabled=walletLoading;
-  const box=document.getElementById('wallet-history');
-  const historyKey=JSON.stringify([clientTimeZone,wallet.history.slice(0,2)]);
-  if(box.historyKey!==historyKey || !box.firstChild) {
-    box.historyKey=historyKey;
-    box.innerHTML=wallet.history.length?wallet.history.slice(0,2).map((op,index)=>operationRow(op,index)).join('')
-    :'<p class="hint">Операций пока нет. Пополнение появится здесь после подтверждения.</p>';
-  box.querySelectorAll('[data-operation]').forEach(b=>b.onclick=()=>openOperation(wallet.history[Number(b.dataset.operation)]));
-  }
-  document.querySelectorAll('[data-payment-note]').forEach(el=>el.textContent='Удержания из депозита по обещаниям с деньгами.');
+  if(!was||now.pending||paymentReturnKind!=='info') return;
+  const done=now.history.find(op=>op.id==='p-'+was.id);
+  topupOutcome(done?.status,was.amount);
+  if(paymentReturnNotice&&!document.querySelector('#screen-deposit.active')) toast(paymentReturnNotice);
 }
 function openLiveTopup() {
   const pending=wallet?.pending;
@@ -505,7 +338,7 @@ function openLiveTopup() {
     toast('Ссылка оплаты недоступна. Обнови депозит.'); return;
   }
   if(!legalCurrent()) {
-    document.getElementById('profile-money').open=true;
+    switchScreen('deposit');
     document.getElementById('wallet-legal').scrollIntoView({block:'center'});
     toast('Сначала прими действующую редакцию соглашения');return;
   }
@@ -515,8 +348,8 @@ function openLiveTopup() {
   if(pending) setLiveTopupRequest({requestId:pending.id,amount:pending.amount});
   document.getElementById('topup-custom').removeAttribute('aria-invalid');
   document.getElementById('topup-title').textContent='Пополнить депозит';
-  document.getElementById('topup-help').textContent='Депозит — обеспечительный платёж: неустойка по обещаниям с денежным условием засчитывается из него. Карта не привязывается, свободный остаток можно вернуть.';
-  document.getElementById('topup-mode').textContent='Оплата на странице ЮKassa. Данные карты Disbit не получает.';
+  document.getElementById('topup-help').textContent='Из депозита удерживается сумма за пропуск. Карта не привязывается, свободный остаток можно вернуть.';
+  document.getElementById('topup-mode').textContent='Оплата на странице ЮKassa, данные карты DisBit не получает.';
   document.getElementById('topup-go').textContent='Перейти к оплате';
   updateTopupFee();
   openSheet('topup-overlay');
@@ -568,10 +401,10 @@ function renderRefund() {
   all.disabled=refundBusy||walletLoading||!!walletError||!!pendingRefund();
   go.hidden=!live; input.disabled=!live||refundBusy||refundFree()<100;
   input.placeholder=live && refundFree()>=100 ? `До ${rub(refundFree())}` : '';
-  if(!live) { help.textContent='Возврат станет доступен после подключения платежей.'; status.textContent='Пока недоступно.'; return; }
-  help.textContent='Минимум в приложении — 1 ₽. Возврат на исходный способ оплаты. Возврат отправляется в течение 5 рабочих дней, срок зачисления зависит от банка. За возврат комиссии нет. Комиссия и сервисный сбор за пополнение не возвращаются.';
+  if(!live) { help.textContent=''; status.textContent=''; return; }
+  help.textContent='Деньги вернутся туда, откуда пришло пополнение. Минимум 1 ₽.';
   input.max=String(refundFree()/100);
-  if(refundFree()<wallet.available) help.textContent+=' Часть остатка ждёт решения по пруфу.';
+  if(refundFree()<wallet.available) help.textContent+=' Часть остатка ждёт проверки фото.';
   const retry=pendingRefund();
   if(retry&&!refundBusy) {
     const known=wallet.history?.find(op=>op.type==='refund'&&op.id==='r-'+retry.requestId);
@@ -590,13 +423,13 @@ function renderRefund() {
     }
   }
   const amount=refundAmount(input);
-  go.textContent=amount>=100&&amount<=refundFree()?'Вернуть '+rub(amount):'Вернуть на карту';
+  go.textContent='Продолжить';
   go.disabled=refundBusy||walletLoading||!!walletError||amount<100||amount>refundFree();
   if(!refundBusy && input.value && go.disabled && !walletLoading && !walletError && refundFree()>=100){
     status.textContent='Укажи от 1 ₽ до '+rub(refundFree())+', до двух знаков после запятой.';
     return;
   }
-  if(!refundBusy&&!status.dataset.result) status.textContent=refundFree()?`Свободно для возврата: ${rub(refundFree())}`:'Свободного остатка нет.';
+  if(!refundBusy&&!status.dataset.result) status.textContent=refundFree()?`Можно вернуть до ${rub(refundFree())}`:'Свободного остатка нет.';
 }
 function refundAmount(input) {
   const match=/^(\d+)(?:[.,](\d{1,2}))?$/.exec(input.value.trim());
@@ -616,7 +449,7 @@ function refundMessage(amount,status) {
   if(status==='succeeded') return `Возврат ${rub(amount)} отправлен на карту. Срок зачисления зависит от банка.`;
   if(status==='failed') return 'Платёжный сервис отклонил возврат. Проверь доступный остаток.';
   if(status==='partial') return 'Возврат выполнен частично. Проверь историю операций.';
-  return `Заявка на ${rub(amount)} получена. Статус появится в истории.`;
+  return `Заявка на возврат ${rub(amount)} принята. Отправим в течение 5 рабочих дней.`;
 }
 async function doRefund() {
   if(refundBusy||!liveMoney()||walletLoading||walletError||!authToken) return;
@@ -628,6 +461,8 @@ async function doRefund() {
     input.setAttribute('aria-invalid','true');input.focus();return;
   }
   input.removeAttribute('aria-invalid');
+  if(!retry && !await confirmAction('Вернуть '+rub(kop)+' на карту?','Деньги вернутся туда, откуда пришло пополнение. Отправим в течение 5 рабочих дней, дальше срок зависит от банка. Комиссия за пополнение не возвращается.','Вернуть '+rub(kop))) return;
+  if(token!==authToken||refundBusy) return;
   let payload;
   try {
     payload=retry||{amount:kop,requestId:crypto.randomUUID()};
@@ -646,7 +481,7 @@ async function doRefund() {
     status.dataset.result='1';
     status.textContent=confirmed ? refundMessage(kop,result.status) : refused ? result.error :
       'Ответ не получен. Проверь историю. Повтор использует прежний номер заявки.';
-    if(confirmed)input.value='';
+    if(confirmed) { input.value='';closeSheet('refund-overlay');paymentResult(refundMessage(kop,result.status),result.status==='failed'?'bad':'good'); }
     if(!refused||result.code==='refund_limit')await loadWallet();
   } finally {if(token===authToken){refundBusy=false;renderRefund();}}
 }
@@ -662,24 +497,13 @@ async function acceptLegalEdition() {
 
 function wireInsightsUI() {
   const $=id=>document.getElementById(id);
-  // Keep existing IDs and event handlers; collapse long settings instead of duplicating them.
-  const root=$('screen-profile');
-  const groups=[['progress','Прогресс',['ach-card','btn-open-stats','btn-open-calendar','mot-text','reward-list']],['money','Деньги',['wallet-card']],['account','Аккаунт',['acc-box']],['settings','Настройки',['set-offday']],['data','Данные и документы',['btn-export']]];
-  groups.forEach(([id,title,ids])=>{
-    const group=document.createElement('details');group.className='profile-group';group.id='profile-'+id;
-    const summary=document.createElement('summary');summary.textContent=title;group.append(summary);
-    root.insertBefore(group,root.querySelector('.about-note'));
-    ids.forEach(id=>{const card=$(id)?.closest('.card');if(card)group.append(card);});
-  });
-  ['btn-open-stats','btn-open-calendar'].forEach(id=>{const card=$(id).closest('section');card.querySelectorAll('h3,p').forEach(el=>el.remove());});
   $('wallet-retry').onclick=loadWallet;
   // Refresh only an idle, visible wallet with an active agreement.
   setInterval(()=>{
     if(document.hidden||!liveMoney()||!wallet.terms?.length||walletLoading||refundBusy||topupBusy||
-       !document.querySelector('#screen-profile.active')||$('refund-box').open||
+       !document.querySelector('#screen-deposit.active')||
        document.querySelector('.sheet-overlay:not([hidden]),dialog[open]')) return;
-    const rect=$('wallet-card').getBoundingClientRect();
-    if(rect.top<innerHeight && rect.bottom>0) refreshVisibleDeposit();
+    refreshVisibleDeposit();
   },120000);
   $('refund-all').onclick=()=>{
     if(!liveMoney()||walletLoading||walletError||refundBusy||pendingRefund())return;
@@ -691,19 +515,13 @@ function wireInsightsUI() {
   $('refund-amount').addEventListener('input',()=>{$('refund-amount').removeAttribute('aria-invalid');delete $('refund-status').dataset.result;renderRefund();});
   $('legal-accept-go').onclick=acceptLegalEdition;
   // Back from the payment page (browser tab or the app resumed): ask the server.
-  document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&liveMoney()&&wallet?.pending&&!walletLoading) loadWallet(); else refreshVisibleDeposit(); });
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&liveMoney()&&(wallet?.pending||liveTopupRequest())&&!walletLoading) loadWallet().then(()=>pollPayment()); else refreshVisibleDeposit(); });
   // «Назад» со страницы оплаты возвращает страницу из кэша браузера со старым состоянием.
   window.addEventListener('pageshow',event=>{ if(event.persisted&&liveMoney()&&!walletLoading) loadWallet(); });
   $('operations-more').onclick=()=>loadOperationHistory();
   $('operations-list').addEventListener('click',event=>{
     const button=event.target.closest('[data-operation]');
     if(button&&$('operations-list').contains(button)) openOperation(operationHistory[Number(button.dataset.operation)]);
-  });
-  [['.history-link','operations'],['.history-back','profile']].forEach(([selector,screen])=>{
-    $(screen==='operations'?'screen-profile':'screen-operations').querySelector(selector).addEventListener('click',event=>{
-      if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
-      event.preventDefault(); switchScreen(screen);
-    });
   });
   $('operation-close').onclick=()=>closeSheet('operation-overlay');
   $('topup-custom').addEventListener('input',()=>{$('topup-custom').removeAttribute('aria-invalid');$('topup-error').hidden=true;updateTopupFee();});
@@ -718,7 +536,8 @@ function wireInsightsUI() {
   document.querySelectorAll('[data-eye]').forEach(b=>b.addEventListener('click',()=>queueMicrotask(()=>b.setAttribute('aria-label',$(b.dataset.eye).type==='password'?'Показать пароль':'Скрыть пароль'))));
   const params=new URLSearchParams(location.search);
   if(params.has('paid')) {
-    paymentReturnNotice='Ты вернулся со страницы оплаты. Сверь результат с историей операций.';
-    params.delete('paid');history.replaceState(null,'',location.pathname+(params.size?'?'+params:'')+'#profile');$('profile-money').open=true;
+    if(liveTopupRequest()) paymentResult('Платёж обрабатывается. Обычно это меньше минуты.');
+    params.delete('paid');history.replaceState(null,'',location.pathname+(params.size?'?'+params:'')+'#deposit');
+    window.DisbitPaidReturn=true;
   }
 }

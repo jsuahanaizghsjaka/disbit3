@@ -31,7 +31,7 @@ function renderConnection() {
   const offline = !navigator.onLine;
   box.hidden = !offline && !supportSyncError && !supportSyncBusy;
   box.querySelector('p').textContent = offline
-    ? 'Нет сети. Показаны сохранённые данные. Серверные действия недоступны; изменения настроек пока только на устройстве.'
+    ? 'Нет сети. Отметки сохранятся на устройстве и отправятся, когда связь вернётся.'
     : supportSyncBusy ? 'Обновляем данные аккаунта…' : supportSyncError;
   const retry = box.querySelector('button');
   retry.hidden = offline || supportSyncBusy || !authToken;
@@ -45,7 +45,10 @@ async function apiBootstrap() {
   if (supportSyncBusy || !API || !authToken) { renderConnection(); return; }
   if (!navigator.onLine) { syncFailure(); return; }
   supportSyncBusy = true; supportSyncError = ''; renderConnection();
-  try { await bootstrapData(); }
+  try {
+    await bootstrapData();
+    if (window.DisbitPaidReturn) { window.DisbitPaidReturn = false; await loadWallet(); pollPayment(); }
+  }
   catch { syncFailure(); }
   finally { supportSyncBusy = false; renderConnection(); }
 }
@@ -218,19 +221,5 @@ function wireSupportUI() {
     } catch (_) { status.textContent='Не удалось открыть настройки ограничений. Нужна новая нативная сборка приложения.'; }
     finally { button.disabled=false; }
   };
-  const states={
-    choose:['Выбранные приложения','Приложения не выбраны. Список и длительность появятся после подключения нативной функции.','Выбор пока недоступен'],
-    permission:['Доступ не запрошен','Будущий экран объяснит, какой доступ нужен системе и как его отозвать. Сейчас системный запрос не отправляется.','Запрос пока недоступен'],
-    active:['Нет активного ограничения','В рабочей версии здесь будут причина, выбранные приложения и время окончания от системы. Сейчас таймер не запускается.','Ограничение не запущено'],
-    finished:['Завершение не подтверждено','Результат появится только после подтверждения снятия ограничения системой. Сейчас приложение ничего не блокирует.','Нет завершённого ограничения'],
-    revoked:['Доступ не предоставлен','После подключения функции здесь будет объяснение, как отозвать доступ в настройках телефона. Отзыв остановит блокировку.','Отзывать нечего']
-  };
-  document.querySelectorAll('[data-capability]').forEach(button=>button.onclick=()=>{
-    const [title,copy,action]=states[button.dataset.capability];
-    document.getElementById('capability-state-title').textContent=title;
-    document.getElementById('capability-state-copy').textContent=copy;
-    document.getElementById('capability-state-action').textContent=action;
-    document.querySelectorAll('[data-capability]').forEach(other=>other.setAttribute('aria-pressed',String(other===button)));
-  });
   renderConnection();renderNotifPermission();
 }

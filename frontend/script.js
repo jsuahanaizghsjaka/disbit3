@@ -99,52 +99,42 @@ function iconOf(v) {
 // Достижения. art — файл 3D-иконки в icons/medals/ (у разных порогов разные
 // картинки); нет файла — тихо покажется SVG-запаска (см. medalIconHtml).
 const MEDALS = [
+  { id: 'p1', kind: 'promises', at: 1, cls: 'blue',
+    name: 'Первое обещание', desc: 'Начало положено.' },
   // ДРУЗЬЯ (metric = число добавленных друзей)
   { id: 'fr1', kind: 'friends', at: 1, cls: 'blue', art: 'bubble-1.png',
-    name: 'Дуэт', desc: 'Первый друг в команде. Вместе держать дисциплину проще.' },
+    name: 'Дуэт', desc: 'Первый друг в списке.' },
   { id: 'fr5', kind: 'friends', at: 5, cls: 'blue', art: 'bubble-2.png',
-    name: 'Полный сквад', desc: 'Пятеро в отряде. Теперь вас так просто не сбить.' },
+    name: 'Полный сквад', desc: 'Пять друзей.' },
 
   // СЕРИЯ ОГОНЬКА (metric = лучшая серия среди обещаний)
+  { id: 's3', kind: 'streak', at: 3, cls: 'gold', art: 'fire-100.png',
+    name: 'Разгон', desc: '3 дня подряд.' },
+  { id: 's7', kind: 'streak', at: 7, cls: 'gold', art: 'fire-100.png',
+    name: 'Неделя', desc: '7 дней подряд.' },
+  { id: 's14', kind: 'streak', at: 14, cls: 'gold', art: 'fire-100.png',
+    name: 'Две недели', desc: '14 дней подряд.' },
+  { id: 's30', kind: 'streak', at: 30, cls: 'gold', art: 'fire-100.png',
+    name: 'Месяц', desc: '30 дней подряд.' },
   { id: 's100', kind: 'streak', at: 100, cls: 'gold', art: 'fire-100.png',
-    name: 'Век Дисциплины', desc: '100 дней подряд. Обещание стало частью тебя.' },
+    name: 'Век Дисциплины', desc: '100 дней подряд.' },
   { id: 's250', kind: 'streak', at: 250, cls: 'gold', art: 'fire-100.png',
-    name: 'Железный Рубеж', desc: '250 дней. Дисциплина закалилась до железа.' },
+    name: 'Железный Рубеж', desc: '250 дней подряд.' },
   { id: 's500', kind: 'streak', at: 500, cls: 'gold', art: 'fire-500.png',
-    name: 'Адепт Постоянства', desc: '500 дней без сдачи. Ты мастер постоянства.' },
+    name: 'Адепт Постоянства', desc: '500 дней подряд.' },
   { id: 's750', kind: 'streak', at: 750, cls: 'gold', art: 'fire-500.png',
-    name: 'Титан Воли', desc: '750 дней. Волю титана уже ничем не сбить.' },
+    name: 'Титан Воли', desc: '750 дней подряд.' },
   { id: 's1000', kind: 'streak', at: 1000, cls: 'gold', art: 'fire-500.png',
-    name: 'Тысячелетний Хранитель', desc: '1000 дней без пропусков. Абсолютный статус Легенды.' },
+    name: 'Тысячелетний Хранитель', desc: '1000 дней подряд.' },
 
   // МАРАФОНЫ (metric = число доведённых до финиша)
   { id: 'm1', kind: 'marathons', at: 1, cls: 'gold', art: 'trophy-1.png',
-    name: 'Первый финиш', desc: 'Первый марафон пройден. Ты доказал себе, что можешь доходить до конца.' },
+    name: 'Первый финиш', desc: 'Первый пройденный марафон.' },
   { id: 'm3', kind: 'marathons', at: 3, cls: 'gold', art: 'trophy-3.png',
-    name: 'Хет-трик', desc: 'Три из трёх! Марафонец, который не останавливается.' },
-
-  // БЛОКИРОВКИ ТЕЛЕФОНА (metric = число блокировок-штрафов)
-  { id: 'l10', kind: 'locks', at: 10, cls: 'violet', art: 'lock.png',
-    name: 'Быстрый фокус', desc: 'Зашёл, отметил обещание, заблокировал. Никаких отвлечений.' },
-  { id: 'l25', kind: 'locks', at: 25, cls: 'violet', art: 'lock.png',
-    name: 'Без лишних слов', desc: 'Ты не тратишь время на лишний скроллинг. Сделал дело — экран погас.' },
-  { id: 'l50', kind: 'locks', at: 50, cls: 'violet', art: 'lock.png',
-    name: 'Режим ниндзя', desc: '50 быстрых заходов. Быстро, чётко, эффективно.' },
-
-  // ШТРАФЫ ДЕНЬГАМИ (metric = ЧИСЛО денежных штрафов, не сумма)
-  { id: 'f10', kind: 'fines', at: 10, cls: 'red', art: 'wallet.png',
-    name: 'Разбор пропусков · 10', desc: 'Записей в журнале штрафов — 10. Проверь, подходит ли тебе расписание.' },
-  { id: 'f15', kind: 'fines', at: 15, cls: 'red', art: 'wallet.png',
-    name: 'Разбор пропусков · 15', desc: 'Записей в журнале штрафов — 15. Проверь, подходит ли тебе расписание.' },
-  { id: 'f25', kind: 'fines', at: 25, cls: 'red', art: 'cash.png',
-    name: 'Разбор пропусков · 25', desc: 'Записей в журнале штрафов — 25. Проверь, подходит ли тебе расписание.' },
-  { id: 'f40', kind: 'fines', at: 40, cls: 'red', art: 'cash.png',
-    name: 'Разбор пропусков · 40', desc: 'Записей в журнале штрафов — 40. Проверь, подходит ли тебе расписание.' },
-  { id: 'f50', kind: 'fines', at: 50, cls: 'red', art: 'coin.png',
-    name: 'Разбор пропусков · 50', desc: 'Записей в журнале штрафов — 50. Проверь, подходит ли тебе расписание.' }
+    name: 'Хет-трик', desc: 'Три пройденных марафона.' }
 ];
 // SVG-запаска по виду достижения, если картинка не загрузилась
-const MEDAL_FALLBACK = { friends: 'i-users', streak: 'i-flame', marathons: 'i-award', locks: 'i-lock', fines: 'i-coins' };
+const MEDAL_FALLBACK = { promises: 'i-check', friends: 'i-users', streak: 'i-flame', marathons: 'i-award' };
 const COLORS = ['#5B8DFF','#4ADE80','#38BDF8','#F472B6','#A78BFA','#F87171','#FBBF24','#E8722A'];
 const AVA_EMOJIS = ['😀','😎','🦊','🐻','🐼','🦁','🐯','🐸','🦉','🐨','🦄','🐢','🚀','🔥','⚡','🌟','🍀','🌊','🎧','🎮','🏔️','🌙','🍕','☕'];
 const DAY_NAMES = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
@@ -152,7 +142,7 @@ const DAY_NAMES = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 // общая статистика осталась отдельным экраном — вход из профиля
 // calendar остался экраном, но ушёл из дока — его слот занял «Аватар»,
 // вход в календарь теперь из профиля (как раньше сделали со статистикой)
-const SCREENS = ['today','marathon','calendar','avatar','friends','stats','medals','profile','operations'];
+const SCREENS = ['today','marathon','calendar','avatar','friends','stats','medals','profile','operations','deposit','rewards','motivation','archive','account','settings','help'];
 
 // темы приложения: id → цвет свотча (name — для витрины бит)
 const THEMES = [
@@ -550,7 +540,6 @@ async function bootstrapData() {
   if (bootstrapOwner !== authToken) return;
   render();
   renderFriends();
-  renderFriendsBoard();
   renderWallet();
   // приглашения из ссылки/QR, запомненные при загрузке (captureInviteParams)
   handleInviteLink();        // ?add=<логин> — добавим друга
@@ -730,29 +719,12 @@ function calculateBestStreak(h) {
   return best;
 }
 
-// отметка за произвольный день
-async function setDayMark(h, key, { done, count }) {
-  return saveCalendarMark(h, key, done, count);
-}
-
-// отметка «сделал минимум» (вкл/выкл)
-async function toggleMinMark(h, key) {
-  if (doneOn(h,key) && h.history[key] !== 'min') return false;
-  return saveCalendarMark(h, key, h.history[key] === 'min' ? false : 'min');
-}
-
 function todayPct() {
-  const todays = habits.filter(isScheduledToday);
+  // Пропущенные обещания в план дня не входят.
+  const todays = habits.filter(h => !h.archived && !isSkipOn(h, TODAY) && (isScheduledToday(h) || isDoneToday(h)));
   if (!todays.length) return 0;
   return Math.round((todays.filter(isDoneToday).length / todays.length) * 100);
 }
-
-const PRAISES = [
-  'Красавчик! Все обещания дня выполнены 🎉',
-  'Идеальный день! Так и куётся дисциплина 🔥',
-  '100%! Штрафам сегодня ничего не светит 💪',
-  'День закрыт полностью. Гордись собой ⭐'
-];
 
 // Native dialog traps focus and handles Escape; cancellation is the default.
 let confirmPending = false;
@@ -768,7 +740,6 @@ function confirmAction(title, message, action = 'Подтвердить', previe
     dialog.querySelector('p').before(art);
   }
   dialog.querySelector('[value="confirm"]').textContent = action;
-  enhanceHoldButton(dialog.querySelector('[value="confirm"]'), /Удалить|Пропустить/.test(action));
   dialog.returnValue = 'cancel';
   return new Promise(resolve => {
     dialog.addEventListener('close', () => {
@@ -779,94 +750,9 @@ function confirmAction(title, message, action = 'Подтвердить', previe
   });
 }
 function confirmUndo(h) {
-  return confirmAction('Отменить выполнение?',
-    `«${h.name}» снова станет невыполненным. Начисленный бит и шаг марафона будут сняты, серия пересчитана. Отправленный пруф не удалится.`, 'Отменить выполнение');
-}
-
-let skippingDay = false;
-async function skipHabitDay(id) {
-  const h = habits.find(x => x.id === id);
-  const owner = authToken;
-  if (!h || h.archived || skippingDay || !isEditableDay(TODAY) || isDoneToday(h) || isSkipOn(h, TODAY)) return;
-  if (API && authToken) await refreshPromiseSkipQuota();
-  if (owner !== authToken) return;
-  if (skipsLeft() <= 0) { toast('Грэйс-дни закончились'); return; }
-  if (!(await confirmAction('Пропустить сегодня?',
-    'Используем 1 пропуск для всех невыполненных обещаний на сегодня. Серии сохранятся; шаги и биты за пропущенные обещания не начислятся. Уже выполненные обещания сохранятся.', 'Пропустить день'))) return;
-  if (owner !== authToken || !habits.includes(h) || isDoneToday(h) || isSkipOn(h, TODAY) || skippingDay) return;
-  skippingDay = true;
-  try {
-    if (API && authToken) {
-      const result = await apiCallStrict('PUT', `/habits/${id}/day/${TODAY}`, { skip: true, done: false, count: 0 });
-      if (owner !== authToken) return;
-      if (result.error) { toast(result.error); return; }
-      applyPromiseSkipQuota(result.quota);
-      if (!Array.isArray(result.habits)) { toast('Не удалось обновить обещания. Обнови приложение.'); return; }
-      habits = result.habits;
-      habits.forEach(migrate);
-    } else {
-      for (const habit of habits) {
-        if (!habit.archived && isScheduledToday(habit) && !isDoneToday(habit)) habit.history[TODAY] = 'skip';
-      }
-      skips.left--; saveSkips();
-    }
-    save();
-    render(); renderHabitStats();
-    toast('День пропущен — серия сохранена');
-  } finally { skippingDay = false; }
-}
-
-async function toggleHabit(id) {
-  const h = habits.find(x => x.id === id);
-  const owner = authToken;
-  if (!h || h.archived || pendingHabitMarks.has(id) || !isEditableDay(TODAY)) return;
-  const wasDone = isDoneToday(h);
-  if (wasDone && !(await confirmUndo(h))) return;
-  if (!habits.includes(h) || isDoneToday(h) !== wasDone) return;
-  pendingHabitMarks.add(id);
-  habitMarkErrors.delete(id);
-  const count = h.goal.type === 'count' ? (wasDone ? 0 : (h.counts[TODAY] || 0) + 1) : 0;
-  const nextDone = h.goal.type === 'count' ? count >= h.goal.target : !wasDone;
-  renderHabits();
-  if (nextDone && !wasDone && !(await requireCompletionProof(h))) {
-    pendingHabitMarks.delete(id); renderHabits(); return;
-  }
-  if (owner !== authToken || !habits.includes(h)) { pendingHabitMarks.delete(id); return; }
-  if (API && authToken) {
-    const result = await apiCallStrict('PUT', `/habits/${id}/day/${TODAY}`, { done: nextDone, count });
-    if (owner !== authToken || !habits.includes(h)) { pendingHabitMarks.delete(id); return; }
-    if (result.error) {
-      pendingHabitMarks.delete(id); habitMarkErrors.set(id, result.error);
-      renderHabits(); return;
-    }
-    applyPromiseSkipQuota(result.quota);
-  }
-  pendingHabitMarks.delete(id);
-  if (h.goal.type === 'count') {
-    const cur = h.counts[TODAY] || 0;
-    if (wasDone) h.history[TODAY] = false; // a minimum mark is a completed day too
-    h.counts[TODAY] = Math.max(0, Math.min(999, wasDone ? 0 : cur + 1));
-    h.history[TODAY] = h.counts[TODAY] >= h.goal.target;
-  } else {
-    h.history[TODAY] = !wasDone;
-  }
-  // The dashboard stays still while progress is shown in the fullscreen scene.
-  // биты начисляем ровно на переходе «не выполнено → выполнено» и снимаем на обратном
-  const nowDone = isDoneToday(h);
-  const dBit = nowDone === wasDone ? 0 : (nowDone ? 1 : -1);
-  // помним, сколько принесло КОНКРЕТНОЕ обещание: при удалении спишем ровно
-  // столько, иначе баланс фармится циклом «создал → отметил → удалил → повторил»
-  h.bit = Math.max(0, (h.bit || 0) + dBit);
-  save();
-  addBit(dBit);
-
-  const completed = !wasDone && nowDone;
-  walkerFrozen = false;
-  render();
-  if (nowDone && !wasDone) hapticTap();          // отметил — короткий отклик
-  if (completed) {
-    toast('Выполнение сохранено · +1 бит');
-  }
+  const terms = activeMoneyTerms(h);
+  return confirmAction('Снять отметку?',
+    `«${h.name}» снова станет невыполненным, бит вернётся.` + (terms ? ` Если не отметить до конца дня, спишется ${rub(terms.amount)}.` : ''), 'Снять отметку');
 }
 
 async function deleteHabit(id) {
@@ -900,23 +786,30 @@ async function deleteHabit(id) {
   return true;
 }
 
-/* ---------- ТОСТ ПОХВАЛЫ ---------- */
+/* ---------- ТОСТ ----------
+   С кнопкой живёт 5 секунд и стоит над нижней панелью, без кнопки 4 секунды. */
 let toastTimer = null;
 let toastRemovalTimer = null;
-function toast(msg, placement = 'top') {
-  clearTimeout(toastRemovalTimer);
-  const el = document.querySelector('.toast') || document.createElement('div');
-  el.className = 'toast';
-  el.dataset.placement = placement;
+function toast(msg, { action = '', onAction = null } = {}) {
+  clearTimeout(toastTimer); clearTimeout(toastRemovalTimer);
+  document.querySelector('.toast')?.remove();
+  const el = document.createElement('div');
+  el.className = 'toast' + (action ? ' has-action' : '');
   el.setAttribute('role', 'status');
   el.setAttribute('aria-live', 'polite');
-  el.textContent = msg;
-  if (!el.isConnected) document.body.appendChild(el);
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
+  const text = document.createElement('span'); text.textContent = msg; el.append(text);
+  const hide = () => {
     el.classList.add('hide');
     toastRemovalTimer = setTimeout(() => el.remove(), 220);
-  }, 3200);
+  };
+  if (action) {
+    const button = document.createElement('button');
+    button.type = 'button'; button.textContent = action;
+    button.onclick = () => { clearTimeout(toastTimer); el.remove(); onAction?.(); };
+    el.append(button);
+  }
+  document.body.appendChild(el);
+  toastTimer = setTimeout(hide, action ? 5000 : 4000);
 }
 
 /* ---------- АВТОИТОГ ПРОШЕДШИХ ДНЕЙ (ШТРАФЫ) ---------- */
@@ -999,21 +892,13 @@ function render() {
   // rebuilding their calendars, charts or profile while the user is elsewhere.
   if (screen === 'today') renderToday();
   else if (screen === 'marathon') renderGoals();
-  else if (screen === 'calendar') { renderCalendar(); renderBacklog(); }
+  else if (screen === 'calendar') { renderCalendar(); }
   else if (screen === 'stats') renderStats();
   else if (screen === 'profile') renderProfile();
   else if (screen === 'medals') renderMedalsScreen();
   else if (screen === 'avatar') renderAvatar();
-  else if (screen === 'friends') { renderFriends(); renderFriendsBoard(); }
+  else if (screen === 'friends') { renderFriends(); }
   syncPathNavigation(screen);
-}
-
-function renderToday() {
-  renderRewardBanner();
-
-  renderWeek();
-  renderHabits();
-  renderProgress();
 }
 
 /* ---------- БАННЕР НАГРАДЫ ---------- */
@@ -1026,27 +911,6 @@ function availableReward() {
   return rewards
     .filter(r => !r.claimed && r.days <= streak)
     .sort((a, b) => b.days - a.days)[0] || null;
-}
-function renderRewardBanner() {
-  const box = document.getElementById('reward-banner');
-  const r = availableReward();
-  if (!r) { box.hidden = true; box.innerHTML = ''; return; }
-  box.hidden = false;
-  box.innerHTML = `
-    <div class="reward-banner">
-      ${icon('i-gift')}
-      <div class="rb-main">
-        <div class="rb-title">Серия ${r.days} дн. — награда доступна!</div>
-        <div class="rb-sub">${escapeHtml(r.text)}</div>
-      </div>
-      <button data-claim="${r.id}">Получил</button>
-    </div>`;
-  box.querySelector('[data-claim]').addEventListener('click', () => {
-    r.claimed = true;
-    saveJson(REWARDS_KEY, rewards);
-    render();
-    toast('Заслуженно! Наслаждайся наградой 🏆');
-  });
 }
 
 /* КОНТРАКТ СЦЕНЫ — по нему добавляются остальные фоны (марафон, джунгли,
@@ -1146,7 +1010,7 @@ function marathonHabits(g) {
 }
 // обещание занято другим марафоном? (кроме текущего — его обещания свободны для него же)
 function habitTakenBy(habitId, exceptGoalId = null) {
-  return goals.find(g => isMarathon(g) && g.id !== exceptGoalId && (g.habitIds || []).includes(habitId));
+  return goals.find(g => isMarathon(g) && !goalFinished(g) && g.id !== exceptGoalId && (g.habitIds || []).includes(habitId));
 }
 // огонёк марафона: лучшая текущая серия среди его обещаний
 function marathonStreak(g) {
@@ -1158,7 +1022,7 @@ function marathonStreak(g) {
 const marathonStepsCache = new WeakMap();
 function stepsDone(g) {
   const linked = marathonHabits(g);
-  const signature = JSON.stringify([authToken, TODAY, g.startedAt, linked.map(h => [h.id, h.goal, h.history, h.counts])]);
+  const signature = JSON.stringify([authToken, TODAY, g.startedAt, g.closedAt, linked.map(h => [h.id, h.goal, h.history, h.counts])]);
   const cached = marathonStepsCache.get(g);
   if (cached?.signature === signature) return cached.value;
   const value = calculateStepsDone(g);
@@ -1171,7 +1035,7 @@ function calculateStepsDone(g) {
   for (const h of marathonHabits(g)) {
     const days = new Set([...Object.keys(h.history || {}), ...Object.keys(h.counts || {})]);
     for (const key of days) {
-      if (key >= from && key <= TODAY && doneOn(h, key)) n++;
+      if (key >= from && key <= (g.closedAt || TODAY) && doneOn(h, key)) n++;
     }
   }
   return n;
@@ -1385,7 +1249,7 @@ function walkerSceneHtml(g, sc) {
     <section class="walker-card" data-goal="${escapeHtml(g.id)}" data-scene="${sc.id}" data-gear="${gearOf(sc)}" style="--w-ink:${sc.ink || '#F3EDE4'}">
       <header class="w-head">
         <h3 class="w-goal"></h3>
-        <span class="w-flame" title="Серия — не рви её"></span>
+        <span class="w-flame"></span>${goalMenuHtml(g)}
       </header>
 
       <svg class="w-scene" viewBox="0 0 320 132" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -1424,167 +1288,25 @@ function walkerSceneHtml(g, sc) {
     </section>`;
 }
 
-/* ---------- ИТОГИ МАРАФОНА ----------
-   Показываем один раз, когда путник дошёл до финиша: за сколько дней, сколько
-   шагов, лучшая серия, какие обещания тащили и во что обошлись пропуски. */
 let proofGateActive = false, proofGateResolve = null;
+/* Чем подтверждено выполнение: 'sent' (фото отправлено), 'skipped' (без фото),
+   'kept' (подтверждение за сегодня уже есть) или '' (вернулись без отметки). */
 async function requireCompletionProof(h) {
-  if (proofGateActive) return false;
-  if (!API || !authToken) { toast('Для подтверждения выполнения нужен аккаунт и интернет'); return false; }
+  if (proofGateActive) return '';
+  if (!API || !authToken) { toast('Для этого обещания нужен аккаунт и интернет'); return ''; }
   proofGateActive = true;
   try {
     const quota = await apiCallStrict('GET', '/proofs/quota?habitId=' + encodeURIComponent(h.id));
-    if (quota.error) { toast(quota.error); return false; }
-    if (quota.today !== TODAY || !isEditableDay(TODAY)) { toast('День сменился. Обнови приложение перед отметкой.'); return false; }
-    if (quota.satisfied) return true;
-    const before = goals.filter(g => g.steps > 0 && (g.habitIds || []).includes(h.id))
-      .map(g => ({g, before:Math.min(stepsDone(g),g.steps)}));
-    return await new Promise(resolve => showCompletion(h, before, resolve, quota));
+    if (quota.error) { toast(quota.error); return ''; }
+    if (quota.today !== TODAY || !isEditableDay(TODAY)) { toast('День сменился. Обнови приложение перед отметкой.'); return ''; }
+    if (quota.satisfied) return 'kept';
+    return await new Promise(resolve => { proofGateResolve = resolve; openProofBanner(h, quota); });
   } finally { proofGateActive = false; }
 }
 
-function showCompletion(h, progressBefore, resolve, quota) {
-  const dialog = document.getElementById('completion-dialog');
-  const box = document.getElementById('completion-scenes');
-  document.getElementById('completion-name').textContent = h.name;
-  box.innerHTML = '';
-  const animations = [];
-  let finishedGoal = null;
-  for (const { g, before } of progressBefore) {
-    const done = Math.min(before + 1, g.steps);
-    if (done <= before) continue;
-    const sc = sceneOf(g);
-    const wrap = document.createElement('div');
-    // SVG gradient ids must be unique while the dashboard scene is still mounted.
-    wrap.innerHTML = walkerSceneHtml(g, sc).replaceAll('w-sky', `completion-sky-${box.children.length}`);
-    const card = wrap.firstElementChild;
-    card.classList.add('w-onscreen');
-    card.querySelector('.w-goal').textContent = g.name;
-    card.querySelector('.w-steps').textContent = `${before} → ${done} из ${g.steps}`;
-    card.querySelector('.w-left').textContent = done === g.steps ? 'До финиша 1 шаг' : `Осталось ${g.steps - done}`;
-    card.querySelector('.w-flame').textContent = `+${done - before} шаг`;
-    const fill = card.querySelector('.w-fill');
-    fill.style.width = '100%';
-    fill.style.transformOrigin = 'left';
-    fill.style.transform = `scaleX(${done / g.steps})`;
-    const man = card.querySelector('.w-walker');
-    man.innerHTML = `<g transform="scale(1.6)">${man.innerHTML}</g>`;
-    // A close-up shows a legible local step even in a 999-step route.
-    const from = sc.motion === 'climb' ? {x:180,y:122} : {x:125,y:sc.motion === 'swim' ? 96 : 116};
-    const to = sc.motion === 'climb' ? {x:180,y:102} : {x:165,y:sc.motion === 'swim' ? 96 : 116};
-    man.style.transition = 'none';
-    man.style.transform = `translate(${to.x}px, ${to.y}px)`;
-    animations.push({ man, from, to, card, finished: done === g.steps });
-    if (sc.motion === 'swim') card.querySelector('.w-arrived')?.parentElement.remove();
-    if (done === g.steps) finishedGoal ||= g;
-    box.append(card);
-  }
-  if (!box.children.length) box.innerHTML = `<div class="completion-check" aria-hidden="true">${icon('i-check')}</div>`;
-  dialog.returnValue = 'cancel';
-  document.getElementById('completion-title').textContent = finishedGoal ? 'Подтверди последний шаг' : 'Подтверди выполнение';
-  document.getElementById('completion-streak').textContent = animations.length ? 'После подтверждения получишь шаг и 1 бит.' : 'После подтверждения получишь 1 бит.';
-  document.getElementById('completion-summary').hidden = true;
-  const skip = document.getElementById('completion-skip');
-  const hint = document.getElementById('completion-proof-hint');
-  skip.textContent = `Без пруфа · осталось ${quota.remaining} из ${quota.limit}`;
-  skip.disabled = quota.remaining === 0;
-  skip.hidden = skip.disabled;
-  const share = dialog.querySelector('button[value="share"]');
-  share.classList.add('btn-primary'); skip.classList.replace('btn-primary','btn-ghost'); share.before(skip);
-  share.classList.remove('btn-ghost');
-  share.autofocus = true;
-  skip.autofocus = false;
-  hint.textContent = quota.remaining ? 'Шаг сохранится после фото/видео или пропуска пруфа. Лимит общий для всех обещаний за месяц.' : `Осталось 0 из ${quota.limit} пропусков. Для этого шага отправь фото или видео.`;
-  let resolving = false;
-  const protect = event => { if (resolving) event.preventDefault(); };
-  dialog.addEventListener('cancel', protect);
-  skip.onclick = async () => {
-    if (resolving) return;
-    resolving = true; skip.disabled = true;
-    dialog.querySelectorAll('button').forEach(b => b.disabled = true);
-    const result = await apiCallStrict('POST', '/proofs/skip', {habitId:h.id, day:TODAY});
-    resolving = false;
-    dialog.querySelectorAll('button').forEach(b => b.disabled = false);
-    if (result.error) { hint.textContent = result.error; return; }
-    dialog.close('authorized');
-  };
-  dialog.addEventListener('close', () => {
-    animations.forEach(({ man, card }) => { man.getAnimations().forEach(a => a.cancel()); card.classList.remove('walking'); });
-    dialog.removeEventListener('cancel', protect);
-    if (dialog.returnValue === 'share') {
-      proofGateResolve = resolve; openProofBanner(h);
-      const button = document.getElementById('proof-skip');
-      button.textContent = `Без пруфа · осталось ${quota.remaining} из ${quota.limit}`;
-      button.disabled = quota.remaining === 0;
-    } else resolve(dialog.returnValue === 'authorized');
-  }, { once: true });
-  dialog.showModal();
-  if (!reducedMotion()) {
-    animations.forEach(({ man, from, to, card, finished }) => {
-      card.classList.add('walking');
-      const movement = man.animate([
-        { transform: `translate(${from.x}px, ${from.y}px)` },
-        { transform: `translate(${to.x}px, ${to.y}px)` }
-      ], { duration: 700, fill: 'backwards', easing: 'cubic-bezier(0.77, 0, 0.175, 1)' });
-      movement.onfinish = () => { card.classList.remove('walking'); card.classList.toggle('journey-finished', finished); };
-    });
-  } else animations.forEach(({card, finished}) => card.classList.toggle('journey-finished', finished));
-}
-
-function showMarathonDone(g) {
-  const box = document.getElementById('mdone-overlay');
-  if (!box) return;
-  const hs = marathonHabits(g);
-  const completedDays = [...new Set(marathonHabits(g).flatMap(h => [...Object.keys(h.history || {}), ...Object.keys(h.counts || {})]))].sort();
-  let totalAtDay = 0;
-  const finishDay = completedDays.find(day => {
-    if (day < (g.startedAt || '0000-00-00')) return false;
-    totalAtDay += marathonHabits(g).filter(h => doneOn(h, day)).length;
-    return totalAtDay >= g.steps;
-  }) || TODAY;
-  const days = g.startedAt
-    ? Math.max(1, Math.round((keyToDate(finishDay) - keyToDate(g.startedAt)) / 86400000) + 1)
-    : null;
-  const best = hs.length ? Math.max(...hs.map(computeBestStreak)) : 0;
-  const ids = new Set(hs.map(h => h.id));
-  const mine = ledger.filter(e => ids.has(e.habitId) && (!g.startedAt || e.day >= g.startedAt) && e.day <= finishDay);
-  const money = holdsTotal(mine);
-  const perDay = days ? (g.steps / days) : 0;
-
-  document.getElementById('mdone-goal').textContent = g.name || 'Большая цель';
-  document.getElementById('mdone-grid').innerHTML = `
-    <div class="md-tile"><span class="md-num">${g.steps}</span><span class="md-lbl">${plural(g.steps, "шаг", "шага", "шагов")}</span></div>
-    <div class="md-tile"><span class="md-num">${days ?? '—'}</span><span class="md-lbl">${plural(days, "день", "дня", "дней")} в пути</span></div>
-    <div class="md-tile"><span class="md-num">${best}</span><span class="md-lbl">лучшая серия</span></div>
-    <div class="md-tile"><span class="md-num">${perDay ? perDay.toLocaleString('ru-RU',{maximumFractionDigits:1}) : '—'}</span><span class="md-lbl">в среднем за день</span></div>`;
-
-  const rows = hs.map(h => `
-    <div class="ledger-row">
-      <span class="ledger-icon">${iconOf(h.icon)}</span>
-      <div class="ledger-main">
-        <div class="ledger-name">${escapeHtml(h.name)}</div>
-        <div class="ledger-day">Серия ${computeStreak(h)} · рекорд ${computeBestStreak(h)}</div>
-      </div>
-    </div>`).join('');
-  document.getElementById('mdone-habits').innerHTML = `
-    <span class="field-label">Обещания маршрута (${hs.length})</span>
-    ${rows || '<p class="hint" style="margin:0">Обещания марафона удалены</p>'}
-    ${money ? `<p class="hint" style="margin-top:10px">Удержано из депозита за марафон: ${rub(money)}</p>` : ''}`;
-
-  openSheet('mdone-overlay');
-  if (navigator.vibrate) navigator.vibrate([20, 60, 30]);
-}
-
-const walkerWalkTimers = new WeakMap();
-// путник заморожен, пока пользователь в баннере пруфа: его шаг должен быть виден,
-// а не проиграться под перекрывшим экран баннером
-let walkerFrozen = false;
-let praisedDay = null;      // за какой день уже похвалили — чтобы не повторяться
 function renderWalker() {
-  if (walkerFrozen) return;
   const box = document.getElementById('walker');
-  const routes = document.getElementById('screen-marathon').classList.contains('active')
-    ? [activeJourney()].filter(Boolean) : goals.filter(isMarathon);
+  const routes = [activeJourney()].filter(Boolean);
   const ids = new Set(routes.map(g => g.id));
   const goalIndices = new Map();
   goals.forEach((g,i)=>{ if(isMarathon(g)) goalIndices.set(g.id,i); });
@@ -1607,6 +1329,7 @@ function renderWalker() {
   });
 }
 
+const walkerWalkTimers = new WeakMap();
 function renderWalkerCard(g, box, index) {
 
   const sc = sceneOf(g);
@@ -1661,8 +1384,8 @@ function renderWalkerCard(g, box, index) {
     if (node.textContent !== value) node.textContent = value;
   };
   label('.w-goal', g.name);
-  label('.w-steps', `${done} / ${total} ${plural(total,"шаг","шага","шагов")}`);
-  label('.w-left', finished ? 'Финиш' : `осталось ${total - done}`);
+  label('.w-steps', stepsText(g));
+  label('.w-left', finished ? 'Финиш' : g.deadline ? deadlineText(g) : `Осталось ${total - done}`);
   const progress = routePercent(done, total);
   card.querySelector('.w-fill').style.transform = `scaleX(${progress / 100})`;
 
@@ -1680,12 +1403,7 @@ function renderWalkerCard(g, box, index) {
     walkerWalkTimers.set(card, setTimeout(() => card.classList.remove('walking'), 700));
   }
 
-  // дошёл до финиша — один раз показываем итоги марафона (после анимации финиша)
-  if (finished && !g.doneShown) {
-    g.doneShown = true;
-    saveJson(GOALS_KEY, goals);
-    setTimeout(() => showMarathonDone(g), 1000);
-  }
+  if (finished && !g.doneShown) celebrateFinishedGoal();
 }
 
 // следим, виден ли путник на экране; когда не виден — все его анимации на паузе
@@ -1754,255 +1472,6 @@ function renderWeek() {
   });
 }
 
-function habitCard(h, off) {
-  const done = isDoneToday(h);
-  const min = isMinOn(h, TODAY);
-  const streak = computeStreak(h);
-
-  let checkContent = icon('i-check');
-  if (!done && h.goal.type === 'count') checkContent = escapeHtml(String(h.counts?.[TODAY] || 0));
-  else if (!done) checkContent = '';
-
-  const goalText = h.goal.type === 'count'
-    ? escapeHtml(`${h.counts?.[TODAY] || 0}/${h.goal.target} ${h.goal.unit || ''}`.trim())
-    : '';
-  const weeklyText = h.weekTarget ? `${doneInWeekBefore(h, new Date()) + (done ? 1 : 0)} из ${h.weekTarget} на неделе` : '';
-
-  const stake = h.stake.mode === 'money'
-    ? `<span class="stake-badge money">${icon('i-coins')}${escapeHtml(String(h.stake.amount))}₽</span>`
-    : `<span class="stake-badge lock">${icon('i-lock')}Блокировка недоступна</span>`;
-
-  const schedText = h.schedule.length === 7
-    ? 'каждый день'
-    : h.schedule.map(i => DAY_NAMES[i]).join(' · ');
-
-  // совместное обещание: две настоящие аватарки — моя и друга. Кто сделал
-  // сегодня — зелёное кольцо и галочка, кто нет — приглушённая. Видно, кто тянет.
-  let buddyHtml = '';
-  if (h.buddy) {
-    const f = friendByLogin(h.buddy);
-    const bDone = buddyDoneToday(h);
-    const fp = friendProfile(f, h.buddy);
-    const me = { ...profile, name: profile.name || 'Я' };
-    const myInner = profile.photo || profile.mark || profile.emoji ? avatarHtml(me) : escapeHtml(me.name[0]);
-    const pairAva = (lit, bg, inner, label) =>
-      `<span class="pair-ava${lit ? ' lit' : ''}" style="background:${bg}" role="img" aria-label="${escapeHtml(label)}">${inner}</span>`;
-    buddyHtml = `<span class="buddy-pair" title="Вместе с ${escapeHtml(fp.name)}">${
-      pairAva(done, avaBg(me), myInner, 'Ты' + (done ? ' — сделано' : ' — ещё нет'))}${
-      pairAva(bDone === true, avaBg(fp), friendAvaHtml(f, h.buddy),
-        fp.name + (bDone === true ? ' — сделал' : bDone === false ? ' — ещё нет' : ' — нет данных'))}</span>`;
-  }
-
-  // кнопка/бейдж минимума — «нет сил на полное? сделай минимум» (козырь идеи)
-  let minHtml = '';
-  if (!off && h.min) {
-    if (min) minHtml = `<span class="min-badge">${icon('i-check', 'ic ic-s')} минимум зачтён</span>`;
-    else if (!done) minHtml = `<button class="min-btn" data-min="${escapeHtml(h.id)}" title="Нет сил на полное? Сделай минимум: ${escapeHtml(h.min)}">${icon('i-zap', 'ic ic-s')} Минимум</button>`;
-  }
-
-  const card = document.createElement('div');
-  card.className = 'habit' + (done ? ' done' : '') + (off ? ' off' : '') + (h.pinned ? ' pinned' : '') + (isSkipOn(h, TODAY) ? ' skipped' : '') + (pendingHabitMarks.has(h.id) ? ' habit-saving' : '');
-  card.dataset.hid = h.id;          // якорь для FLIP-анимации переезда между секциями
-  card.style.setProperty('--habit-color', safeColor(h.color));
-  card.innerHTML = `
-    <div class="habit-icon">${iconOf(h.icon)}</div>
-    <button type="button" class="habit-main" data-stats="${escapeHtml(h.id)}" aria-label="Детали: ${escapeHtml(h.name)}">
-      <div class="habit-name">${escapeHtml(h.name)}</div>
-      <div class="habit-meta">
-        <span class="habit-caption">${off ? 'Не сегодня' : isSkipOn(h, TODAY) ? 'Пропуск · серия сохранена' : min ? 'Минимум выполнен' : goalText || weeklyText || `Серия ${streak} ${plural(streak, 'день', 'дня', 'дней')}`}</span>
-        ${h.stake.mode !== 'money' || Number(h.stake.amount) > 0 ? stake : ''}
-        ${buddyHtml}
-      </div>
-    </button>
-    <button class="habit-pin${h.pinned ? ' on' : ''}" data-pin="${escapeHtml(h.id)}"
-      aria-pressed="${h.pinned ? 'true' : 'false'}"
-      aria-label="${h.pinned ? 'Открепить' : 'Закрепить'}: ${escapeHtml(h.name)}">
-      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 17v5"/>
-        <path d="M9 10.8V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v5.8a2 2 0 0 0 .6 1.4l1.3 1.3A2 2 0 0 1 16.4 17H7.6a2 2 0 0 1-1.5-3.5l1.3-1.3A2 2 0 0 0 9 10.8Z"/>
-      </svg>
-    </button>
-    ${off ? '' : `<button class="habit-check" data-check="${escapeHtml(h.id)}" ${pendingHabitMarks.has(h.id) ? 'disabled aria-busy="true"' : ''} aria-pressed="${done}" aria-label="${done ? 'Отменить выполнение' : 'Отметить'}: ${escapeHtml(h.name)}">${pendingHabitMarks.has(h.id) ? '…' : isSkipOn(h, TODAY) ? 'Ⅱ' : checkContent}</button>`}
-  `;
-  return card;
-}
-
-/* ---------- СТАТИСТИКА ОТДЕЛЬНОГО ОБЕЩАНИЯ ----------
-   Раньше статистика жила отдельной вкладкой и была общей на всё. Теперь она
-   привязана к конкретному обещанию: тап по карточке — и виден именно его путь.
-   Редактирование и удаление уехали в меню-три-точки, чтобы тап по карточке
-   не открывал сразу форму. */
-let hstatId = null;
-
-function openHabitStats(id) {
-  const h = habits.find(x => x.id === id);
-  if (!h) return;
-  hstatId = id;
-  closeHabitMenu();
-  renderHabitStats();
-  openSheet('hstat-overlay');
-  syncBuddiesFromServer();   // друг мог уже принять приглашение
-}
-
-// сколько раз выполнена за последние N дней и сколько из них было обязательных
-function habitStatsFor(h, days = 30) {
-  let done = 0, required = 0, missed = 0;
-  for (let i = 0; i < days; i++) {
-    const d = addDays(new Date(), -i);
-    const key = dateKey(d);
-    if (key < h.createdAt) break;
-    const did = doneOn(h, key);
-    if (did) done++;
-    if (isRequiredOn(h, d)) {
-      required++;
-      if (!did && key !== TODAY) missed++;
-    }
-  }
-  return { done, required, missed };
-}
-
-function renderHabitStats() {
-  const h = habits.find(x => x.id === hstatId);
-  const body = document.getElementById('hstat-body');
-  if (!h || !body) return;
-
-  document.getElementById('hstat-title').textContent = h.name;
-  const skipButton = document.getElementById('hstat-skip');
-  skipButton.disabled = isDoneToday(h) || isSkipOn(h, TODAY) || !isScheduledToday(h) || skipsLeft() <= 0;
-  skipButton.textContent = isSkipOn(h, TODAY) ? 'Грэйс-день использован' : `Пропустить день · осталось ${skipsLeft()}`;
-  const buddyLabel = document.getElementById('hstat-buddy-label');
-  if (buddyLabel) buddyLabel.textContent = h.buddy ? 'Сменить друга' : 'Делать с другом';
-
-  const streak = computeStreak(h);
-  const best = computeBestStreak(h);
-  const s30 = habitStatsFor(h, 30);
-  const pct30 = s30.required ? Math.round(((s30.required - s30.missed) / s30.required) * 100) : 100;
-  const totalDone = Object.keys(h.history || {}).filter(k => doneOn(h, k)).length;
-
-  // штрафы именно этого обещания
-  const mine = ledger.filter(e => e.habitId === h.id);
-  const money = mine.filter(e => e.mode === 'money').reduce((s, e) => s + (e.amount || 0), 0);
-  const locks = mine.filter(e => e.mode === 'lock').length;
-
-  // мини-heatmap по этом обещании за 12 недель
-  const weeks = 12;
-  const today = new Date();
-  const start = addDays(weekStartOf(today), -7 * (weeks - 1));
-  let cells = '';
-  for (let w = 0; w < weeks; w++) {
-    for (let i = 0; i < 7; i++) {
-      const d = addDays(start, w * 7 + i);
-      const key = dateKey(d);
-      let cls = 'off';
-      if (key > TODAY) cls = 'future';
-      else if (key < h.createdAt) cls = 'off';
-      else if (doneOn(h, key)) cls = isMinOn(h, key) ? 'l2' : 'l4';
-      else if (isRequiredOn(h, d)) cls = 'miss';
-      cells += `<i class="hm-cell ${cls}" title="${formatDay(key)}"></i>`;
-    }
-  }
-
-  const modeText = isFlexible(h)
-    ? `${h.weekTarget} дней в неделю, любые`
-    : (h.schedule.length === 7 ? 'каждый день' : h.schedule.map(i => DAY_NAMES[i]).join(' · '));
-
-  const stakeText = h.stake.mode === 'money' && !Number(h.stake.amount) ? 'Без штрафа' : h.stake.mode === 'money'
-    ? `${h.stake.amount}₽ за пропуск${acceptedMoneyTerms(h.id) ? ' · с ' + formatDayLong(acceptedMoneyTerms(h.id).effectiveDay) : ' · по плану'}`
-    : 'Блокировка недоступна — старый тестовый режим';
-
-  body.innerHTML = duoHtml(h) + `
-    <div class="hstat-grid">
-      <div class="hstat-tile"><span class="ht-num">${streak}</span><span class="ht-lbl">серия сейчас</span></div>
-      <div class="hstat-tile"><span class="ht-num">${best}</span><span class="ht-lbl">лучшая серия</span></div>
-      <div class="hstat-tile"><span class="ht-num">${totalDone}</span><span class="ht-lbl">выполнено всего</span></div>
-      <div class="hstat-tile"><span class="ht-num">${pct30}%</span><span class="ht-lbl">за 30 дней</span></div>
-    </div>
-
-    <span class="field-label">Последние 12 недель</span>
-    <div class="hstat-hm">${cells}</div>
-
-    <div class="hstat-rows">
-      <div class="ledger-row">
-        <span class="ledger-icon">${icon('i-calendar')}</span>
-        <div class="ledger-main"><div class="ledger-name">Режим</div>
-          <div class="ledger-day">${escapeHtml(modeText)}</div></div>
-      </div>
-      <div class="ledger-row">
-        <span class="ledger-icon">${icon(h.stake.mode === 'money' ? 'i-coins' : 'i-lock')}</span>
-        <div class="ledger-main"><div class="ledger-name">Штраф</div>
-          <div class="ledger-day">${stakeText}</div></div>
-      </div>
-      <div class="ledger-row">
-        <span class="ledger-icon">${icon('i-alert')}</span>
-        <div class="ledger-main"><div class="ledger-name">Пропуски</div>
-          <div class="ledger-day">${mine.length} шт.${money ? ' · ' + money + '₽' : ''}${
-            locks ? ' · блокировок: ' + locks : ''}</div></div>
-      </div>
-    </div>`;
-  updatePathDetails(h);
-  appendHabitHistory(h);
-}
-
-function closeHabitMenu() {
-  const menu = document.getElementById('hstat-menu');
-  const btn = document.getElementById('hstat-menu-btn');
-  if (menu) menu.hidden = true;
-  if (btn) btn.setAttribute('aria-expanded', 'false');
-}
-
-function wireHabitStats() {
-  const btn = document.getElementById('hstat-menu-btn');
-  const menu = document.getElementById('hstat-menu');
-  if (!btn || !menu) return;
-
-  btn.addEventListener('click', e => {
-    e.stopPropagation();
-    const open = menu.hidden;
-    menu.hidden = !open;
-    btn.setAttribute('aria-expanded', String(open));
-  });
-  // клик мимо меню закрывает его, но не саму шторку
-  document.getElementById('hstat-overlay').addEventListener('click', () => closeHabitMenu());
-
-  document.getElementById('hstat-edit').addEventListener('click', () => {
-    const id = hstatId;
-    closeHabitMenu();
-    closeSheet('hstat-overlay');
-    openEditSheet(id);
-  });
-  document.getElementById('hstat-buddy').addEventListener('click', () => {
-    const id = hstatId;
-    closeHabitMenu();
-    openBuddySheet(id);
-  });
-  document.getElementById('hstat-invite').addEventListener('click', () => {
-    const id = hstatId;
-    closeHabitMenu();
-    openInviteSheet(id);
-  });
-  document.getElementById('hstat-minimum').addEventListener('click', async () => {
-    const h = habits.find(x => x.id === hstatId);
-    closeHabitMenu();
-    if (!h) return;
-    if (!h.min) { toast('У этого обещания не задан минимум'); return; }
-    if (isMinOn(h, TODAY) && !(await confirmUndo(h))) return;
-    const saved = await toggleMinMark(h, TODAY);
-    render();
-    renderHabitStats();
-    if (saved) toast('Минимум сохранён');
-  });
-  document.getElementById('hstat-del').addEventListener('click', async () => {
-    const id = hstatId;
-    closeHabitMenu();
-    if (await deleteHabit(id)) closeSheet('hstat-overlay');
-  });
-  document.getElementById('hstat-skip').addEventListener('click', () => {
-    closeHabitMenu();
-    skipHabitDay(hstatId);
-  });
-}
-
 /* ---------- ЗАКРЕПЛЕНИЕ ----------
    Порт PinnedList: закреплённые уезжают в свою секцию наверх. В оригинале
    плавный переезд делает layoutId из motion/react; здесь то же самое даёт
@@ -2039,111 +1508,8 @@ function togglePin(id) {
     h.pinned = !h.pinned;
     save();
     apiCall('PUT', `/habits/${h.id}`, h);
-    renderHabits();
+    render();
   });
-}
-
-const habitCardSignatures = new WeakMap();
-const boundHabitButtons = new WeakSet();
-function bindHabitButton(button, handler) {
-  if (boundHabitButtons.has(button)) return;
-  boundHabitButtons.add(button); button.addEventListener('click', handler);
-}
-function renderHabits() {
-  const list = document.getElementById('habit-list');
-  const offList = document.getElementById('offday-list');
-  const offBlock = document.getElementById('offday-block');
-  const pinnedList = document.getElementById('pinned-list');
-  const pinnedBlock = document.getElementById('pinned-block');
-  const empty = document.getElementById('empty-state');
-  const existing = new Map([...document.querySelectorAll('#screen-today .habit[data-hid]')].map(node=>[node.dataset.hid,node]));
-  // Аватар входит в подпись: без фото и знака смена аватара не перерисовывала
-  // карточку. От фото берём отпечаток, а не весь base64 — его сравнивать дорого.
-  const photoSig = p => p ? p.length + ':' + p.slice(-24) : '';
-  const shared = JSON.stringify([authToken,TODAY,clientTimeZone,profile.name,profile.color,profile.emoji,
-    photoSig(profile.photo),profile.mark,serverFriends.map(f => ({...f, photo: photoSig(f.photo)})),friends]);
-  const reconcile = (container, items, off) => {
-    const wanted = new Set(items.map(h=>h.id));
-    [...container.children].forEach(node=>{if(!wanted.has(node.dataset.hid))node.remove();});
-    items.forEach((h,index)=>{
-      const signature=shared+JSON.stringify([h,off,pendingHabitMarks.has(h.id)]);
-      let node=existing.get(h.id);
-      if (!node || habitCardSignatures.get(node)!==signature) {
-        const next=habitCard(h,off);habitCardSignatures.set(next,signature);
-        if(node?.parentElement===container)node.replaceWith(next);
-        else node?.remove();
-        node=next;
-      }
-      if(container.children[index]!==node)container.insertBefore(node,container.children[index]||null);
-    });
-  };
-
-  empty.hidden = habits.some(h => !h.archived);
-  document.getElementById('btn-summary').hidden = !empty.hidden;
-  document.getElementById('screen-today').classList.toggle('no-habits', !empty.hidden);
-
-  const todays = habits.filter(isScheduledToday);
-  const off = habits.filter(h => !h.archived && !isScheduledToday(h));
-
-  // закреплённые — отдельной секцией наверху; секции нет, пока некого показывать
-  const pinned = todays.filter(h => h.pinned);
-  const rest = todays.filter(h => !h.pinned);
-  reconcile(pinnedList,pinned,false);
-  pinnedBlock.hidden = pinned.length === 0;
-  document.getElementById('mine-title').hidden = rest.length === 0;
-
-  reconcile(list,rest,false);
-  reconcile(offList,settings.showOffday?off:[],true);
-  offBlock.hidden = !settings.showOffday || off.length === 0;
-  document.querySelectorAll('#screen-today .habit[data-hid]').forEach(card => {
-    const message = habitMarkErrors.get(card.dataset.hid);
-    if (!message) return;
-    const error = document.createElement('p'); error.className = 'habit-error'; error.setAttribute('role', 'alert');
-    error.textContent = message + ' Нажми отметку, чтобы повторить.'; card.after(error);
-  });
-
-  document.querySelectorAll('#screen-today [data-check]').forEach(b =>
-    bindHabitButton(b, () => toggleHabit(b.dataset.check)));
-  document.querySelectorAll('#screen-today [data-min]').forEach(b =>
-    bindHabitButton(b, async () => {
-      const h = habits.find(x => x.id === b.dataset.min);
-      if (!h) return;
-      const saved = await toggleMinMark(h, TODAY);
-      render();
-      if (saved) toast('Минимум сохранён');
-    }));
-  document.querySelectorAll('#screen-today [data-pin]').forEach(b =>
-    bindHabitButton(b, () => togglePin(b.dataset.pin)));
-  // тап по карточке — статистика этого обещания (редактирование — в меню внутри)
-  document.querySelectorAll('#screen-today [data-stats]').forEach(b => {
-    bindHabitButton(b, () => openHabitStats(b.dataset.stats));
-  });
-}
-
-function renderProgress() {
-  const todays = habits.filter(isScheduledToday);
-  const total = todays.length;
-  const done = todays.filter(isDoneToday).length;
-  const pct = total ? Math.round((done / total) * 100) : 0;
-
-  document.getElementById('done-count').textContent = done;
-  document.getElementById('total-count').textContent = total;
-  document.getElementById('ring-label').textContent = pct + '%';
-
-  const C = 327;
-  document.getElementById('ring-fg').style.strokeDashoffset = C - (C * pct) / 100;
-
-  const notDone = todays.filter(h => !isDoneToday(h) && !isSkipOn(h, TODAY));
-  const money = notDone
-    .filter(h => h.stake.mode === 'money')
-    .reduce((s, h) => s + Number(h.stake.amount || 0), 0);
-
-  const parts = [];
-  if (money) parts.push(`${money}₽`);
-  const pill = document.getElementById('at-risk');
-  pill.hidden = parts.length === 0;
-  document.getElementById('at-risk-text').textContent =
-    parts.length ? `По плану: ${parts.join(' + ')}` : '';
 }
 
 /* ---------- ЭКРАН «КАЛЕНДАРЬ» ---------- */
@@ -2262,53 +1628,22 @@ function renderDaySheet() {
   const editable = isEditableDay(key);
 
   let html = `<p class="day-summary">${escapeHtml(calendarDayDescription(key))}</p>`;
-
-  if (!scheduled.length) {
-    html += `<p class="hint" style="text-align:center;padding:16px 0">На этот день ничего не запланировано.</p>`;
-  } else {
-    html += scheduled.map(h => {
-      const done = doneOn(h, key);
-      const min = isMinOn(h, key);
-      const skip = isSkipOn(h, key);
-      const val = h.counts?.[key] || 0;
-      let control;
-      if (skip) {
-        control = '<span class="day-mark skip" aria-label="Грэйс-день">Ⅱ</span>';
-      } else if (!editable) {
-        // день закрыт: результат показываем, но менять его нечем
-        control = h.goal.type === 'count'
-          ? `<span class="stp-val ${done ? 'ok' : ''}">${min ? 'мин' : `${val}/${h.goal.target}`}</span>`
-          : `<span class="day-mark ${done ? 'ok' : ''}" aria-hidden="true">${done ? icon('i-check') : '—'}</span>`;
-      } else if (h.goal.type === 'count') {
-        control = `
-          <div class="stepper">
-            <button data-step="-1" data-h="${escapeHtml(h.id)}" aria-label="Меньше">${icon('i-minus', 'ic ic-s')}</button>
-            <span class="stp-val ${done ? 'ok' : ''}">${min ? 'мин' : `${val}/${h.goal.target}`}</span>
-            <button data-step="1" data-h="${escapeHtml(h.id)}" aria-label="Больше">${icon('i-plus', 'ic ic-s')}</button>
-          </div>`;
-      } else {
-        control = `
-          <button class="habit-check ${done ? '' : ''}" style="width:42px;height:42px" data-dtoggle="${escapeHtml(h.id)}"
-            aria-pressed="${done}" aria-label="${done ? 'Отменить выполнение' : 'Отметить'}: ${escapeHtml(h.name)}">${done ? icon('i-check') : ''}</button>`;
-      }
-      const minBtn = editable && h.min && !done && !skip
-        ? `<button class="min-btn" data-dmin="${escapeHtml(h.id)}" title="${escapeHtml(h.min)}">мин</button>` : '';
-      const minBadge = min ? `<span class="min-badge">минимум</span>` : '';
-      const pending = calendarPending.has(h.id+':'+key);
-      const error = calendarErrors.get(h.id+':'+key);
-      if(pending) control = '<span role="status">Сохраняем…</span>';
-      return `
-        <div class="day-habit-row ${done ? 'done' : ''}">
-          <div class="habit-icon" style="width:42px;height:42px;font-size:19px">${iconOf(h.icon)}</div>
-          <div class="ledger-main">
-            <div class="ledger-name">${escapeHtml(h.name)}</div>
-            <div class="ledger-day">${skip ? 'грэйс-день, серия сохранена' : done ? (min ? 'минимум, серия сохранена' : 'выполнено') : 'не выполнено'}</div>
-          </div>
-          ${minBadge}${pending?'':minBtn}${control}
-          ${error?`<p class="form-error day-error" role="alert">${escapeHtml(error)}. Повтори отметку.</p>`:''}
-        </div>`;
-    }).join('');
-  }
+  if (!scheduled.length) html += `<p class="hint day-empty">На этот день ничего не запланировано.</p>`;
+  html += scheduled.map(h => {
+    const done = doneOn(h, key), min = isMinOn(h, key), skip = isSkipOn(h, key);
+    const count = h.goal.type === 'count' ? ` · ${editable ? shownCount(h) : h.counts?.[key] || 0} из ${h.goal.target}` : '';
+    const text = (skip ? 'пропуск, серия сохранена' : min ? 'минимум, серия сохранена' : done ? 'выполнено' : 'не выполнено') + count;
+    const error = editable && habitMarkErrors.get(h.id);
+    // Прошлый день закрыт: показываем результат, менять его нечем.
+    const control = editable && !h.archived ? markControl(h)
+      : `<span class="day-mark ${skip || min ? 'skip' : done ? 'ok' : ''}" aria-hidden="true">${skip ? icon('i-pause') : done ? icon('i-check') : '—'}</span>`;
+    return `<div class="day-habit-row${done ? ' done' : ''}" style="--habit-color:${safeColor(h.color)}">
+      <div class="habit-icon">${iconOf(h.icon)}</div>
+      <div class="ledger-main"><div class="ledger-name">${escapeHtml(h.name)}</div><div class="ledger-day">${escapeHtml(text)}</div></div>
+      ${control}${editable && !h.archived ? minimumButton(h) : ''}
+      ${error ? `<p class="habit-error" role="alert">${escapeHtml(error)} Нажми отметку, чтобы повторить.</p>` : ''}
+    </div>`;
+  }).join('');
 
   const charges = ledger.filter(e => e.day === key);
   if (charges.length) {
@@ -2322,38 +1657,10 @@ function renderDaySheet() {
   }
 
   if (scheduled.length && !editable) {
-    html += `<p class="hint">Этот день закрыт — отметить его задним числом нельзя.
-      Серию держат грейс-день, «минимум» и пропуски.</p>`;
+    html += `<p class="hint">Этот день закрыт, изменить его нельзя.</p>`;
   }
 
   body.innerHTML = html;
-
-  if (!editable) return;      // закрытый день: вешать обработчики не на что
-
-  body.querySelectorAll('[data-dtoggle]').forEach(b =>
-    b.addEventListener('click', async () => {
-      const h = habits.find(x => x.id === b.dataset.dtoggle);
-      if (!h) return;
-      if (doneOn(h, key) && !(await confirmUndo(h))) return;
-      await saveCalendarMark(h,key,!doneOn(h,key));
-    }));
-  body.querySelectorAll('[data-dmin]').forEach(b =>
-    b.addEventListener('click', async () => {
-      const h = habits.find(x => x.id === b.dataset.dmin);
-      if (!h) return;
-      if (isMinOn(h, key) && !(await confirmUndo(h))) return;
-      await saveCalendarMark(h,key,isMinOn(h,key)?false:'min');
-    }));
-  body.querySelectorAll('[data-step]').forEach(b =>
-    b.addEventListener('click', async () => {
-      const h = habits.find(x => x.id === b.dataset.h);
-      if (!h) return;
-      if (doneOn(h, key) && ((h.counts?.[key] || 0) + Number(b.dataset.step) < h.goal.target)
-          && !(await confirmUndo(h))) return;
-      const cur = h.counts?.[key] || 0;
-      const next=Math.max(0,Math.min(999,cur+Number(b.dataset.step)));
-      await saveCalendarMark(h,key,next>=h.goal.target,next);
-    }));
 }
 
 /* ---------- ЭКРАН «СТАТИСТИКА» ---------- */
@@ -2386,17 +1693,18 @@ function renderWeekChart() {
   const deltaEl = document.getElementById('wc-delta');
   if (thisPct !== null && lastPct !== null) {
     const diff = thisPct - lastPct;
-    deltaEl.textContent = diff > 0 ? `+${diff} п.п. к прошлой неделе` : diff < 0 ? `${diff} п.п. к прошлой неделе` : 'На уровне прошлой недели';
+    deltaEl.textContent = diff > 0 ? `+${diff}% к прошлой неделе` : diff < 0 ? `${diff}% к прошлой неделе` : 'На уровне прошлой недели';
     deltaEl.className = 'wc-delta ' + (diff > 0 ? 'up' : diff < 0 ? 'downish' : 'neutral');
   } else {
-    deltaEl.textContent = 'Пока нет данных для сравнения';
+    deltaEl.textContent = '';
     deltaEl.className = 'wc-delta neutral';
   }
 
   // бары по дням недели
-  const W = 320, H = 120, top = 8, lblH = 16;
+  const W = 320, H = 132, top = 16, lblH = 18;
   const barW = 26, gap = (W - 7 * barW) / 8;
   let bars = '';
+  const weekText = [];
   for (let i = 0; i < 7; i++) {
     const d = addDays(monday, i);
     const key = dateKey(d);
@@ -2404,7 +1712,7 @@ function renderWeekChart() {
     const isFuture = key > TODAY;
     const isToday = key === TODAY;
 
-    let pct = 0;
+    let pct = 0, dayDone = 0, dayTotal = 0;
     if (!isFuture) {
       let sched = 0, done = 0;
       habits.forEach(h => {
@@ -2412,8 +1720,10 @@ function renderWeekChart() {
         sched++;
         if (doneOn(h, key)) done++;
       });
+      dayDone = done; dayTotal = sched;
       pct = sched ? done / sched : 0;
     }
+    weekText.push(`${DAY_NAMES[i]}: ${isFuture ? 'ещё впереди' : dayTotal ? `${dayDone} из ${dayTotal}` : 'нет плана'}`);
     const maxH = H - top - lblH;
     const bh = Math.max(4, Math.round(maxH * pct));
     const y = top + (maxH - bh);
@@ -2422,11 +1732,12 @@ function renderWeekChart() {
     if (!isFuture && pct > 0) {
       bars += `<rect class="bar-fill ${isToday ? '' : 'muted'}" x="${x}" y="${y}" width="${barW}" height="${bh}" rx="6"/>`;
     }
+    if (!isFuture && dayTotal) bars += `<text class="bar-num" x="${x + barW / 2}" y="${Math.max(top + 11, y - 4)}">${dayDone}/${dayTotal}</text>`;
     bars += `<text class="bar-lbl ${isToday ? 'today' : ''}" x="${x + barW / 2}" y="${H - 3}">${DAY_NAMES[i]}</text>`;
   }
   document.getElementById('week-chart-box').innerHTML =
     `<svg class="week-chart" viewBox="0 0 ${W} ${H}" role="img"
-       aria-label="Диаграмма выполнения обещаний по дням недели">${bars}</svg>`;
+       aria-label="${escapeHtml(weekText.join('; '))}">${bars}</svg>`;
 }
 
 function renderStats() {
@@ -2438,7 +1749,9 @@ function renderStats() {
   document.getElementById('st-current-streak').textContent = curStreak;
   document.getElementById('st-best-streak').textContent = bestStreak;
   document.getElementById('st-total-done').textContent = totalDone;
-  document.getElementById('st-lost').textContent = rub(holdsTotal(ledger));
+  const held = holdsTotal(ledger);
+  document.getElementById('st-lost').textContent = rub(held);
+  document.getElementById('st-lost').closest('.stat-card').hidden = !held && !habits.some(activeMoneyTerms);
 
   renderWeekChart();
   renderHmChips();
@@ -2514,7 +1827,7 @@ function renderHeatmap() {
 function renderStreakList() {
   const box = document.getElementById('streak-list');
   if (!habits.length) {
-    box.innerHTML = `<p class="hint">Добавь обещания — здесь появятся серии.</p>`;
+    box.innerHTML = `<p class="hint">Серии появятся с первым обещанием.</p>`;
     return;
   }
   const rows = habits
@@ -2526,7 +1839,7 @@ function renderStreakList() {
       <span class="ledger-icon">${iconOf(h.icon)}</span>
       <div class="ledger-main">
         <div class="ledger-name">${escapeHtml(h.name)}</div>
-        <div class="ledger-day">лучший: ${best}</div>
+        <div class="ledger-day">рекорд ${best}</div>
       </div>
       <span class="streak-big ${cur ? '' : 'zero'}">${icon('i-flame')}${cur}</span>
     </div>`).join('');
@@ -2565,570 +1878,6 @@ function applyAvatar(el, p) {
   el.innerHTML = avatarHtml(p);
 }
 
-function renderProfile() {
-  const name = profile.name?.trim();
-  document.getElementById('profile-name').textContent = name || 'Без имени';
-  applyAvatar(document.getElementById('profile-avatar'), profile);
-
-  const firstDay = habits.length
-    ? habits.reduce((first,h) => h.createdAt < first ? h.createdAt : first, habits[0].createdAt)
-    : profile.createdAt;
-  document.getElementById('profile-since').textContent =
-    firstDay ? `в disbit с ${formatDay(firstDay)}` : 'добро пожаловать!';
-
-  renderMedals();
-
-  // мотивация: пока пользователь редактирует — поля НЕ трогаем, иначе render()
-  // (от отметки обещания или ответа сервера) затирал бы недописанный текст
-  if (!motEditing) {
-    const lvl = profile.motivation?.level ?? 50;
-    const motSlider = document.getElementById('mot-level');
-    motSlider.value = lvl;
-    motSlider._paint?.();      // значение выставили из профиля — подтянуть заливку трека
-    document.getElementById('mot-out').textContent = lvl + '%';
-    document.getElementById('mot-text').value = profile.motivation?.text || '';
-    setMotivationMode(!hasMotivation());   // уже заполнена → режим просмотра
-  }
-
-  // переключатель — не чекбокс, состояние живёт в aria-checked (+ положение ползунка)
-  const offdaySw = document.getElementById('set-offday');
-  if (offdaySw) {
-    offdaySw.setAttribute('aria-checked', String(!!settings.showOffday));
-    setSwitchPosition(offdaySw, settings.showOffday ? SWITCH_TRAVEL : 0);
-  }
-
-  renderRewards();
-  renderBit();
-  renderAccount();
-  renderProfileIdentity();
-  renderWallet();
-  renderArchiveList();
-}
-
-/* ---------- ДОСТИЖЕНИЯ ----------
-   Считаем текущее значение по каждому виду; медаль получена, если оно ≥ порога.
-   Штрафы деньгами считаем ПО ЧИСЛУ (сколько раз оштрафовался), а не по сумме. */
-function medalMetrics() {
-  return {
-    friends: API && authToken ? serverFriends.length : friends.length,
-    streak: habits.length ? Math.max(...habits.map(computeBestStreak)) : 0,
-    marathons: goals.filter(g => isMarathon(g) && goalPct(g) >= 100).length,
-    locks: ledger.filter(e => e.mode === 'lock').length,
-    fines: ledger.filter(e => e.mode === 'money' && Number(e.amount) > 0).length
-  };
-}
-
-// иконка достижения: 3D-картинка поверх SVG-запаски. Битую картинку удаляем
-// (см. wireMedalArt) — тогда остаётся SVG, приложение не ломается без файла.
-function medalIconHtml(m) {
-  const art = m.art ? 'icons/medals/' + m.art : null;
-  return `<span class="m-ic">
-    ${art ? `<img class="m-art" src="${art}" alt="" width="64" height="64" loading="lazy">` : ''}
-    <span class="m-fallback">${icon(MEDAL_FALLBACK[m.kind] || 'i-award')}</span>
-  </span>`;
-}
-// нет файла картинки → убираем <img>, остаётся SVG
-function wireMedalArt(box) {
-  box.querySelectorAll('.m-art').forEach(img =>
-    img.addEventListener('error', () => img.remove()));
-}
-
-// строка достижения на экране: иконка + название + описание + статус
-function medalRowHtml(m, cur) {
-  const earned = cur >= m.at;
-  const status = earned
-    ? `<span class="mr-badge">${icon('i-check', 'ic ic-s')} есть</span>`
-    : `<span class="mr-progress">${Math.min(cur, m.at)} / ${m.at}</span>`;
-  return `
-    <div class="medal-row ${earned ? 'earned ' + m.cls : 'locked'}">
-      ${medalIconHtml(m)}
-      <div class="mr-main">
-        <div class="mr-name">${escapeHtml(m.name)}</div>
-        <div class="mr-desc">${escapeHtml(m.kind === 'locks' ? 'Блокировка пока недоступна. Здесь сохранены только исторические отметки.' : m.kind === 'fines' ? 'Количество зафиксированных денежных штрафов. Реальность операций указана в депозите.' : m.desc || '')}</div>
-      </div>
-      ${status}
-    </div>`;
-}
-
-// компактная карточка в профиле: прогресс + несколько последних значков
-function renderMedals() {
-  const preview = document.getElementById('ach-preview');
-  if (!preview) return;
-  const metrics = medalMetrics();
-  const earned = MEDALS.filter(m => metrics[m.kind] >= m.at);
-
-  document.getElementById('ach-count').textContent = `${earned.length} / ${MEDALS.length}`;
-  document.getElementById('ach-fill').style.transform = `scaleX(${earned.length / MEDALS.length})`;
-
-  // показываем последние полученные, а если их нет — ближайшие к получению
-  const show = earned.length
-    ? earned.slice(-5)
-    : MEDALS.slice().sort((a, b) =>
-        (b.at ? metrics[b.kind] / b.at : 0) - (a.at ? metrics[a.kind] / a.at : 0)).slice(0, 5);
-
-  // Preserve loaded artwork on repeated visits while the same medals are visible.
-  const signature = show.map(m => m.id + ':' + earned.includes(m)).join('|');
-  if (preview.dataset.medals === signature && preview.childElementCount === show.length) return;
-  preview.dataset.medals = signature;
-  preview.innerHTML = show.map(m => `
-    <span class="ach-chip ${earned.includes(m) ? 'on' : ''}" title="${m.name}">
-      ${medalIconHtml(m)}
-    </span>`).join('');
-  wireMedalArt(preview);
-}
-
-// экран со всей коллекцией: сначала полученные, потом закрытые
-function renderMedalsScreen() {
-  const earnedBox = document.getElementById('ach-earned');
-  const lockedBox = document.getElementById('ach-locked');
-  if (!earnedBox || !lockedBox) return;
-
-  const metrics = medalMetrics();
-  const earned = MEDALS.filter(m => metrics[m.kind] >= m.at);
-  const locked = MEDALS.filter(m => metrics[m.kind] < m.at);
-
-  document.getElementById('ach-screen-count').textContent =
-    `${earned.length} / ${MEDALS.length}`;
-  document.getElementById('ach-screen-fill').style.transform = `scaleX(${earned.length / MEDALS.length})`;
-
-  earnedBox.innerHTML = earned.map(m => medalRowHtml(m, metrics[m.kind])).join('');
-  // закрытые — ближе к получению сверху, чтобы было видно, что вот-вот откроется
-  lockedBox.innerHTML = locked
-    .slice()
-    .sort((a, b) => (metrics[b.kind] / b.at) - (metrics[a.kind] / a.at))
-    .map(m => medalRowHtml(m, metrics[m.kind])).join('');
-
-  document.getElementById('ach-earned-block').hidden = earned.length === 0;
-  document.getElementById('ach-locked-block').hidden = locked.length === 0;
-  wireMedalArt(earnedBox);
-  wireMedalArt(lockedBox);
-}
-
-/* большие цели */
-function renderGoals() {
-  const box = document.getElementById('goal-list');
-  if (!goals.length) {
-    box.innerHTML = `<p class="hint" style="margin-bottom:8px">Выбери обещания и длину маршрута. Каждое выполнение даёт один шаг.</p>`;
-    return;
-  }
-  // Snapshot progress once for this render. No cache survives a data change,
-  // account switch or a subsequent render.
-  const activeId = activeJourney()?.id;
-  const ordered = goals.map(g => {
-    const done = g.steps > 0 ? stepsDone(g) : 0;
-    const pct = g.steps > 0
-      ? routePercent(done, g.steps)
-      : Math.max(0, Math.min(100, g.progress || 0));
-    return {g, done, pct};
-  }).sort((a,b) => (a.pct >= 100) - (b.pct >= 100));
-  box.innerHTML = ordered.map(({g, done, pct}, index) => {
-    const deadline = g.deadline ? `до ${formatDay(g.deadline)}` : '';
-    // с путником прогресс считается сам из выполненных обещаний — крутилки ±5 не нужны
-    const walking = g.steps > 0;
-    const manual = `
-      <button class="mini-btn" data-gminus="${escapeHtml(g.id)}" aria-label="Минус 5%">−5</button>
-      <button class="mini-btn" data-gplus="${escapeHtml(g.id)}" aria-label="Плюс 5%">+5</button>`;
-    const steps = `<span class="goal-text">${Math.min(done, g.steps)} / ${g.steps} ${plural(g.steps,"шаг","шага","шагов")}</span>`;
-    return `
-      ${pct >= 100 && (index === 0 || ordered[index-1].pct < 100) ? '<h3 class="journey-section-label">Завершено</h3>' : ''}
-      <div class="goal-row${activeId === g.id ? ' selected-route' : ''}">
-        <div class="goal-top">
-          <span class="g-icon">${iconOf(g.icon)}</span>
-          <span class="g-name">${escapeHtml(g.name)}</span>
-          <span class="g-deadline">${walking ? sceneOf(g).name : 'Ручная цель'}${deadline ? ' · ' + deadline : ''}</span>
-        </div>
-        <div class="goal-bar"><div class="goal-fill" style="transform:scaleX(${pct / 100})"></div></div>
-        <div class="goal-controls">
-          <span class="g-pct">${pct}%</span>
-          ${walking ? steps : manual}
-          ${walking ? `<button class="mini-btn" data-gselect="${escapeHtml(g.id)}" aria-pressed="${activeId === g.id}">${activeId === g.id ? 'Выбран' : 'Показать маршрут'}</button>` : ''}
-          ${walking && pct >= 100 ? `<button class="mini-btn journey-summary-link" data-gresult="${escapeHtml(g.id)}">Итоги</button>` : ''}
-          <button class="mini-btn" data-gedit="${escapeHtml(g.id)}">изменить</button>
-          <button class="mini-btn danger" data-gdel="${escapeHtml(g.id)}">удалить</button>
-        </div>
-      </div>`;
-  }).join('');
-
-  box.querySelectorAll('[data-gselect]').forEach(b => b.onclick = () => chooseJourney(b.dataset.gselect));
-  box.querySelectorAll('[data-gresult]').forEach(b => b.onclick = () => showMarathonDone(goals.find(g => g.id === b.dataset.gresult)));
-  box.querySelectorAll('[data-gplus]').forEach(b =>
-    b.addEventListener('click', () => bumpGoal(b.dataset.gplus, 5)));
-  box.querySelectorAll('[data-gminus]').forEach(b =>
-    b.addEventListener('click', () => bumpGoal(b.dataset.gminus, -5)));
-  box.querySelectorAll('[data-gedit]').forEach(b =>
-    b.addEventListener('click', () => openGoalSheet(b.dataset.gedit)));
-  box.querySelectorAll('[data-gdel]').forEach(b =>
-    b.addEventListener('click', async () => {
-      const g = goals.find(g => g.id === b.dataset.gdel);
-      if (!g || !(await confirmAction('Удалить цель?', `«${g.name}» будет удалена. Обещания и их история останутся.`, 'Удалить'))) return;
-      goals = goals.filter(g => g.id !== b.dataset.gdel);
-      saveJson(GOALS_KEY, goals);
-      render();
-    }));
-}
-function bumpGoal(id, delta) {
-  const g = goals.find(x => x.id === id);
-  if (!g) return;
-  const before = g.progress || 0;
-  g.progress = Math.max(0, Math.min(100, before + delta));
-  saveJson(GOALS_KEY, goals);
-  render();
-  if (before < 100 && g.progress === 100) {
-    toast(`Большая цель достигнута: ${g.name} 🏆`);
-  }
-}
-function openGoalSheet(id = null) {
-  document.getElementById('g-error').hidden = true;
-  editingGoalId = id;
-  const g = goals.find(x => x.id === id);
-  document.getElementById('goal-sheet-title').textContent = g ? 'Изменить цель' : 'Большая цель';
-  document.getElementById('g-name').value = g?.name || '';
-  document.getElementById('g-deadline').value = g?.deadline || '';
-  // новая цель — предлагаем 30 (подтолкнуть к марафону); существующая —
-  // показываем её шаги как есть (0/undefined → 0, чтобы правка не превратила
-  // старую ручную цель в марафон незаметно)
-  document.getElementById('g-steps').value = g ? (g.steps || 0) : 30;
-  buildIconPicker('goal-icon-picker', g?.icon || 'svg:i-h-run');
-  buildScenePicker('goal-scene-picker', g?.scene || SCENES[0].id);
-  buildMarathonHabits(g);
-  updateStepsHint();
-  updateJourneyForm();
-  openSheet('goal-overlay');
-  document.getElementById('g-name').focus();
-}
-
-/* Обещания марафона: свои — отмечены, занятые другим марафоном — заблокированы
-   (правило «1 обещание = 1 марафон»). Лимит — MARATHON_MAX_HABITS. */
-function buildMarathonHabits(g) {
-  const box = document.getElementById('goal-habit-list');
-  const mine = new Set(g?.habitIds || []);
-
-  if (!habits.some(h => !h.archived || mine.has(h.id))) {
-    box.innerHTML = `<p class="hint" style="margin:0">Сначала создай обещание на главной, затем выбери его здесь.</p>`;
-    updateMarathonCount();
-    return;
-  }
-
-  box.innerHTML = habits.filter(h => !h.archived || mine.has(h.id)).map(h => {
-    const taken = habitTakenBy(h.id, g?.id || null);
-    const checked = mine.has(h.id);
-    return `
-      <label class="mh-row ${taken ? 'taken' : ''}">
-        <input type="checkbox" class="mh-check" value="${escapeHtml(h.id)}"
-               ${checked ? 'checked' : ''} ${taken ? 'disabled' : ''} />
-        <span class="mh-icon">${iconOf(h.icon)}</span>
-        <span class="mh-name">${escapeHtml(h.name)}</span>
-        ${taken ? `<span class="mh-taken">в марафоне «${escapeHtml(taken.name)}»</span>` : ''}
-      </label>`;
-  }).join('');
-
-  box.querySelectorAll('.mh-check').forEach(c =>
-    c.addEventListener('change', () => {
-      if (checkedMarathonHabits().length > MARATHON_MAX_HABITS) {
-        c.checked = false;
-        toast(`В марафоне не больше ${MARATHON_MAX_HABITS} обещаний`);
-      }
-      updateMarathonCount();
-      updateStepsHint();          // состав марафона поменялся — пересчитываем шаги
-    }));
-  updateMarathonCount();
-}
-function checkedMarathonHabits() {
-  return [...document.querySelectorAll('#goal-habit-list .mh-check:checked')].map(c => c.value);
-}
-
-/* Сколько шагов реально успеть до срока.
-   Шаг = одно выполненное обещание, поэтому считаем не дни, а СЛУЧАИ выполнения:
-   у обещания по дням недели это подходящие даты, у гибкого («N раз в неделю») —
-   норма, размазанная по неделям. Иначе марафон из трёх обещаний на месяц
-   выглядел бы как 30 шагов вместо примерно 90. */
-function stepsFor(h, from, to) {
-  const days = Math.floor((to - from) / 86400000) + 1;
-  if (days <= 0) return 0;
-  if (isFlexible(h)) return Math.min(days, Math.round(days / 7 * Number(h.weekTarget)));
-  let n = 0;
-  let d = new Date(from);
-  for (let i = 0; i < days; i++, d = addDays(d, 1)) {
-    if (h.schedule.includes(dayIdx(d))) n++;
-  }
-  return n;
-}
-function suggestedSteps() {
-  const dl = document.getElementById('g-deadline').value;
-  if (!dl) return null;
-  const from = new Date(); from.setHours(0, 0, 0, 0);
-  const to = keyToDate(dl);
-  if (to < from) return null;
-  const list = checkedMarathonHabits().map(id => habits.find(h => h.id === id)).filter(Boolean);
-  const n = list.reduce((s, h) => s + stepsFor(h, from, to), 0);
-  return Math.min(999, n);          // столько же, сколько принимает поле
-}
-// подсказка у поля шагов: без срока — что такое шаг, со сроком — готовое число
-function updateStepsHint() {
-  const el = document.getElementById('g-steps-hint');
-  if (!el) return;
-  const n = suggestedSteps();
-  el.dataset.suggest = n ?? '';
-  el.disabled = !n;
-  el.textContent = n ? `≈ ${n} — подставить` : '1 шаг = 1 обещание';
-}
-function updateMarathonCount() {
-  const el = document.getElementById('g-habits-count');
-  if (el) el.textContent = `${checkedMarathonHabits().length} / ${MARATHON_MAX_HABITS}`;
-}
-
-function saveGoal() {
-  const name = document.getElementById('g-name').value.trim();
-  const error = document.getElementById('g-error');
-  error.hidden = true;
-  const fail = message => { error.textContent = message; error.hidden = false; };
-  if (!name) { fail('Опиши цель'); document.getElementById('g-name').focus(); return; }
-  const iconSel = document.querySelector('#goal-icon-picker .selected')?.dataset.icon || 'svg:i-h-run';
-  const sceneSel = document.querySelector('#goal-scene-picker .selected')?.dataset.scene || SCENES[0].id;
-  const deadline = document.getElementById('g-deadline').value || null;
-  const steps = Math.max(0, Math.min(999, Number(document.getElementById('g-steps').value) || 0));
-  const picked = checkedMarathonHabits();
-  const wasEditing = !!editingGoalId;
-  if (steps > 0 && picked.some(id => habitTakenBy(id, editingGoalId))) { fail('Одно из обещаний уже связано с другим марафоном. Обнови выбор.'); return; }
-  if (picked.length > MARATHON_MAX_HABITS) { fail('Выбери не больше 5 обещаний.'); return; }
-  if (steps > 0 && !picked.length) {
-    fail('Выбери хотя бы одно обещание. Если обещаний ещё нет, сначала создай его на главной.');
-    return;
-  }
-
-  if (editingGoalId) {
-    const g = goals.find(x => x.id === editingGoalId);
-    if (!g) return;
-    const ids = picked.slice(0, MARATHON_MAX_HABITS);
-    // startedAt ставим один раз: прошлые отметки марафон не «дарит»
-    Object.assign(g, {
-      name, icon: iconSel, deadline, steps, scene: sceneSel,
-      habitIds: steps > 0 ? ids : [],
-      startedAt: g.startedAt || (steps > 0 ? TODAY : null)
-    });
-  } else {
-    const g = {
-      id: 'g' + Date.now(), name, icon: iconSel, deadline, progress: 0,
-      steps, scene: sceneSel, habitIds: [], startedAt: steps > 0 ? TODAY : null
-    };
-    if (steps > 0) {
-      g.habitIds = picked.slice(0, MARATHON_MAX_HABITS);
-    }
-    goals.push(g);
-  }
-
-  saveJson(GOALS_KEY, goals);
-  closeSheet('goal-overlay');
-  render();
-  if (steps > 0 && !wasEditing) {
-    toast('Марафон создан', 'above-nav');
-  }
-}
-
-/* награды */
-function renderRewards() {
-  const box = document.getElementById('reward-list');
-  if (!rewards.length) {
-    if (box.dataset.empty === 'true' && box.firstElementChild) return;
-    box.dataset.empty = 'true';
-    box.innerHTML = `<p class="hint" style="margin-bottom:8px">Например: 7 дней подряд → любимый десерт.</p>`;
-    return;
-  }
-  delete box.dataset.empty;
-  const streak = bestCurrentStreak();
-  box.innerHTML = rewards
-    .slice()
-    .sort((a, b) => a.days - b.days)
-    .map(r => {
-      const state = r.claimed
-        ? `<span class="min-badge">получена</span>`
-        : (r.days <= streak
-            ? `<span class="min-badge">доступна!</span>`
-            : `<span class="goal-text">${streak}/${r.days} дн.</span>`);
-      return `
-        <div class="ledger-row">
-          <span class="ledger-icon">${icon('i-gift', 'ic')}</span>
-          <div class="ledger-main">
-            <div class="ledger-name">${escapeHtml(r.text)}</div>
-            <div class="ledger-day">серия ${r.days} дн.</div>
-          </div>
-          ${state}
-          <button class="mini-btn danger" data-rwdel="${r.id}" aria-label="Удалить награду ${escapeHtml(r.text)}">✕</button>
-        </div>`;
-    }).join('');
-
-  box.querySelectorAll('[data-rwdel]').forEach(b =>
-    b.addEventListener('click', async () => {
-      if (!(await confirmAction('Удалить награду?', 'Обещания и серии сохранятся.', 'Удалить'))) return;
-      rewards = rewards.filter(r => r.id !== b.dataset.rwdel);
-      saveJson(REWARDS_KEY, rewards);
-      render();
-    }));
-}
-function saveReward() {
-  const days = Math.max(1, Math.min(365, Number(document.getElementById('rw-days').value) || 7));
-  const text = document.getElementById('rw-text').value.trim();
-  if (!text) { alert('Напиши, чем себя наградишь'); return; }
-  rewards.push({ id: 'r' + Date.now(), days, text, claimed: false });
-  saveJson(REWARDS_KEY, rewards);
-  closeSheet('reward-overlay');
-  render();
-}
-
-/* друзья */
-/* ---------- ДРУЗЬЯ (настоящие, по аккаунтам) ----------
-   Раньше это был локальный список имён на одном устройстве. Теперь дружба
-   живёт на сервере: добавляешь по логину, связь взаимная, у друга видно
-   его серию и % недели (он публикует их сам в своей «визитке»). */
-let serverFriends = [];
-let incomingFriends = [];
-let myLogin = null;
-let myInviteToken = '';   // секрет личной ссылки: по ней дружба без заявки
-let friendsLoading = false, friendsError = '', friendsRequest = 0;
-let friendsCacheOwner = null, friendsLoadedAt = 0;
-
-async function loadFriends(force = false) {
-  if (!force && authToken && friendsCacheOwner === authToken && !friendsError &&
-      Date.now() - friendsLoadedAt < 15000) return;
-  const request = ++friendsRequest;
-  if (!API || !authToken) { serverFriends = []; myLogin = null; myInviteToken = ''; friendsLoading = false; friendsError = ''; friendsCacheOwner = null; friendsLoadedAt = 0; return; }
-  const token = authToken;
-  if (force) readCoordinator.cancelResource(API + '/friends');
-  friendsLoading = true; friendsError = ''; renderFriends();
-  const r = await apiCallStrict('GET', '/friends');
-  if (request !== friendsRequest || token !== authToken) return;
-  friendsLoading = false;
-  if (r.error || !Array.isArray(r.friends)) friendsError = r.error || 'Не удалось загрузить друзей';
-  else { serverFriends = r.friends; incomingFriends = r.incoming || []; myLogin = r.me || null; myInviteToken = r.inviteToken || ''; friendsCacheOwner = token; friendsLoadedAt = Date.now(); }
-  renderFriends(); renderFriendsBoard();
-  // друг мог сменить аватар или отметить совместное обещание — карточки тоже
-  if (habits.some(h => h.buddy)) {
-    if (todayVisible()) renderHabits();
-    if (!document.getElementById('hstat-overlay').hidden) renderHabitStats();
-  }
-}
-
-// /invite открывает приложение (Android App Links), без него — веб-версию.
-// v — версия превью: Telegram и другие мессенджеры кэшируют карточку ссылки по
-// точному адресу, и ссылка, отправленная до появления превью, оставалась голой.
-// Меняя v при смене превью, получаем новый адрес и свежую карточку.
-const INVITE_LINK_VERSION = '2';
-function inviteLink() {
-  if (!myLogin) return BACKEND;
-  const q = new URLSearchParams({ add: myLogin });
-  if (myInviteToken) q.set('t', myInviteToken);
-  q.set('v', INVITE_LINK_VERSION);
-  return `${BACKEND}/invite?${q}`;
-}
-
-function renderFriends() {
-  const box = document.getElementById('friend-list');
-  if (!box) return;
-  const login = document.getElementById('my-login');
-  if (login) login.textContent = myLogin || '— войди в аккаунт';
-
-  if (!API || !authToken) {
-    box.innerHTML = `<p class="hint" style="margin-bottom:8px">
-      Друзья работают с аккаунтом — войди, чтобы добавлять их по логину.</p>`;
-    return;
-  }
-  box.setAttribute('aria-busy', String(friendsLoading));
-  const status = friendsLoading ? '<p role="status" class="hint">Обновляем друзей…</p>'
-    : friendsError ? `<div class="friends-state" role="status"><p>${escapeHtml(friendsError)}</p><button class="btn-ghost" id="friends-retry">Повторить</button></div>`
-    : !serverFriends.length ? '<div class="friends-state"><p>Здесь появятся серии друзей.</p></div>' : '';
-  box.innerHTML = status + serverFriends.map(f => {
-    const fp = friendProfile(f, f.login);
-    const together = habits.filter(h => h.buddy === f.login && !h.archived);
-    // общий прогресс пары за неделю: отметки обоих по всем совместным обещаниям
-    let doneSum = 0, goalSum = 0, known = true;
-    const rows = together.map(h => {
-      const mine = sharedStatsOf(h), theirs = buddyStats(h);
-      doneSum += mine.week + (theirs?.week || 0);
-      goalSum += mine.weekGoal * 2;
-      if (!theirs) known = false;
-      return `<button class="duo-row" data-shared-habit="${escapeHtml(h.id)}">
-        <span class="duo-row-name">${escapeHtml(h.name)}</span>
-        <small>Ты ${mine.week}/${mine.weekGoal}${mine.today ? ' ✓' : ''} · ${escapeHtml(fp.name)} ${
-          theirs ? `${theirs.week}/${theirs.weekGoal}${theirs.today ? ' ✓' : ''}` : 'нет данных'}</small>
-      </button>`;
-    }).join('');
-    const pairPct = goalSum ? Math.round((doneSum / goalSum) * 100) : null;
-    return `
-    <article class="friend-row friend-card">
-      <span class="friend-ava" style="background:${avaBg(fp)}">${friendAvaHtml(f, f.login)}</span>
-      <span class="friend-name">${escapeHtml(fp.name || f.login)}
-        <small class="friend-login">@${escapeHtml(f.login)}</small></span>
-      <button class="mini-btn danger" data-fdel="${escapeHtml(f.login)}" aria-label="Удалить друга ${escapeHtml(fp.name || f.login)}">✕</button>
-      <span class="friend-metrics">Серия ${friendMetric(f.streak, ' дн.')} · Неделя ${friendMetric(f.weekPct, '%')}</span>
-      ${together.length ? `<div class="duo-total">
-        <span>Вместе на этой неделе: ${doneSum} из ${goalSum} отметок${known ? '' : ' (у друга нет данных)'}</span>
-        <span class="duo-bar" aria-hidden="true"><i style="width:${pairPct ?? 0}%"></i></span>
-      </div>` : ''}
-      <details class="friend-shared"${together.length ? ' open' : ''}><summary>Совместных обещаний: ${together.length}</summary>
-        ${rows || '<p class="hint">Открой детали обещания и выбери «Делать с другом», чтобы связать его с другом.</p>'}
-      </details>
-    </article>`;
-  }).join('');
-  box.querySelector('#friends-retry')?.addEventListener('click', () => loadFriends(true));
-  if(friendsCacheOwner===authToken)for(const request of incomingFriends){
-    const row=document.createElement('article');row.className='friend-row friend-request';
-    const label=document.createElement('span');label.textContent='@'+request.login+' хочет добавить тебя в друзья';row.append(label);
-    for(const [text,method] of [['Принять','POST'],['Отклонить','DELETE']]){
-      const button=document.createElement('button');button.className='btn-secondary';button.textContent=text;
-      button.onclick=async()=>{const owner=authToken;row.querySelectorAll('button').forEach(b=>b.disabled=true);const result=await apiCallStrict(method,method==='POST'?'/friends':'/friends/'+encodeURIComponent(request.login),method==='POST'?{login:request.login}:undefined);if(owner!==authToken)return;if(result.error)toast(result.error);await loadFriends(true);};row.append(button);
-    }
-    box.prepend(row);
-  }
-  if (friendsError && serverFriends.length) box.insertAdjacentHTML('afterbegin', '<p class="hint">Показаны последние загруженные данные. Они могут быть устаревшими.</p>');
-  box.querySelectorAll('[data-shared-habit]').forEach(b => b.onclick = () => openHabitStats(b.dataset.sharedHabit));
-  box.querySelectorAll('[data-fdel]').forEach(b =>
-    b.addEventListener('click', async () => {
-      const owner = authToken;
-      if (!(await confirmAction('Удалить друга?', `@${b.dataset.fdel} исчезнет из списка друзей.`, 'Удалить'))) return;
-      if (owner !== authToken) return;
-      b.disabled = true;
-      const r = await apiCallStrict('DELETE', '/friends/' + encodeURIComponent(b.dataset.fdel));
-      if (owner !== authToken) return;
-      if (r.error) { b.disabled = false; toast(r.error); return; }
-      await loadFriends(true);
-      renderFriends();
-      renderFriendsBoard();
-    }));
-}
-/* Доска соревнования. Честно: данных о чужом прогрессе у нас пока нет —
-   друзья хранятся локально, без серверных аккаунтов. Поэтому показываем СВОЙ
-   результат как ориентир и не выдумываем чужие цифры. */
-function renderFriendsBoard() {
-  const box = document.getElementById('friends-board');
-  if (box) box.closest('section').hidden = !serverFriends.length;
-  if (!box) return;
-
-  const myStreak = bestCurrentStreak();
-  const pct = weekCompletion(weekStartOf(new Date()));   // null, если на неделе ничего не было
-  const myWeek = pct === null ? '—' : pct + '%';
-
-  if (!serverFriends.length) {
-    box.innerHTML = `<p class="hint" style="margin:0">Добавь друга — и здесь появится, кто на какой серии.</p>`;
-    return;
-  }
-  // общий зачёт: я и друзья, сортировка по серии — видно, кто впереди
-  const rows = [
-    { me: true, name: profile.name || 'Ты', streak: myStreak, weekPct: pct, ava: avatarHtml(profile), bg: avaBg(profile) },
-    ...serverFriends.map(f => ({
-      me: false, name: f.name || f.login, streak: f.streak ?? null, weekPct: f.weekPct,
-      ava: friendAvaHtml(f, f.login), bg: avaBg(friendProfile(f, f.login))
-    }))
-  ].sort((a, b) => (b.streak ?? -1) - (a.streak ?? -1));
-
-  box.innerHTML = rows.map((r, i) => `
-    <div class="friend-row${r.me ? ' me' : ''}">
-      <span class="board-place">${r.streak == null ? '·' : i + 1}</span>
-      <span class="friend-ava" style="background:${r.bg}">${r.ava}</span>
-      <span class="friend-name">${escapeHtml(r.name)}${r.me ? ' <small class="friend-login">это ты</small>' : ''}</span>
-      <span class="goal-text">Серия ${friendMetric(r.streak)} · Неделя ${friendMetric(r.weekPct, '%')}</span>
-    </div>`).join('');
-}
-
 /* ---------- ДЕПОЗИТ ----------
    Деньги на кону лежат заранее; при пропуске сервер списывает их отсюда.
    Суммы с сервера приходят в КОПЕЙКАХ — на экран переводим в рубли. */
@@ -3142,256 +1891,6 @@ const rub = kop => {
 };
 
 // Wallet presentation and guarded requests live in path-insights.js.
-
-/* ---------- СОВМЕСТНЫЕ ОБЕЩАНИЯ ----------
-   Обещание можно держать вместе с другом: помечаешь его логином друга, и на карточке
-   видно, выполнил ли он сегодня своё такое же (сверяем по названию — он публикует
-   статусы совместных обещаний в своей визитке). */
-function friendByLogin(login) {
-  return serverFriends.find(f => f.login === login) || null;
-}
-// выполнил ли друг сегодня своё одноимённое обещание: true/false/null (нет данных)
-function buddyDoneToday(h) {
-  const f = friendByLogin(h.buddy);
-  if (!f || !f.shared) return null;
-  const key = (h.name || '').trim().toLowerCase();
-  return key in f.shared ? !!f.shared[key] : null;
-}
-// ключ совместного обещания в визитке — название, как и в shared
-function sharedKey(h) { return (h.name || '').trim().toLowerCase(); }
-// мой прогресс по одному обещанию — то же, что публикуем друзьям в sharedStats
-function sharedStatsOf(h) {
-  const now = new Date(), monday = weekStartOf(now);
-  const last7 = [];
-  for (let i = 6; i >= 0; i--) {
-    const key = dateKey(addDays(now, -i));
-    last7.push(key < h.createdAt ? null : doneOn(h, key));
-  }
-  let week = 0, scheduled = 0;
-  for (let i = 0; i < 7; i++) {
-    const d = addDays(monday, i), key = dateKey(d);
-    if (key <= TODAY && key >= h.createdAt && doneOn(h, key)) week++;
-    if (h.schedule.includes(dayIdx(d))) scheduled++;
-  }
-  const s30 = habitStatsFor(h, 30);
-  return {
-    today: doneOn(h, TODAY), week, weekGoal: isFlexible(h) ? Number(h.weekTarget) : scheduled,
-    streak: computeStreak(h),
-    pct30: s30.required ? Math.round(((s30.required - s30.missed) / s30.required) * 100) : 100,
-    last7
-  };
-}
-// прогресс друга по этому обещанию (null — друг ещё не обновил приложение)
-function buddyStats(h) {
-  return friendByLogin(h.buddy)?.sharedStats?.[sharedKey(h)] || null;
-}
-// профиль друга в форме, которую понимает avatarHtml(): фото, знак, эмодзи, буква
-function friendProfile(f, login) {
-  const mark = f?.mark && (f.mark.startsWith('face:') || f.mark === 'traveler' || MARKS.some(m => m.id === f.mark)) ? f.mark : null;
-  return { photo: f?.photo || null, mark, emoji: f?.emoji || null, color: f?.color || null, name: f?.name || login || '?' };
-}
-function friendAvaHtml(f, login) {
-  const p = friendProfile(f, login);
-  return p.photo || p.mark || p.emoji ? avatarHtml(p) : escapeHtml(p.name[0]);
-}
-// фон кружка: у фото и знака свой, под эмодзи и буквой — выбранный цвет
-function avaBg(p) { return p.photo || p.mark ? 'transparent' : safeColor(p.color || COLORS[0]); }
-/* Блок «Вместе» в карточке совместного обещания.
-   Общий прогресс — серия и неделя по всем обещаниям каждого (как в доске друзей).
-   По этому обещанию — неделя, серия и последние 7 дней у каждого, плюс сколько
-   из этих дней вы оба выполнили. */
-function duoHtml(h) {
-  if (!h.buddy) return '';
-  const f = friendByLogin(h.buddy);
-  const fp = friendProfile(f, h.buddy);
-  const me = { ...profile, name: profile.name || 'Ты' };
-  const mine = sharedStatsOf(h), theirs = buddyStats(h);
-  const myWeekPct = weekCompletion(weekStartOf(new Date()));
-  const both = theirs ? mine.last7.filter((v, i) => v === true && theirs.last7?.[i] === true).length : null;
-  const person = (p, inner, label, s, overallStreak, overallWeek) => `
-    <div class="duo-person">
-      <span class="duo-ava${s?.today ? ' lit' : ''}" style="background:${avaBg(p)}">${inner}</span>
-      <div class="duo-main">
-        <div class="duo-name">${escapeHtml(label)}${s ? (s.today ? ' · сегодня ✓' : ' · сегодня ещё нет') : ''}</div>
-        ${s ? `<div class="duo-line">Неделя ${s.week} из ${s.weekGoal} · серия ${s.streak} ${plural(s.streak, 'день', 'дня', 'дней')}</div>
-          ${weekDots(s.last7)}`
-          : '<div class="duo-line">Нет данных по этому обещанию — у друга старая версия приложения или обещание названо иначе</div>'}
-        <div class="duo-overall">В целом: серия ${friendMetric(overallStreak, ' дн.')} · неделя ${friendMetric(overallWeek, '%')}</div>
-      </div>
-    </div>`;
-  return `
-    <section class="duo" aria-label="Совместный прогресс">
-      <div class="duo-head">
-        <span class="field-label">Вместе: ты и ${escapeHtml(fp.name)}</span>
-        <span class="duo-both">${both == null ? 'Общий прогресс появится, когда друг обновит приложение'
-          : `Оба выполнили ${both} из 7 последних дней`}</span>
-      </div>
-      ${person(me, profile.photo || profile.mark || profile.emoji ? avatarHtml(me) : escapeHtml(me.name[0]),
-        'Ты', mine, bestCurrentStreak(), myWeekPct)}
-      ${person(fp, friendAvaHtml(f, h.buddy), fp.name, theirs, f?.streak ?? null, f?.weekPct ?? null)}
-    </section>`;
-}
-// полоска последних 7 дней: ● сделано, ○ пропуск, · обещания ещё не было
-function weekDots(last7) {
-  return `<span class="duo-dots" aria-hidden="true">${(last7 || []).map(v =>
-    `<i class="${v === true ? 'on' : v === false ? 'off' : 'none'}"></i>`).join('')}</span>`;
-}
-
-/* ---------- ПРИГЛАШЕНИЕ ДЕЛАТЬ ВМЕСТЕ (QR + ссылка) ----------
-   Владелец получает короткий код своего обещания; друг открывает ссылку или
-   сканирует QR — и у него создаётся такое же обещание, а карточки связываются. */
-let inviteUrl = '';
-
-async function openInviteSheet(habitId) {
-  const h = habits.find(x => x.id === habitId);
-  if (!h) return;
-  const box = document.getElementById('invite-qr');
-  document.getElementById('invite-habit').textContent = h.name;
-  box.innerHTML = '<span class="qr-wait">Готовлю код…</span>';
-  inviteUrl = '';
-  openSheet('invite-overlay');
-
-  if (!API || !authToken) {
-    box.innerHTML = '<span class="qr-wait">Нужен аккаунт — войди, чтобы звать друзей</span>';
-    return;
-  }
-  const r = await apiCallStrict('POST', '/invites', { habitId });
-  if (r?.error || !r?.code) {
-    box.innerHTML = `<span class="qr-wait">${escapeHtml(r?.error || 'Не удалось получить код')}</span>`;
-    return;
-  }
-  inviteUrl = `${BACKEND}/invite?join=${encodeURIComponent(r.code)}&v=${INVITE_LINK_VERSION}`;
-  drawInviteQr(box, inviteUrl);
-}
-
-function drawInviteQr(box, url) {
-  if (typeof qrcode !== 'function') {   // библиотека не загрузилась — не падаем
-    box.innerHTML = `<span class="qr-wait">${escapeHtml(url)}</span>`;
-    return;
-  }
-  try {
-    const q = qrcode(0, 'M');           // авто-версия, средняя коррекция
-    q.addData(url);
-    q.make();
-    box.innerHTML = q.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
-  } catch {
-    box.innerHTML = `<span class="qr-wait">${escapeHtml(url)}</span>`;
-  }
-}
-
-// пришли по ссылке/QR: ?join=<код> — показываем приглашение и принимаем.
-// Своя шторка вместо confirm(): системные диалоги после сетевого запроса
-// мобильные браузеры часто глушат, и приглашение молча терялось.
-let joinCode = null;
-
-async function handleJoinLink() {
-  if (!API || !authToken) return;
-  const code = takePendingInvite('join');
-  if (!code) return;
-
-  const info = await apiCall('GET', '/invites/' + encodeURIComponent(code));
-  if (!info?.code) { toast('Приглашение не найдено или устарело'); return; }
-  joinCode = code;
-  document.getElementById('join-icon').innerHTML = info.icon ? iconOf(info.icon) : '🤝';
-  document.getElementById('join-who').textContent = `@${info.owner} — «${info.name}»`;
-  openSheet('join-overlay');
-}
-
-async function acceptJoin() {
-  if (!joinCode) return;
-  const code = joinCode;
-  const owner = authToken;
-  joinCode = null;
-  closeSheet('join-overlay');
-
-  const r = await apiCallStrict('POST', `/invites/${encodeURIComponent(code)}/accept`);
-  if (owner !== authToken) return;
-  if (r?.error) { toast(r.error); return; }
-
-  // подтягиваем свежие обещания и друзей — обещание уже создано на сервере
-  const remote = await apiCall('GET', '/habits?includeArchived=1');
-  if (owner !== authToken) return;
-  if (Array.isArray(remote)) { habits = remote; habits.forEach(migrate); save(); }
-  await loadFriends(true);
-  render();
-  switchScreen('today');
-  const nm = r.habit?.name || 'обещание';
-  toast(r.created
-    ? `Обещание «${nm}» добавлена — делаете вместе с @${r.owner} 👥`
-    : `«${nm}» у тебя уже была — теперь делаете её вместе с @${r.owner} 👥`);
-}
-
-function openBuddySheet(habitId) {
-  const h = habits.find(x => x.id === habitId);
-  if (!h) return;
-  const box = document.getElementById('buddy-list');
-  const hint = document.getElementById('buddy-hint');
-
-  if (!API || !authToken) {
-    hint.textContent = 'Совместные обещания работают с аккаунтом — войди сначала.';
-    box.innerHTML = '';
-  } else if (!serverFriends.length) {
-    hint.textContent = 'Друзей в аккаунте пока нет. Проще всего — «Позвать по QR / ссылке»: у друга само появится это обещание. ' +
-      'Или добавь его на вкладке «Друзья» — после того как заявку примут, друг появится здесь.';
-    box.innerHTML = '';
-  } else {
-    hint.textContent = 'Выбери друга — вы увидите, кто уже выполнил обещание сегодня. ' +
-      'Важно: у друга обещание должно называться так же.';
-    box.innerHTML = serverFriends.map(f => `
-      <button class="row-btn buddy-pick${h.buddy === f.login ? ' on' : ''}" data-buddy="${escapeHtml(f.login)}">
-        <span class="friend-ava" style="background:${safeColor(f.color)}">${
-          escapeHtml(f.emoji || (f.name || f.login)[0])}</span>
-        <span>${escapeHtml(f.name || f.login)} <small class="friend-login">@${escapeHtml(f.login)}</small></span>
-      </button>`).join('') +
-      (h.buddy ? `<button class="row-btn danger" data-buddy="">Убрать друга — делать одному</button>` : '');
-    box.querySelectorAll('[data-buddy]').forEach(b =>
-      b.addEventListener('click', () => setHabitBuddy(h, b.dataset.buddy)));
-  }
-  openSheet('buddy-overlay');
-}
-
-function setHabitBuddy(h, login) {
-  h.buddy = login || '';
-  save();
-  apiCall('PUT', `/habits/${h.id}`, { ...h, buddyChange: true });
-  scheduleStatePush();      // друг должен увидеть наш статус
-  closeSheet('buddy-overlay');
-  render();
-  renderHabitStats();
-  toast(login ? 'Теперь вы делаете это вместе 👥' : 'Снова делаешь один');
-}
-
-/* добавление друга по логину — через сервер, дружба взаимная */
-async function addFriendByLogin(login, silent = false, token = '') {
-  const button = document.getElementById('fr-save');
-  if (button.disabled) return;
-  const err = document.getElementById('fr-error');
-  const show = msg => {
-    if (silent) { toast(msg); return; }
-    if (err) { err.hidden = false; err.textContent = msg; }
-  };
-  login = String(login || '').trim().toLowerCase();
-  if (!login) return show('Введи логин друга');
-  if (!API || !authToken) return show('Друзья работают только с аккаунтом — войди сначала');
-  // Свой логин знаем из двух источников: ответ /friends и сам аккаунт. Раньше
-  // сверялись только с myLogin, а он пуст, пока не отработал loadFriends() —
-  // по ссылке-приглашению на себя проверка молча пропускала.
-  const mine = (myLogin || authUser?.login || '').trim().toLowerCase();
-  if (mine && login === mine) return show('Это твой собственный логин');
-
-  button.disabled = true;
-  const owner = authToken;
-  const r = await apiCallStrict('POST', '/friends', token ? { login, token } : { login });
-  button.disabled = false;
-  if (owner !== authToken) return;
-  if (r?.error) return show(r.error);
-
-  await loadFriends(true);
-  renderFriends();
-  renderFriendsBoard();
-  if (!silent) closeSheet('friend-overlay');
-  toast(r.pending ? 'Заявка отправлена. Данные друга появятся после принятия.' : 'Теперь вы друзья 👥');
-}
 
 // Приглашение из адреса (?add=<логин>, ?join=<код>) запоминаем сразу при
 // загрузке, ещё до входа: гость сначала регистрируется или входит (часто через
@@ -3462,91 +1961,6 @@ async function handleInviteLink() {
   if (!add.login) return;
   await addFriendByLogin(add.login, true, typeof add.token === 'string' ? add.token : '');
   switchScreen('friends');
-}
-
-/* идеи на будущее */
-function renderBacklog() {
-  const box = document.getElementById('backlog-list');
-  if (!backlog.length) {
-    box.innerHTML = `<p class="hint" style="margin-bottom:8px">Идеи обещаний, до которых дойдут руки позже.</p>`;
-    return;
-  }
-  box.innerHTML = backlog.map(b => `
-    <div class="ledger-row">
-      <span class="ledger-icon">${iconOf(b.icon)}</span>
-      <div class="ledger-main"><div class="ledger-name">${escapeHtml(b.name)}</div></div>
-      <button class="mini-btn" data-bstart="${b.id}">начать</button>
-      <button class="mini-btn danger" data-bdel="${b.id}" aria-label="Удалить идею ${escapeHtml(b.name)}">✕</button>
-    </div>`).join('');
-
-  box.querySelectorAll('[data-bstart]').forEach(btn =>
-    btn.addEventListener('click', () => {
-      const idea = backlog.find(x => x.id === btn.dataset.bstart);
-      if (!idea) return;
-      pendingBacklogId = idea.id;
-      openAddSheet();
-      document.getElementById('f-name').value = idea.name;
-      setPickSelected('icon-picker', 'icon', idea.icon);
-      updateHabitForm(); rememberHabitDraft();
-    }));
-  box.querySelectorAll('[data-bdel]').forEach(btn =>
-    btn.addEventListener('click', async () => {
-      if (!(await confirmAction('Удалить идею?', 'Она исчезнет из списка «На будущее».', 'Удалить'))) return;
-      backlog = backlog.filter(x => x.id !== btn.dataset.bdel);
-      saveJson(BACKLOG_KEY, backlog);
-      renderBacklog();
-    }));
-}
-function saveIdea() {
-  const name = document.getElementById('idea-name').value.trim();
-  if (!name) { alert('Опиши идею'); return; }
-  const iconSel = document.querySelector('#idea-icon-picker .selected')?.dataset.icon || HABIT_ICONS[0];
-  backlog.push({ id: 'b' + Date.now(), name, icon: iconSel });
-  saveJson(BACKLOG_KEY, backlog);
-  closeSheet('idea-overlay');
-  renderBacklog();
-}
-
-/* темы */
-/* ---------- АККАУНТ: UI ---------- */
-function renderAccount() {
-  updateGoogleControls();
-  const box = document.getElementById('acc-box');
-  if (!box) return;
-  if (!API) {
-    box.innerHTML = `<p class="hint" style="margin:0">Аккаунты и синхронизация работают
-      при запуске через сервер disbit (см. backend/README). Открой
-      <b>localhost:3000</b> — здесь появятся вход и регистрация.
-      Пока всё хранится локально на этом устройстве.</p>`;
-    return;
-  }
-  if (authUser) {
-    box.innerHTML = `
-      <div class="ledger-row">
-        <span class="ledger-icon">${icon('i-check', 'ic')}</span>
-        <div class="ledger-main">
-          <div class="ledger-name">@${escapeHtml(authUser.login)}</div>
-          <div class="ledger-day" style="text-transform:none">${authUser.telegramOnly ? 'Вход через Telegram' : escapeHtml(authUser.email)}</div>
-        </div>
-        <span class="acc-badge">${authUser.telegramOnly ? 'Только Telegram' : authUser.emailVerified ? 'Почта подтверждена' : 'Почта не подтверждена'}</span>
-      </div>
-      <button class="row-btn danger" id="btn-logout">
-        ${icon('i-x')}<span>Выйти из аккаунта</span>
-      </button>`;
-    box.querySelector('#btn-logout').addEventListener('click', logout);
-    if (!authUser.emailVerified && !authUser.telegramOnly) { const b=document.createElement('button');b.className='row-btn';b.textContent='Подтвердить почту';b.onclick=()=>openVerifySheet(authUser.email);box.prepend(b); }
-    window.DisbitPlatform?.renderAccount?.(box, authUser);
-  } else {
-    box.innerHTML = `
-      <p class="hint" style="margin:0 0 10px">Войди, чтобы обещания и штрафы
-        синхронизировались с сервером и не потерялись.</p>
-      <div class="sheet-actions" style="margin-top:0">
-        <button class="btn-ghost" id="btn-open-register">Регистрация</button>
-        <button class="btn-primary" id="btn-open-login">Войти</button>
-      </div>`;
-    box.querySelector('#btn-open-login').addEventListener('click', () => openAuthSheet('login'));
-    box.querySelector('#btn-open-register').addEventListener('click', () => openAuthSheet('register'));
-  }
 }
 
 let authGateActive = false;
@@ -4313,44 +2727,11 @@ function saveProfile() {
   renderProfile();
   // мой аватар есть и на карточках совместных обещаний, и в доске друзей
   if (todayVisible()) renderHabits();
-  renderFriends(); renderFriendsBoard();
+  renderFriends();
   if (!document.getElementById('hstat-overlay').hidden) renderHabitStats();
 }
 // «Сегодня» на экране; скрытый экран обновится сам при переходе (render())
 function todayVisible() { return !!document.getElementById('screen-today')?.classList.contains('active'); }
-
-/* мотивация: записал один раз — дальше она «зафиксирована», менять через «Изменить».
-   Так текст не теряется и воспринимается как обещание себе, а не черновик. */
-let motEditing = false;
-function hasMotivation() { return !!(profile.motivation?.text || '').trim(); }
-
-function setMotivationMode(editing) {
-  motEditing = editing;
-  const text = document.getElementById('mot-text');
-  const slider = document.getElementById('mot-level');
-  const save = document.getElementById('mot-save');
-  const edit = document.getElementById('mot-edit');
-  if (!text || !slider || !save || !edit) return;
-  text.readOnly = !editing;          // readonly, а не disabled: текст остаётся читаемым
-  slider.disabled = !editing;
-  text.classList.toggle('locked', !editing);
-  save.hidden = !editing;
-  edit.hidden = editing;
-  renderMotivationRead(editing);
-}
-
-function saveMotivation() {
-  const text = document.getElementById('mot-text').value.trim();
-  if (!text) { toast('Напиши, что тебя мотивирует'); return; }
-  profile.motivation = {
-    level: Number(document.getElementById('mot-level').value) || 0,
-    text
-  };
-  if (!profile.createdAt) profile.createdAt = TODAY;
-  saveJson(PROFILE_KEY, profile);
-  setMotivationMode(false);          // фиксируем: дальше только через «Изменить»
-  toast('Мотивация сохранена ⚡');
-}
 
 /* ---------- ЭКСПОРТ / ИМПОРТ / ОЧИСТКА ---------- */
 async function exportData() {
@@ -4431,12 +2812,12 @@ function switchScreen(name, updateHash = true) {
   document.getElementById('screen-' + previous)?.classList.remove('active');
   document.getElementById('screen-' + name).classList.add('active');
   const dock = document.getElementById('dock');
+  if (previous === 'deposit' && paymentReturnKind !== 'info') paymentResult('');
   if (name === 'calendar') {
     const source = updateHash ? previous : history.state?.calendarFrom || previous;
-    document.getElementById('screen-calendar').dataset.origin = source === 'today' ? 'today' : 'profile';
+    document.getElementById('screen-calendar').dataset.origin = source === 'stats' ? 'stats' : 'today';
   }
-  const parent = name === 'calendar' ? document.getElementById('screen-calendar').dataset.origin
-    : name === 'avatar' ? 'marathon' : ['stats','medals','operations'].includes(name) ? 'profile' : name;
+  const parent = screenTab(name);
   const current = dock.querySelector('.active');
   const next = dock.querySelector('[data-screen="' + parent + '"]');
   if (next && current !== next) {
@@ -4447,22 +2828,24 @@ function switchScreen(name, updateHash = true) {
     dock.style.setProperty('--slot', [...dock.children].indexOf(next));
   }
   if (updateHash && location.hash !== '#' + name) {
-    history.pushState(name === 'calendar' ? {calendarFrom: parent} : null, '', '#' + name);
+    history.pushState(name === 'calendar' ? {calendarFrom: screenParent('calendar')} : null, '', '#' + name);
   }
   if (name === 'today') renderToday();
   if (name === 'marathon') renderGoals();
   if (name === 'stats') renderStats();
-  if (name === 'calendar') { renderCalendar(); renderBacklog(); }
+  if (name === 'calendar') { renderCalendar(); }
   if (name === 'avatar') renderAvatar();
   if (name === 'friends') {
-    renderFriends(); renderFriendsBoard();
+    renderFriends();
     // подтягиваем свежие серии друзей при каждом заходе на вкладку
     loadFriends();
   }
   if (name === 'medals') renderMedalsScreen();
-  if (name === 'profile') {
+  if (screenTab(name) === 'profile' && !['stats', 'medals', 'operations'].includes(name)) {
     renderProfile();
-    refreshVisibleDeposit();
+    if (name === 'rewards') renderRewards();
+    if (name === 'archive') renderBacklog();
+    if (['profile', 'deposit'].includes(name)) refreshVisibleDeposit();
   }
   if (name === 'operations' && changed) loadOperationHistory(true);
   syncPathNavigation(name);
@@ -4684,7 +3067,12 @@ let proofRecordStream = null;
 let proofSending = false, proofCameraRequest = 0;
 let proofPreviewUrl = null, proofReturnFocus = null;
 
-function openProofBanner(h) {
+// Шаги экрана: start (выбор), camera (съёмка), preview (проверка снимка).
+function proofStep(step) {
+  document.getElementById('proof-overlay').dataset.step = step;
+  document.getElementById('proof-start').hidden = step !== 'start';
+}
+function openProofBanner(h, quota = null) {
   proofReturnFocus = document.activeElement;
   proofHabit = h;
   proofBlob = null;
@@ -4692,11 +3080,15 @@ function openProofBanner(h) {
   proofSource = 'camera'; proofSelectionRequest++;
   document.getElementById('proof-source').hidden = true;
   document.getElementById('proof-gallery').disabled = false;
-  document.getElementById('proof-habit-name').textContent = h.name || 'Обещание';
-  document.getElementById('proof-skip').disabled = false;
+  document.getElementById('proof-habit-name').textContent = [h.name || 'Обещание', moneyLine(h)].filter(Boolean).join(' · ');
+  const skip = document.getElementById('proof-skip');
+  skip.disabled = false;
+  skip.hidden = !quota?.remaining;
+  if (quota) skip.textContent = `Без фото · осталось ${quota.remaining} из ${quota.limit}`;
   proofShowCapture();
+  proofStep('start');
+  document.getElementById('proof-start-label').textContent = 'Открыть камеру';
   document.getElementById('proof-overlay').hidden = false;
-  document.getElementById('proof-start').hidden = false;
   document.getElementById('proof-cap').hidden = true;
   document.getElementById('proof-cam-err').hidden = true;
   document.getElementById('proof-upload-error').hidden = true;
@@ -4716,7 +3108,8 @@ async function startProofCam() {
   proofSelectionRequest++;
   proofSource = 'camera';
   stopProofCam();
-  document.getElementById('proof-start').hidden = true;
+  proofStep('camera');
+  document.getElementById('proof-cap').hidden = false;
   document.getElementById('proof-photo').disabled = true;
   document.getElementById('proof-video').disabled = true;
   const request = ++proofCameraRequest;
@@ -4724,8 +3117,8 @@ async function startProofCam() {
   err.hidden = true;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     err.hidden = false;
-    err.textContent = 'Камера недоступна в этом браузере. Открой в приложении или разреши камеру.';
-    document.getElementById('proof-start').hidden = false;
+    err.textContent = 'Камера здесь недоступна. Выбери снимок из галереи.';
+    proofStep('start'); document.getElementById('proof-cap').hidden = true;
     return;
   }
   try {
@@ -4747,15 +3140,15 @@ async function startProofCam() {
   } catch (e) {
     if (request !== proofCameraRequest || !proofHabit) return;
     err.hidden = false;
-    document.getElementById('proof-start').hidden = false;
-    document.getElementById('proof-start').textContent = 'Попробовать снова';
+    proofStep('start'); document.getElementById('proof-cap').hidden = true;
+    document.getElementById('proof-start-label').textContent = 'Попробовать снова';
     // e.name различает причины, которые раньше тонули в одном тексте:
     // NotAllowedError — отказ в разрешении (в т.ч. «залипший» отказ WebView,
     //   который системные Настройки не сбрасывают — помогает только очистка
     //   хранилища приложения); NotFoundError — на устройстве нет камеры/микро-
     //   фона; NotReadableError — камера занята другим приложением.
     const hints = {
-      NotAllowedError: 'Нет доступа к камере. Разреши её в настройках сайта или приложения и нажми «Попробовать снова». Без снимка или видео пруф не отправится.',
+      NotAllowedError: 'Нет доступа к камере. Разреши её в настройках сайта или приложения и нажми «Попробовать снова».',
       NotFoundError: 'Камера или микрофон не найдены на этом устройстве.',
       NotReadableError: 'Камера занята другим приложением — закрой его и попробуй снова.',
       OverconstrainedError: 'Не удалось включить выбранную камеру устройства.',
@@ -4792,8 +3185,8 @@ function suspendProofCamera() {
   document.getElementById('proof-flip').disabled = false;
   document.getElementById('proof-video').textContent = '● Видео';
   document.getElementById('proof-cap').hidden = true;
-  document.getElementById('proof-start').hidden = false;
-  document.getElementById('proof-start').textContent = 'Включить камеру';
+  proofStep('start');
+  document.getElementById('proof-start-label').textContent = 'Открыть камеру';
   document.getElementById('proof-cam-err').hidden = false;
   document.getElementById('proof-cam-err').textContent = 'Камера остановлена, пока приложение было в фоне. Включи её снова.';
 }
@@ -4894,7 +3287,7 @@ async function proofToggleVideo() {
 
 function proofShowPreview(url, type) {
   const sourceLabel = document.getElementById('proof-source');
-  sourceLabel.textContent = proofSource === 'gallery' ? 'Из галереи · модератор увидит эту отметку' : 'Снято камерой приложения';
+  sourceLabel.textContent = proofSource === 'gallery' ? 'Из галереи, проверяющий увидит эту отметку' : 'Снято камерой приложения';
   sourceLabel.hidden = false;
   // The captured Blob remains available for retry, but live tracks are no
   // longer needed while the user reviews it.
@@ -4908,6 +3301,7 @@ function proofShowPreview(url, type) {
   const vid = document.getElementById('proof-preview-vid');
   if (type === 'photo') { img.src = url; img.hidden = false; vid.hidden = true; }
   else { vid.src = url; vid.hidden = false; img.hidden = true; }
+  proofStep('preview');
   document.getElementById('proof-cap').hidden = true;
   document.getElementById('proof-confirm').hidden = false;
 }
@@ -4958,7 +3352,6 @@ async function proofSelectFile(file) {
     clearInterval(proofRecTimer);cancelAnimationFrame(proofMirrorRAF);proofChunks=[];
     proofBlob=file;proofType=video?'video':'photo';proofSource='gallery';
     document.getElementById('proof-cam-err').hidden=true;
-    document.getElementById('proof-start').hidden=true;
     proofShowPreview(URL.createObjectURL(file),proofType);
   } catch(e) {
     if(request===proofSelectionRequest&&habit===proofHabit){error.textContent=e.message;error.hidden=false;}
@@ -4980,7 +3373,7 @@ async function proofSend() {
   const mime = proofBlob.type || (proofType === 'video' ? 'video/webm' : 'image/jpeg');
   const blob = proofBlob;
   proofSending = true;
-  const controls = ['proof-send', 'proof-retake', 'proof-skip', 'proof-close', 'proof-share-card', 'proof-gallery'];
+  const controls = ['proof-send', 'proof-retake', 'proof-skip', 'proof-close', 'proof-gallery'];
   controls.forEach(id => document.getElementById(id).disabled = true);
   document.getElementById('proof-send').textContent = 'Отправляем…';
   document.getElementById('proof-send').setAttribute('aria-busy', 'true');
@@ -4992,8 +3385,7 @@ async function proofSend() {
     const r = await fetch(API + '/proofs?' + q.toString(), { method: 'POST', headers, body: blob, signal: controller.signal });
     if (!r.ok) throw new Error(r.status === 413 ? (proofType === 'video' ? 'Видео больше 10 МБ.' : 'Фото больше 5 МБ.') : (await r.json().catch(() => ({}))).error || 'Не удалось отправить файл.');
     proofSending = false;
-    closeProofBanner(true);
-    toast('Пруф отправлен на проверку');
+    closeProofBanner('sent');
   } catch (error) {
     uploadError.textContent = (error.name === 'AbortError' ? 'Загрузка прервалась по тайм-ауту.' : error.message) + ' Снимок остался в этом окне. Повтори отправку.';
     uploadError.hidden = false;
@@ -5001,7 +3393,7 @@ async function proofSend() {
     clearTimeout(timeout);
     proofSending = false;
     controls.forEach(id => document.getElementById(id).disabled = false);
-    document.getElementById('proof-send').textContent = uploadError.hidden ? 'Отправить пруф' : 'Повторить отправку';
+    document.getElementById('proof-send').textContent = uploadError.hidden ? 'Отправить' : 'Повторить';
     document.getElementById('proof-send').removeAttribute('aria-busy');
   }
 }
@@ -5013,11 +3405,12 @@ async function proofSkip() {
   const result = await apiCallStrict('POST', '/proofs/skip', {habitId:proofHabit.id, day:TODAY});
   proofSending = false;
   if (result.error) { toast(result.error); button.disabled = false; return; }
-  closeProofBanner(true);
+  closeProofBanner('skipped');
 }
 
-function closeProofBanner(authorized = false) {
+function closeProofBanner(result = '') {
   if (proofSending) return;
+  const authorized = typeof result === 'string' ? result : '';      // из onclick приходит событие
   proofSelectionRequest++;
   if (proofRecorder) proofRecorder.onstop = null;
   if (proofRecorder && proofRecorder.state === 'recording') { try { proofRecorder.stop(); } catch {} }
@@ -5033,44 +3426,16 @@ function closeProofBanner(authorized = false) {
   const fromBot = window.DisbitTelegram?.proofFromBot;
   if (fromBot) {
     window.DisbitTelegram.proofFromBot = null;
-    if (authorized && proofHabit?.id === fromBot && !isDoneToday(proofHabit)) {
-      queueMicrotask(() => toast('Теперь отметь выполнение на экране «Сегодня».'));
-    }
+    // Снимок по ссылке из бота уже на сервере: сразу отмечаем обещание.
+    const h = proofHabit;
+    if (authorized && h?.id === fromBot && !isDoneToday(h) && h.goal.type !== 'count') queueMicrotask(() => markToday(h, true));
   }
   proofHabit = null; proofBlob = null; proofRecorder = null;
   document.getElementById('proof-flip').disabled = false;
   document.getElementById('proof-video').textContent = '● Видео';
   document.getElementById('proof-overlay').hidden = true;
-  if (proofGateResolve) { const resolve = proofGateResolve; proofGateResolve = null; resolve(authorized === true); }
+  if (proofGateResolve) { const resolve = proofGateResolve; proofGateResolve = null; resolve(authorized); }
   queueMicrotask(() => { if (proofReturnFocus?.isConnected) proofReturnFocus.focus({ preventScroll: true }); });
-
-  // размораживаем путника: сперва подводим его в кадр, и только потом шагаем,
-  // иначе шаг снова пройдёт мимо глаз
-  if (walkerFrozen) {
-    walkerFrozen = false;
-    renderWalker();
-  }
-
-  /* Похвала за полностью закрытый день. Раньше она стояла в toggleHabit веткой
-     `else if (!wasFull && todayPct() === 100)` — и была недостижима: условие
-     первой ветки (`willAskProof`) в точности совпадает с «отметил невыполненное»,
-     а закрыть день можно только так. Баннер пруфа всегда перехватывал управление,
-     и тост за 100% не показывался ни разу. Показываем здесь — когда экран уже
-     освободился и похвалу видно. */
-  if (todayPct() === 100 && praisedDay !== TODAY) {
-    praisedDay = TODAY;                   // один раз за день, а не на каждую переотметку
-    hapticSuccess();
-    setTimeout(() => toast(PRAISES[Math.floor(Math.random() * PRAISES.length)]), 500);
-  }
-}
-
-// подводим путника в кадр, если он за пределами экрана — иначе шаг снова не увидят
-function revealWalker() {
-  const card = document.querySelector('#walker .walker-card');
-  if (!card) return;
-  const r = card.getBoundingClientRect();
-  const offscreen = r.top < 60 || r.bottom > window.innerHeight - 60;
-  if (offscreen) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 function wireProof() {
@@ -5262,29 +3627,6 @@ function initSwitch(el, onChange) {
   }
 }
 
-/* ---------- СЛАЙДЕР (тот же язык, что у переключателя) ----------
-   Нативный <input type="range"> оставляем ради доступности и клавиатуры,
-   меняем только вид: --val красит заполненную часть трека, класс .grabbing
-   растягивает «каплю» на время перетаскивания. */
-function initSlider(el, onInput) {
-  if (!el || el.dataset.asWired) return;
-  el.dataset.asWired = '1';
-
-  const paint = () => {
-    const min = Number(el.min) || 0;
-    const max = Number(el.max) || 100;
-    const pct = max > min ? ((Number(el.value) - min) / (max - min)) * 100 : 0;
-    el.style.setProperty('--val', Math.max(0, Math.min(100, pct)) + '%');
-  };
-  el._paint = paint;            // вызвать после программной установки value
-  paint();
-
-  el.addEventListener('input', () => { paint(); onInput?.(el.value); });
-  el.addEventListener('pointerdown', () => el.classList.add('grabbing'));
-  ['pointerup', 'pointercancel', 'blur'].forEach(ev =>
-    el.addEventListener(ev, () => el.classList.remove('grabbing')));
-}
-
 /* ---------- БЛОКИРОВКА: на сколько ---------- */
 const LOCK_MINUTES_DEFAULT = 60;
 function lockMinutesValue() {
@@ -5326,10 +3668,7 @@ function setWeekTarget(n, animate = true) {
   card.classList.toggle('off', !on);
   document.getElementById('day-picker').classList.toggle('dimmed', on);
   document.querySelectorAll('#day-picker button').forEach(button => button.disabled = on);
-  document.getElementById('wt-sub').textContent = on
-    ? 'Любые дни — важна норма за неделю'
-    : 'Строго по выбранным дням';
-  document.getElementById('wt-minus').disabled = wtValue <= 0;
+  document.getElementById('wt-minus').disabled = wtValue <= 1;      // режим меняется только переключателем
   document.getElementById('wt-plus').disabled = wtValue >= 7;
 
   // при открытии шторки показываем значение без анимации: снимаем прошлое
@@ -5343,7 +3682,7 @@ function wireWeekTarget() {
   const minus = document.getElementById('wt-minus');
   const plus = document.getElementById('wt-plus');
   if (!minus || !plus) return;
-  minus.addEventListener('click', () => setWeekTarget(wtValue - 1));
+  minus.addEventListener('click', () => setWeekTarget(Math.max(1, wtValue - 1)));
   plus.addEventListener('click', () => setWeekTarget(wtValue + 1));
 }
 
@@ -5367,48 +3706,63 @@ function segValue(segId, attr) {
 function acceptedMoneyTerms(id) {
   return id ? (wallet?.terms || []).find(t => t.habitId === id) : null;
 }
+/* Деньги включаются отдельным шагом: сумма и явное согласие. Без согласия
+   обещание остаётся без денег. */
 function updateMoneyTerms() {
-  const box = document.getElementById('money-terms');
-  if (!box) return;
-  const live = !!(API && authToken && wallet?.payments?.live);
-  const money = segValue('stake-mode', 'stake') === 'money';
-  // The old recipient remains a historical value only.
-  setSegActive('recipient', 'rec', 'creators');
-  const withoutStake = Number(document.getElementById('f-amount').value) === 0;
-  document.getElementById('no-stake').hidden = !!acceptedMoneyTerms(editingId);
-  document.getElementById('no-stake').setAttribute('aria-pressed',String(withoutStake));
-  box.hidden = !(live && money) || (withoutStake && !acceptedMoneyTerms(editingId));
-  if (withoutStake) document.getElementById('f-money-accept').checked = false;
-  if (box.hidden) return;
+  const $ = id => document.getElementById(id);
+  const box = $('money-terms'), row = $('money-terms-row'), check = $('f-money-accept'), state = $('money-terms-state');
   const accepted = acceptedMoneyTerms(editingId);
-  const row = document.getElementById('money-terms-row');
-  const check = document.getElementById('f-money-accept');
-  const state = document.getElementById('money-terms-state');
+  const live = !!(API && authToken && wallet?.payments?.live);
+  const amount = Math.max(0, Number($('f-amount').value) || 0);
+  const lock = segValue('stake-mode', 'stake') === 'lock';
+  const canLock = !!window.DisbitBlocking?.ready?.();
+  $('stake-mode').hidden = !canLock && !lock;
+  $('lock-unavailable').hidden = $('stake-mode').hidden;
+  $('money-step-title').textContent = accepted ? 'Деньги' : 'Добавить деньги';
+  $('add-overlay').classList.toggle('terms-locked', !!accepted);
+  $('terms-lock-note').hidden = !accepted;
+  if (accepted) $('terms-lock-note').textContent = `${scheduleText(habits.find(h => h.id === editingId))}. Дни, минимум и счётчик закреплены денежным условием. Чтобы изменить их, создай новое обещание.`;
+  const status = text => { $('money-step-state').textContent = text; };
+  if (lock) { status('Блокировка приложений'); return; }
+  row.hidden = !!accepted; $('no-stake').hidden = !!accepted || !amount; $('f-amount').disabled = !!accepted;
+  box.hidden = !live && !accepted;
   if (accepted) {
-    row.hidden = true; check.checked = false;
-    state.textContent = `Денежное условие действует с ${formatDayLong(accepted.effectiveDay)}: ${rub(accepted.amount)} за невыполненный день. Сумму, расписание и цель изменить нельзя — для новых условий создай новое обещание.`;
+    check.checked = false;
+    state.textContent = `${rub(accepted.amount)} из депозита за каждый пропуск, с ${formatDayLong(accepted.effectiveDay)}.`;
+    status(`${rub(accepted.amount)} за пропуск`);
+    enhanceHoldButton($('btn-save'), false);
     return;
   }
-  row.hidden = false;
-  const amount = Math.max(0, Number(document.getElementById('f-amount').value) || 0);
+  if (!live) {
+    check.checked = false; $('f-amount').value = 0;
+    state.textContent = !API || !authToken ? 'Деньги доступны после входа в аккаунт.' : 'Сейчас деньги недоступны. Обещание будет без денег.';
+    status('Сейчас без денег');
+    enhanceHoldButton($('btn-save'), false);
+    return;
+  }
   let startDate = addDays(wallet.accountDay ? keyToDate(wallet.accountDay) : new Date(), 1);
   if (wtValue > 0) startDate = addDays(startDate, (7 - dayIdx(startDate)) % 7);
-  const start = startDate.toLocaleDateString('ru-RU', {day:'numeric', month:'long', year:'numeric'});
-  const schedule = wtValue > 0 ? wtValue + ' ' + plural(wtValue,'день','дня','дней') + ' в неделю' : selectedDays().length === 7 ? 'каждый день' : selectedDays().map(i => DAY_NAMES[i]).join(', ') || 'выбери дни';
-  document.getElementById('money-terms-text').textContent =
-    `С ${start} · ${schedule}. Расчёт после окончания дня${wallet.accountZone ? " (" + wallet.accountZone + ")" : ""}. Соглашаюсь на неустойку ${amount} ₽ из депозита в пользу Исполнителя за пропуск${wtValue > 0 ? ', когда недельная норма уже недостижима' : ' по расписанию'}. Минимум сохраняет серию, но не освобождает от неустойки. Для зачёта нужны полная отметка и принятый пруф или пропуск пруфа. Оспорить удержание можно в течение 30 дней по адресу disbitx1@gmail.com.`;
-  const legalOk = wallet?.legal?.current !== false;
-  const agreementKey = JSON.stringify([editingId,start,wallet.accountZone,document.getElementById('f-name').value,document.getElementById('f-unit').value,amount,wtValue,selectedDays(),segValue('goal-type','goal'),document.getElementById('f-target').value,document.getElementById('f-min').value]);
-  const wasChecked = check.checked;
+  const start = startDate.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+  const schedule = wtValue > 0 ? `${wtValue} ${plural(wtValue, 'день', 'дня', 'дней')} в неделю` : selectedDays().length === 7 ? 'каждый день' : selectedDays().map(i => DAY_NAMES[i]).join(', ') || 'выбери дни';
+  $('money-terms-text').textContent =
+    `Соглашаюсь: с ${start} за пропуск${wtValue > 0 ? ', когда норма недели уже недостижима,' : ''} из депозита списывается неустойка ${amount} ₽ в пользу Исполнителя. Расписание: ${schedule}. ` +
+    `Списание после окончания дня${wallet.accountZone ? ` (${zoneText(wallet.accountZone)})` : ''}. Полная отметка с фото, видео или без фото из лимита, а также минимум и пропуск дня отменяют списание. ` +
+    'Оспорить можно 30 дней: disbitx1@gmail.com.';
+  const legalOk = wallet?.legal?.current !== false, valid = legalOk && amount >= 10 && Number.isSafeInteger(amount);
+  row.hidden = !amount;
+  // Согласие относится к конкретным условиям: изменились условия, галочка снимается.
+  const agreementKey = JSON.stringify([editingId, start, wallet.accountZone, $('f-name').value, $('f-unit').value, amount, wtValue, selectedDays(), segValue('goal-type', 'goal'), $('f-target').value, $('f-min').value]);
   if (check.dataset.termsKey !== agreementKey) check.checked = false;
   check.dataset.termsKey = agreementKey;
   check.dataset.effectiveDay = dateKey(startDate);
-  check.disabled = !legalOk || amount < 10 || !Number.isSafeInteger(amount);
-  if (check.disabled) check.checked = false;
-  if (wasChecked && !check.checked) updateHabitForm();
-  state.textContent = !legalOk ? 'Чтобы включить денежное условие, прими новую редакцию соглашения в разделе «Деньги».'
-    : amount < 10 ? 'Денежное условие — от 10 ₽ за день.'
-    : 'Без этой отметки штраф — только запись в журнале, деньги не удерживаются.';
+  check.disabled = !valid;
+  if (!valid) check.checked = false;
+  state.textContent = !legalOk ? 'Сначала прими новую редакцию соглашения: Профиль, Депозит.'
+    : amount && amount < 10 ? 'Сумма от 10 ₽.'
+    : `Деньги спишутся только из депозита. Свободно ${rub(wallet.balance)}.`;
+  status(check.checked ? `${amount} ₽ за пропуск с ${formatDayLong(dateKey(startDate))}` : amount ? 'Нужно согласие' : 'Сейчас без денег');
+  // Удерживать кнопку нужно, только когда включаются деньги.
+  enhanceHoldButton($('btn-save'), check.checked);
 }
 function formatDayLong(day) {
   const d = new Date(day + 'T12:00:00Z');
@@ -5416,26 +3770,41 @@ function formatDayLong(day) {
 }
 
 /* ---------- ФОРМА ОБЕЩАНИЯ ---------- */
-function openAddSheet() {
+function openAddSheet(preset = null) {
   editingId = null;
   document.getElementById('add-title').textContent = 'Новое обещание';
-  document.getElementById('btn-save').textContent = 'Дать обещание';
+  document.getElementById('btn-save').textContent = 'Создать';
   resetAddForm();
-  restoreHabitDraft('new');
+  if (preset) {
+    document.getElementById('f-name').value = preset.name;
+    document.getElementById('f-min').value = preset.min || '';
+    setPickSelected('icon-picker', 'icon', preset.icon);
+    habitIconChosen = true;
+    if (preset.goal) {
+      setSegActive('goal-type', 'goal', 'count');
+      document.getElementById('count-fields').hidden = false;
+      document.getElementById('f-target').value = preset.goal.target;
+      document.getElementById('f-unit').value = preset.goal.unit;
+    }
+  } else restoreHabitDraft('new');
   document.getElementById('f-money-accept').checked = false;
-  updateMoneyTerms();
   window.DisbitBlocking?.syncLockForm();
+  updateHabitForm(); updateMoneyTerms();
   openSheet('add-overlay');
-  document.getElementById('f-name').focus();
+  if (!preset) document.getElementById('f-name').focus();
+  // Свежий остаток и условия нужны до того, как откроют шаг «Добавить деньги».
+  if (API && authToken && !wallet && !walletLoading) void loadWallet().then(updateMoneyTerms);
 }
 
 function openEditSheet(id) {
   const h = habits.find(x => x.id === id);
   if (!h) return;
   editingId = id;
-  document.getElementById('add-title').textContent = 'Редактировать обещание';
+  document.getElementById('add-title').textContent = 'Изменить обещание';
   document.getElementById('btn-save').textContent = 'Сохранить';
 
+  document.querySelectorAll('#add-overlay details').forEach(node => { node.open = false; });
+  habitIconChosen = true;
   buildPickers();
   setPickSelected('icon-picker', 'icon', h.icon);
   setPickSelected('color-picker', 'color', h.color);
@@ -5454,8 +3823,8 @@ function openEditSheet(id) {
   document.getElementById('stake-money').hidden = !isMoney;
   document.getElementById('stake-lock').hidden = isMoney;
   if (isMoney) {
-    document.getElementById('f-amount').value = h.stake.amount;
-    setSegActive('recipient', 'rec', 'creators');
+    const terms = acceptedMoneyTerms(id);
+    document.getElementById('f-amount').value = terms ? terms.amount / 100 : 0;      // без условия денег нет
   } else {
     document.getElementById('f-apps').value = (h.stake.apps || []).join(', ');
     document.getElementById('f-lock-mins').value = h.stake.minutes || LOCK_MINUTES_DEFAULT;
@@ -5464,8 +3833,8 @@ function openEditSheet(id) {
 
   restoreHabitDraft(id);
   document.getElementById('f-money-accept').checked = false;
-  updateMoneyTerms();
   window.DisbitBlocking?.syncLockForm();
+  updateHabitForm(); updateMoneyTerms();
   openSheet('add-overlay');
 }
 
@@ -5480,11 +3849,13 @@ function setSegActive(segId, attr, value) {
     .forEach(b => b.classList.toggle('active', b.dataset[attr] === value));
 }
 function resetAddForm() {
+  habitIconChosen = false;
+  document.querySelectorAll('#add-overlay details').forEach(node => { node.open = false; });
   document.querySelectorAll('#add-overlay [aria-invalid]').forEach(el => el.removeAttribute('aria-invalid'));
   document.getElementById('f-name').value = '';
   document.getElementById('f-target').value = 5;
   document.getElementById('f-unit').value = '';
-  document.getElementById('f-amount').value = 100;
+  document.getElementById('f-amount').value = 0;
   document.getElementById('f-apps').value = '';
   document.getElementById('f-lock-mins').value = LOCK_MINUTES_DEFAULT;
   updateLockSuffix();
@@ -5492,11 +3863,10 @@ function resetAddForm() {
   buildPickers();
   buildDayPicker();
   setWeekTarget(0, false);
-  ['goal-type','stake-mode','recipient'].forEach(id => {
+  ['goal-type','stake-mode'].forEach(id => {
     const seg = document.getElementById(id);
     seg.querySelectorAll('.seg-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
   });
-  setSegActive('recipient', 'rec', 'creators');
   document.getElementById('count-fields').hidden = true;
   document.getElementById('stake-money').hidden = false;
   document.getElementById('stake-lock').hidden = true;
@@ -5519,8 +3889,13 @@ async function submitHabit() {
   const goalType = segValue('goal-type', 'goal');
   const stakeMode = segValue('stake-mode', 'stake');
   const stakeValue = document.getElementById('f-amount');
-  if (stakeMode === 'money' && (stakeValue.validity.badInput || !Number.isSafeInteger(Number(stakeValue.value)) || Number(stakeValue.value)<0)) {
-    habitFormError('Укажи целую сумму в рублях или выбери «Без штрафа».','f-amount'); return;
+  const accepted = acceptedMoneyTerms(editingId);
+  const amount = Number(stakeValue.value) || 0;
+  if (stakeMode === 'money' && !accepted && (stakeValue.validity.badInput || !Number.isSafeInteger(amount) || amount < 0)) {
+    habitFormError('Укажи целую сумму в рублях или выбери «Без денег».', 'f-amount'); return;
+  }
+  if (stakeMode === 'money' && !accepted && amount > 0 && !document.getElementById('f-money-accept').checked) {
+    habitFormError(amount < 10 ? 'Сумма от 10 ₽. Или выбери «Без денег».' : 'Поставь галочку согласия или выбери «Без денег».', amount < 10 ? 'f-amount' : 'f-money-accept'); return;
   }
   if (stakeMode === 'lock' && !window.DisbitBlocking?.ready() && !habits.some(h => h.id === editingId && h.stake.mode === 'lock')) {
     toast('Блокировка приложений пока недоступна'); return;
@@ -5542,8 +3917,8 @@ async function submitHabit() {
     stake: stakeMode === 'money'
       ? {
           mode: 'money',
-          amount: Math.max(0, Number(document.getElementById('f-amount').value) || 0),
-          recipient: segValue('recipient', 'rec')
+          amount: accepted ? accepted.amount / 100 : amount,
+          recipient: 'creators'
         }
       : {
           mode: 'lock',
@@ -5555,18 +3930,12 @@ async function submitHabit() {
 
   const old = habits.find(h => h.id === editingId);
   const draftKey = editingId || 'new';
-  const moneyAccept = stakeMode === 'money' && !document.getElementById('money-terms').hidden &&
-    document.getElementById('f-money-accept').checked;
+  const moneyAccept = stakeMode === 'money' && !accepted && amount > 0;
   const consent = moneyAccept ? {
-    rule: 'full-v1', accountZone:wallet?.accountZone, effectiveDay: document.getElementById('f-money-accept').dataset.effectiveDay,
+    rule: 'minimum-v1', accountZone:wallet?.accountZone, effectiveDay: document.getElementById('f-money-accept').dataset.effectiveDay,
     amount: data.stake.amount * 100, weekTarget: data.weekTarget, schedule: [...data.schedule],
     goalType: data.goal.type, goalTarget: data.goal.target
   } : null;
-  // Editing only a title must not redirect a historical journal entry.
-  if (!moneyAccept && stakeMode === 'money' && old?.stake?.recipient === 'charity') {
-    data.stake.recipient = old.stake.recipient;
-  }
-  if (moneyAccept && data.stake.recipient !== 'creators') { habitFormError('Неустойка уплачивается только создателям.'); return; }
   const h = old ? { ...old, ...data } : { id: 'h' + Date.now(), ...data, createdAt: TODAY, counts: {}, history: {} };
   const savingToken = authToken;
   habitFormSaving = true;
@@ -5603,13 +3972,13 @@ async function submitHabit() {
           label = 'Сохранить';
           updateMoneyTerms();
           updateHabitForm();
-          habitFormError('Обещание сохранено. Удержание не подтверждено. ' + terms.error + ' Проверь условия и поставь галочку заново.');
+          habitFormError('Обещание сохранено. Деньги не включены. ' + terms.error + ' Проверь условия и поставь галочку заново.');
           return;
         }
-        toast('Условие подтверждено сервером.');
+        toast('Деньги включены');
       }
       else {
-        toast(`Денежное условие: ${rub(terms.amount)} за пропуск с ${formatDayLong(terms.effectiveDay)}`);
+        toast(`Деньги включены: ${rub(terms.amount)} за пропуск с ${formatDayLong(terms.effectiveDay)}`);
         loadWallet();
       }
     }
@@ -5620,6 +3989,7 @@ async function submitHabit() {
   }
   if (succeeded) {
     closeSheet('add-overlay'); discardHabitDraft(draftKey); render();
+    if (!old && !moneyAccept) toast('Обещание создано');
   }
 }
 
@@ -5659,35 +4029,6 @@ function marathonSummaryHtml() {
   return `<h3 class="section-title" style="margin-top:18px">Марафон</h3>${rows}`;
 }
 
-function showDaySummary() {
-  const todays = habits.filter(isScheduledToday);
-  const notDone = todays.filter(h => !isDoneToday(h));
-  const body = document.getElementById('summary-body');
-
-  if (habits.length === 0) {
-    body.innerHTML = `<div class="summary-ok">Сначала добавь обещания 🌱</div>` + marathonSummaryHtml();
-  } else if (notDone.length === 0) {
-    body.innerHTML = `<div class="summary-ok">Все обещания выполнены!<br/>Никаких штрафов. 🎉</div>`
-      + marathonSummaryHtml();
-  } else {
-    const total = notDone.reduce((sum,h) => sum + (!isSkipOn(h,TODAY) && h.stake.mode === 'money'
-      ? Number(h.stake.amount || 0) : 0), 0);
-
-    let html = `<p style="color:var(--text-2);font-size:14px;margin-bottom:14px">
-      Не выполнено обещаний: <b style="color:var(--text)">${notDone.length}</b></p>`;
-
-    if (total > 0) {
-      html += `<div class="summary-total"><div class="amount">${total}₽</div>
-        <div class="label">Сумма по плану. Удержание возможно только по действующему денежному условию. Фактические операции — в разделе «Деньги».</div></div>`;
-    }
-    const skipped = notDone.filter(h => isSkipOn(h, TODAY)).length;
-    if (skipped) html += `<p class="hint">Грэйс-дней сегодня: ${skipped}. За них штрафа нет, серия сохранена.</p>`;
-    body.innerHTML = html + marathonSummaryHtml();
-  }
-  openSheet('summary-overlay');
-}
-
-/* ---------- УТИЛИТЫ ---------- */
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -5727,10 +4068,7 @@ async function shareInvite(data) {
   } catch (error) {
     if (error?.name === 'AbortError' || /cancel/i.test(String(error?.message || error))) return;
   }
-  const message = `${data.text}
-${data.url}`;
-  try { await navigator.clipboard.writeText(message); toast('Текст приглашения скопирован — отправь его другу'); }
-  catch { prompt('Скопируй приглашение:', message); }
+  await copyText(`${data.text}\n${data.url}`, 'Приглашение скопировано, отправь его другу');
 }
 
 /* Статус-бар красим в фон текущей темы. Цвет берём из вычисленного --bg, а не
@@ -5835,26 +4173,6 @@ function reloadIfDayChanged() {
   if (dateKey() === TODAY) return false;
   if (document.hidden || document.querySelector('.sheet-overlay:not([hidden]), dialog[open]')) return false;
   location.reload();
-/* Друг мог принять наше приглашение, пока приложение было свёрнуто: сервер
-   уже связал обещания, а локальная копия об этом не знает. Подтягиваем только
-   поле buddy — остальное локальное состояние не трогаем. */
-let buddySyncAt = 0;
-async function syncBuddiesFromServer() {
-  if (!API || !authToken || Date.now() - buddySyncAt < 20000) return;
-  buddySyncAt = Date.now();
-  const owner = authToken;
-  const remote = await apiCall('GET', '/habits?includeArchived=1');
-  if (owner !== authToken || !Array.isArray(remote)) return;
-  let changed = false;
-  for (const r of remote) {
-    const h = habits.find(x => x.id === r.id);
-    if (h && (h.buddy || '') !== (r.buddy || '')) { h.buddy = r.buddy || ''; changed = true; }
-  }
-  if (!changed) return;
-  save(); render();
-  if (!document.getElementById('hstat-overlay').hidden) renderHabitStats();
-  loadFriends(true);
-}
   return true;
 }
 function msToNextDay() {
@@ -6130,11 +4448,11 @@ function init() {
   buildPickers();
   buildDayPicker();
   wireWeekTarget();
+  wireMarathon();
+  wireFriends();
   wireHabitStats();
+  wireMarks();
   wireProof();
-  document.getElementById('mdone-close').addEventListener('click', () => closeSheet('mdone-overlay'));
-  document.getElementById('buddy-cancel').addEventListener('click', () => closeSheet('buddy-overlay'));
-  document.getElementById('invite-close').addEventListener('click', () => closeSheet('invite-overlay'));
   document.getElementById('verify-submit').addEventListener('click', submitVerify);
   document.getElementById('verify-resend').addEventListener('click', resendVerify);
   document.getElementById('verify-later').addEventListener('click', () => closeSheet('verify-overlay'));
@@ -6158,25 +4476,6 @@ function init() {
     joinCode = null;
     closeSheet('join-overlay');
   });
-  document.getElementById('invite-share').addEventListener('click', async () => {
-    if (!inviteUrl) { toast('Код ещё готовится'); return; }
-    const name = document.getElementById('invite-habit').textContent;
-    const data = { title: 'Disbit', text: `Предлагаю делать «${name}» вместе. Каждый день будет видно, кто уже сделал свою часть — так проще не съезжать.`, url: inviteUrl };
-    await shareInvite(data);
-  });
-  [['btn-open-stats','stats'],['btn-open-calendar','calendar'],['ach-card','medals']].forEach(([id,screen])=>{
-    document.getElementById(id).addEventListener('click',e=>{
-      if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button)return;
-      e.preventDefault();switchScreen(screen);
-    });
-  });
-  // срок задаёт, сколько шагов реально успеть — пересчитываем и даём подставить
-  document.getElementById('g-deadline').addEventListener('change', updateStepsHint);
-  document.getElementById('g-steps-hint').addEventListener('click', () => {
-    const n = document.getElementById('g-steps-hint').dataset.suggest;
-    if (n) document.getElementById('g-steps').value = n;
-    updateJourneyForm();
-  });
   document.getElementById('btn-buy-grace').addEventListener('click', buyGrace);
   setWeekTarget(0, false);
   document.getElementById('f-lock-mins').addEventListener('input', updateLockSuffix);
@@ -6191,13 +4490,6 @@ function init() {
     document.getElementById('stake-lock').hidden = money;
     updateMoneyTerms();
   });
-  wireSeg('recipient');
-  // сумма, расписание и недельная норма меняют текст денежного условия
-  ['input', 'click'].forEach(type => document.getElementById('add-overlay').addEventListener(type, event => {
-    if (event.target.closest?.('#money-terms')) return;
-    queueMicrotask(updateMoneyTerms);
-  }));
-
   // навигация (клик игнорируем, если это был «хвост» перетаскивания капли)
   document.querySelectorAll('.nav-item[data-screen]').forEach(b =>
     b.addEventListener('click', e => {
@@ -6287,13 +4579,12 @@ function init() {
   document.getElementById('btn-add').addEventListener('click', () => {
     openSheet('create-overlay');
   });
-  document.getElementById('btn-empty-add').addEventListener('click', openAddSheet);
+  document.getElementById('btn-empty-add').addEventListener('click', () => openAddSheet());
   document.getElementById('btn-cancel').addEventListener('click', () => {
     const key = editingId || 'new'; closeSheet('add-overlay'); discardHabitDraft(key);
   });
   document.getElementById('btn-save').addEventListener('click', submitHabit);
 
-  document.getElementById('btn-summary').addEventListener('click', showDaySummary);
   document.getElementById('btn-summary-close').addEventListener('click', () => closeSheet('summary-overlay'));
   document.getElementById('btn-settle-close').addEventListener('click', () => closeSheet('settle-overlay'));
   document.getElementById('btn-day-close').addEventListener('click', () => closeSheet('day-overlay'));
@@ -6323,20 +4614,7 @@ function init() {
     updateAvaPreview();
   });
 
-  // мотивация
-  initSlider(document.getElementById('mot-level'), v => {
-    document.getElementById('mot-out').textContent = v + '%';
-  });
-  document.getElementById('mot-save').addEventListener('click', saveMotivation);
-  document.getElementById('mot-edit').addEventListener('click', () => {
-    setMotivationMode(true);
-    document.getElementById('mot-text').focus();
-  });
-
   // цели, награды, друзья, идеи
-  document.getElementById('btn-goal-add').addEventListener('click', () => openGoalSheet());
-  document.getElementById('g-cancel').addEventListener('click', () => closeSheet('goal-overlay'));
-  document.getElementById('g-save').addEventListener('click', saveGoal);
 
   document.getElementById('btn-reward-add').addEventListener('click', () => {
     document.getElementById('rw-days').value = 7;
@@ -6346,33 +4624,6 @@ function init() {
   });
   document.getElementById('rw-cancel').addEventListener('click', () => closeSheet('reward-overlay'));
   document.getElementById('rw-save').addEventListener('click', saveReward);
-
-  document.getElementById('btn-friend-add').addEventListener('click', () => {
-    document.getElementById('fr-login').value = '';
-    document.getElementById('fr-error').hidden = true;
-    openSheet('friend-overlay');
-    document.getElementById('fr-login').focus();
-  });
-  document.getElementById('fr-cancel').addEventListener('click', () => closeSheet('friend-overlay'));
-  document.getElementById('fr-save').addEventListener('click', () =>
-    addFriendByLogin(document.getElementById('fr-login').value));
-  document.getElementById('fr-login').addEventListener('keydown', e => {
-    if (e.key === 'Enter') addFriendByLogin(e.target.value);
-  });
-
-  // пригласить друга: ссылка вида /?add=<логин>
-  document.getElementById('btn-copy-invite').addEventListener('click', async () => {
-    if (!myLogin) { toast('Сначала войди в аккаунт'); return; }
-    try {
-      await navigator.clipboard.writeText(inviteLink());
-      toast('Ссылка скопирована 🔗');
-    } catch { prompt('Скопируй ссылку:', inviteLink()); }
-  });
-  document.getElementById('btn-share-invite').addEventListener('click', async () => {
-    if (!myLogin) { toast('Сначала войди в аккаунт'); return; }
-    const data = { title: 'Disbit', text: 'Держу обещания в Disbit — с ценой за пропуск, чтобы не съезжать. Давай вместе: будем видеть прогресс друг друга.', url: inviteLink() };
-    await shareInvite(data);
-  });
 
   document.getElementById('btn-backlog-add').addEventListener('click', () => {
     document.getElementById('idea-name').value = '';
@@ -6389,8 +4640,6 @@ function init() {
     saveJson(SETTINGS_KEY, settings);
     renderHabits();
   });
-  // «Итог дня при запуске» — выключить нельзя, но переключатель должен выглядеть живым
-  document.querySelectorAll('.aswitch[aria-labelledby="set-settle-label"]').forEach(el => initSwitch(el));
   wireNotifications();      // напоминания: в вебе сам скроет свой блок
   document.getElementById('btn-export').addEventListener('click', exportData);
   document.getElementById('btn-import').addEventListener('click', () =>
