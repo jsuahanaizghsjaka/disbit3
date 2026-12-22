@@ -75,11 +75,10 @@ function appendHabitHistory(h) {
   const charges=ledger.filter(e=>e.habitId===h.id);
   if(charges.length) {
     const history=document.createElement('details');history.className='chart-text';
-    history.innerHTML='<summary>Штрафы этого обещания</summary><ul>'+charges.map(e=>`<li>${formatDay(e.day)}: ${escapeHtml(e.name||h.name)}, ${e.mode==='money'?rub(e.amount*100):'старая блокировка'}. ${chargeStatus(e)}</li>`).join('')+'</ul>';
+    history.innerHTML='<summary>Удержания этого обещания</summary><ul>'+charges.map(e=>`<li>${formatDay(e.day)}: ${rub(e.amount)}</li>`).join('')+'</ul>';
     document.getElementById('hstat-body').append(history);
   }
 }
-function chargeStatus(e) {return ({charged:'Списано с депозита',failed:'Не списано. Проверь депозит',pending:'Ожидает списания',simulated:'Тестовая запись'})[e.status] || 'Зафиксировано в журнале';}
 function renderMotivationRead(editing) {
   const box=document.getElementById('mot-read');
   if(!box) return;
@@ -292,6 +291,7 @@ async function loadWallet() {
   else {
     const before=wallet;
     wallet=result;
+    syncHolds(result);
     if(result.payments?.live) { liveWalletNotice(before,result); renderWallet(); return; }
     const pending=pendingPayment();
     const matched=pending?.mode!=='sandbox' && pending?.providerId && wallet.history.find(op=>op.provider_id===pending.providerId);
@@ -496,7 +496,7 @@ function renderLiveWallet() {
     :'<p class="hint">Операций пока нет. Пополнение появится здесь после подтверждения.</p>';
   box.querySelectorAll('[data-operation]').forEach(b=>b.onclick=()=>openOperation(wallet.history[Number(b.dataset.operation)]));
   }
-  document.querySelectorAll('[data-payment-note]').forEach(el=>el.textContent='Журнал пропусков. Неустойка удерживается из депозита только по обещаниям с принятым денежным условием.');
+  document.querySelectorAll('[data-payment-note]').forEach(el=>el.textContent='Удержания из депозита по обещаниям с деньгами.');
 }
 function openLiveTopup() {
   const pending=wallet?.pending;

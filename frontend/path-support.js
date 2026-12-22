@@ -132,13 +132,13 @@ async function restoreLocalBackup(file) {
     if (authToken || owner !== localStorage.getItem(OWNER_KEY)) throw Error('Аккаунт изменился. Выбери файл заново.');
     const nextProfile = {name:'',color:COLORS[0],bit:0,owned:[],gear:'',motivation:{level:50,text:''},...data.profile};
     const nextSettings = {showOffday:true,theme:'blue',...data.settings};
-    const entries = [[STORAGE_KEY,data.habits],[LEDGER_KEY,data.ledger],[PROFILE_KEY,nextProfile],[SETTINGS_KEY,nextSettings],[FRIENDS_KEY,data.friends],[GOALS_KEY,data.goals],[REWARDS_KEY,data.rewards],[BACKLOG_KEY,data.backlog],[SKIPS_KEY,data.skips || {month:monthKey(),left:SKIPS_PER_MONTH,bought:0}]].map(([k,v])=>[k,JSON.stringify(v)]);
-    entries.push([SETTLED_KEY,data.settled || null],[STATE_TS_KEY,String(Date.now())]);
+    const entries = [[STORAGE_KEY,data.habits],[PROFILE_KEY,nextProfile],[SETTINGS_KEY,nextSettings],[FRIENDS_KEY,data.friends],[GOALS_KEY,data.goals],[REWARDS_KEY,data.rewards],[BACKLOG_KEY,data.backlog],[SKIPS_KEY,data.skips || {month:monthKey(),left:SKIPS_PER_MONTH,bought:0}]].map(([k,v])=>[k,JSON.stringify(v)]);
+    entries.push([SETTLED_KEY,data.settled || null],[STATE_BASE_KEY,null]);
     const previous = entries.map(([k])=>[k,localStorage.getItem(k)]);
     try { for (const [k,v] of entries) v === null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }
     catch (err) { for (const [k,v] of previous) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k,v); } catch {} } throw Error('Не хватает места. Импорт отменён; текущие данные сохранены.'); }
     clearTimeout(statePushTimer);
-    habits=data.habits;ledger=data.ledger;profile=nextProfile;settings=nextSettings;friends=data.friends;goals=data.goals;rewards=data.rewards;backlog=data.backlog;skips=JSON.parse(localStorage.getItem(SKIPS_KEY));
+    habits=data.habits;profile=nextProfile;settings=nextSettings;friends=data.friends;goals=data.goals;rewards=data.rewards;backlog=data.backlog;skips=JSON.parse(localStorage.getItem(SKIPS_KEY));
     habitDrafts.clear();
     Object.keys(sessionStorage).filter(key=>key.startsWith('disbit-path-draft:')).forEach(key=>sessionStorage.removeItem(key));
     applyTheme();render();renderNotifSettings();scheduleNotifSync();
@@ -179,14 +179,14 @@ function wireSupportUI() {
   box.innerHTML='<p role="status" aria-live="polite"></p><button type="button" class="btn-secondary">Повторить</button>';
   root.querySelector('.header').after(box);box.querySelector('button').onclick=async()=>{
     if (stateSyncConflict) {
-      if (!confirm('Загрузить настройки с сервера? Несинхронизированные изменения профиля, марафонов и настроек на этом устройстве будут заменены. Можно отменить и сначала экспортировать данные в профиле.')) return;
+      if (!(await confirmAction('Загрузить настройки с сервера?', 'Неотправленные изменения профиля, марафонов и настроек на этом устройстве будут заменены. Можно отменить и сначала сохранить экспорт в профиле.', 'Загрузить'))) return;
       const owner=authToken;
       try {
         const remote=await apiCallStrict('GET','/state');
         if (remote.error) throw remote;
         if (owner!==authToken) return;
         if (remote.data) applyRemoteState(remote.data,remote.updatedAt);
-        stateRemoteVersion=remote.updatedAt??null;stateSyncConflict=false;
+        stateRemoteVersion=remote.updatedAt??null;stateSyncConflict=false;render();
       } catch { syncFailure('Не удалось загрузить серверную версию. Локальная копия сохранена.');return; }
     }
     await apiBootstrap();

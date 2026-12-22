@@ -60,6 +60,16 @@ export function moneyHistory(db, userId, limit = 30, offset = 0) {
     }));
 }
 
+// Every hold that was really taken and not returned. The app shows these sums
+// everywhere and never computes roubles on its own.
+export function moneyPenalties(db, userId) {
+  return db.prepare(`SELECT p.id,p.habit_id,p.day,p.amount,h.name,h.icon FROM money_penalties p LEFT JOIN habits h ON h.id=p.habit_id
+    WHERE p.user_id=? AND p.status='paid'
+      AND NOT EXISTS(SELECT 1 FROM money_ledger l WHERE l.user_id=p.user_id AND l.source_key='correction:penalty:'||p.id)
+    ORDER BY p.day,p.id`).all(userId)
+    .map(row => ({ id: String(row.id), habitId: row.habit_id, day: row.day, amount: row.amount, name: row.name, icon: row.icon }));
+}
+
 // Latest accepted condition per promise: what the app shows next to it.
 export function moneyTerms(db, userId) {
   return db.prepare(`SELECT t.habit_id,t.amount,t.effective_day,t.accepted_at,t.week_target,
@@ -79,11 +89,12 @@ export function moneyTerms(db, userId) {
 export function moneySnapshot(db, userId, payments, proposedZone) {
   const { balance, reserved, available } = moneyBalance(db, userId);
   const zone=moneyZone(db,userId,proposedZone);
-  const charged = db.prepare("SELECT COALESCE(SUM(p.amount),0) AS n FROM money_penalties p WHERE p.user_id=? AND p.status='paid' AND NOT EXISTS(SELECT 1 FROM money_ledger l WHERE l.user_id=p.user_id AND l.source_key='correction:penalty:'||p.id)").get(userId).n;
+  const penalties = moneyPenalties(db, userId);
+  const charged = penalties.reduce((sum, item) => sum + item.amount, 0);
   const pending = db.prepare(`SELECT id,amount,fee,status,confirmation_url FROM money_payment_intents
     WHERE user_id=? AND status IN ('created','pending') ORDER BY created_at DESC LIMIT 1`).get(userId);
   return {
-    balance, reserved, available, currency: 'RUB', charged, payments,
+    balance, reserved, available, currency: 'RUB', charged, penalties, payments,
     limits: { topupMin: TOPUP_MIN, topupMax: TOPUP_MAX, balanceMax: BALANCE_MAX, feePercent: 3.8 },
     pending: pending ? { id: pending.id, amount: pending.amount, fee: pending.fee, status: pending.status,
       url: pending.confirmation_url && /^https:\/\//.test(pending.confirmation_url) ? pending.confirmation_url : null } : null,

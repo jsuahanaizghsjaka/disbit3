@@ -1,14 +1,15 @@
 /* ============================================================
    disbit — логика приложения (v0.4)
-   Главная идея: не ставки, а ШТРАФЫ за пропуск обещания.
+   Главная идея: не ставки, а цена за пропуск обещания.
    Грейс-день: один пропуск серию не рвёт, два подряд — рвёт.
    «Минимум» — запасной вариант, продлевающий дисциплину.
-   Данные: localStorage; при работе через бэкенд (http) —
-   best-effort синхронизация с API. Штрафы — СИМУЛЯЦИЯ.
+   Данные: localStorage и синхронизация с сервером.
+   Деньги считает только сервер: здесь показываем его операции.
    ============================================================ */
 
 const STORAGE_KEY  = 'disbit_habits_v1';
-const LEDGER_KEY   = 'disbit_ledger_v1';
+const LEDGER_KEY   = 'disbit_holds_v1';      // копия удержаний с сервера, суммы в копейках
+const SEEN_HOLDS_KEY = 'disbit_seen_holds_v1';
 const SETTLED_KEY  = 'disbit_settled_v1';
 const PROFILE_KEY  = 'disbit_profile_v1';
 const SETTINGS_KEY = 'disbit_settings_v1';
@@ -226,7 +227,8 @@ function loadArr(key) {
   }
 }
 /* ---------- СИНК СОСТОЯНИЯ (profile/goals/rewards/friends/backlog/settings) ---------- */
-const STATE_TS_KEY = 'disbit_state_ts_v1';
+const STATE_TS_KEY = 'disbit_state_ts_v1';       // только для перехода со старых версий
+const STATE_BASE_KEY = 'disbit_state_base_v1';   // последняя версия, общая с сервером
 const SYNC_KEYS = new Set([PROFILE_KEY, SETTINGS_KEY, GOALS_KEY, REWARDS_KEY, FRIENDS_KEY, BACKLOG_KEY]);
 let applyingRemote = false;   // применяем серверный стейт — не эхо-пушим
 let statePushTimer = null;
@@ -255,8 +257,54 @@ function stateBlob() {
     settled: localStorage.getItem(SETTLED_KEY)
   };
 }
-function touchStateTs() {
-  localStorage.setItem(STATE_TS_KEY, String(Date.now()));
+function readStateBase() {
+  try {
+    const base = JSON.parse(localStorage.getItem(STATE_BASE_KEY));
+    return base && base.marks ? base : null;
+  } catch { return null; }
+}
+function saveStateBase(version, data) {
+  stateRemoteVersion = version;
+  localStorage.setItem(STATE_BASE_KEY, JSON.stringify(DisbitSync.base(version, data)));
+  localStorage.removeItem(STATE_TS_KEY);
+}
+function stateConflictFailure() {
+  stateSyncConflict = true;
+  syncFailure('Настройки изменились и здесь, и на другом устройстве. Копия на этом устройстве сохранена. Нажми «Повторить», чтобы загрузить версию с сервера.');
+}
+/* Принимаем ответ GET /state: чужие изменения накладываем, свои оставляем и
+   досылаем. Спрашиваем человека, только если одно поле изменено с двух сторон. */
+function adoptRemoteState(remote) {
+  const version = remote.updatedAt ?? null;
+  stateRemoteVersion = version;
+  if (!remote.data) { scheduleStatePush(); return; }
+  const base = readStateBase();
+  if (!base) {
+    const legacy = Number(localStorage.getItem(STATE_TS_KEY)) || 0;
+    if (legacy > Number(version)) scheduleStatePush();
+    else applyRemoteState(remote.data, version);
+    return;
+  }
+  const merged = DisbitSync.merge(base, stateBlob(), remote.data);
+  if (merged.conflicts.length) { stateConflictFailure(); return; }
+  if (base.v !== String(version)) applyRemoteState(merged.data, version, remote.data);
+  if (merged.local.length) scheduleStatePush();
+}
+async function pushState() {
+  const owner = authToken;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const data = JSON.parse(JSON.stringify(stateBlob()));
+    const result = await apiCallStrict('PUT', '/state', { data, baseUpdatedAt: stateRemoteVersion });
+    if (owner !== authToken) return { error: 'Аккаунт изменился', stale: true };
+    if (!result.error) { saveStateBase(result.updatedAt, data); return result; }
+    if (result.status !== 409 || attempt) return result;
+    const remote = await apiCallStrict('GET', '/state');
+    if (owner !== authToken) return { error: 'Аккаунт изменился', stale: true };
+    if (remote.error) return remote;
+    adoptRemoteState(remote);
+    if (stateSyncConflict) return result;
+    render();
+  }
 }
 function scheduleStatePush() {
   if (!API || !authToken || applyingRemote || stateSyncConflict) return;
@@ -265,25 +313,17 @@ function scheduleStatePush() {
   statePushTimer = setTimeout(async () => {
     if (owner !== authToken || stateRemoteVersion === undefined || stateSyncConflict) return;
     if (statePushRunning) { scheduleStatePush(); return; }
-    const ts = Math.max(Number(localStorage.getItem(STATE_TS_KEY)) || Date.now(), Number(stateRemoteVersion) + 1);
     statePushRunning = true;
     try {
-      const result = await apiCallStrict('PUT', '/state', {data:stateBlob(), ts, baseUpdatedAt:stateRemoteVersion});
-      if (result.error) throw result;
-      if (owner !== authToken) return;
-      stateRemoteVersion = result.updatedAt;
-      if (Number(localStorage.getItem(STATE_TS_KEY)) > ts) scheduleStatePush();
-    } catch (error) {
-      if (owner !== authToken) return;
-      if (error.status === 409) stateSyncConflict = true;
-      syncFailure(stateSyncConflict
-        ? 'Настройки изменились на другом устройстве. Локальная копия сохранена. Нажми «Повторить», чтобы выбрать загрузку серверной версии.'
-        : 'Не удалось сохранить настройки на сервере. Локальная копия сохранена; повтори синхронизацию.');
+      const result = await pushState();
+      if (result.error && !result.stale && !stateSyncConflict && owner === authToken) {
+        syncFailure('Не удалось сохранить настройки на сервере. Копия на этом устройстве сохранена. Повтори синхронизацию.');
+      }
     } finally { statePushRunning = false; }
   }, 800);
 }
 // применяем серверный блоб поверх локального
-function applyRemoteState(data, ts) {
+function applyRemoteState(data, version, common = data) {
   applyingRemote = true;
   try {
     if (data.profile && typeof data.profile === 'object') profile = { ...profile, ...data.profile };
@@ -314,7 +354,7 @@ function applyRemoteState(data, ts) {
     saveJson(REWARDS_KEY, rewards);
     saveJson(FRIENDS_KEY, friends);
     saveJson(BACKLOG_KEY, backlog);
-    localStorage.setItem(STATE_TS_KEY, String(ts || Date.now()));
+    saveStateBase(version, common);
     applyTheme();
   } finally {
     applyingRemote = false;
@@ -323,10 +363,7 @@ function applyRemoteState(data, ts) {
 
 function saveJson(key, v) {
   localStorage.setItem(key, JSON.stringify(v));
-  if (SYNC_KEYS.has(key) && !applyingRemote) {
-    touchStateTs();
-    scheduleStatePush();
-  }
+  if (SYNC_KEYS.has(key) && !applyingRemote) scheduleStatePush();
 }
 function load() {
   try {
@@ -380,6 +417,7 @@ function save() {
   scheduleNotifSync();
 }
 function loadLedger() {
+  localStorage.removeItem('disbit_ledger_v1');   // старый журнал с суммами, посчитанными на устройстве
   try { return JSON.parse(localStorage.getItem(LEDGER_KEY)) || []; }
   catch { return []; }
 }
@@ -446,6 +484,19 @@ async function apiCallStrict(method, path, body) {
     clearTimeout(timer);
   }
 }
+const GUEST_PUSH_KEY = 'disbit_guest_push_v1';
+async function sendGuestHabits(remote) {
+  if (!localStorage.getItem(GUEST_PUSH_KEY)) return [];
+  const known = new Set(remote.map(h => h.id)), unsent = [];
+  for (const h of habits) {
+    if (known.has(h.id)) continue;
+    const result = await apiCallStrict('POST', '/habits', h);
+    if (result.error) unsent.push(h);
+    else remote.push(h);
+  }
+  if (!unsent.length) localStorage.removeItem(GUEST_PUSH_KEY);
+  return unsent;
+}
 async function bootstrapData() {
   if (!API || !authToken) return;
   const bootstrapOwner = authToken;
@@ -473,36 +524,25 @@ async function bootstrapData() {
   // Independent reads begin only after identity is verified. Each consumer
   // still checks its captured owner before applying a result.
   const habitsRead = apiCall('GET', '/habits?includeArchived=1');
-  const chargesRead = apiCall('GET', '/charges');
   const stateRead = apiCall('GET', '/state');
   const secondaryReads = Promise.allSettled([loadFriends(), loadWallet()]);
   const remote = await habitsRead;
   if (bootstrapOwner !== authToken) return;
-  if (Array.isArray(remote) && remote.length) {
-    habits = remote;
+  if (Array.isArray(remote)) {
+    // Пустой список с сервера верный: обещания могли удалить на другом устройстве.
+    // Свои отправляем один раз, при первом входе гостя.
+    const unsent = await sendGuestHabits(remote);
+    if (bootstrapOwner !== authToken) return;
+    habits = [...remote, ...unsent];
     habits.forEach(migrate);
     save();
-  } else if (Array.isArray(remote) && habits.length) {
-    habits.forEach(h => apiCall('POST', '/habits', h));
   }
   render();
-  const remoteLedger = await chargesRead;
-  if (bootstrapOwner !== authToken) return;
-  if (Array.isArray(remoteLedger) && remoteLedger.length) {
-    ledger = remoteLedger;
-    saveLedger();
-  }
-  // стейт профиля: применяем серверный, только если он новее локального
+  // настройки, марафоны и награды
   if (authToken) {
     const st = await stateRead;
     if (bootstrapOwner !== authToken) return;
-    if (st) stateRemoteVersion = st.updatedAt ?? null;
-    const localTs = Number(localStorage.getItem(STATE_TS_KEY)) || 0;
-    if (st?.data && Number(st.updatedAt) > localTs) {
-      applyRemoteState(st.data, st.updatedAt);
-    } else if (st) {
-      scheduleStatePush();   // на сервере пусто/старее — заливаем своё
-    }
+    if (st) adoptRemoteState(st);
     // Quota persistence touches the state timestamp: apply the remote state
     // first so an earlier quota response cannot hide newer server settings.
     await Promise.all([secondaryReads, refreshPromiseSkipQuota()]);
@@ -555,7 +595,7 @@ function skipsLeft() {
 }
 function saveSkips() {
   localStorage.setItem(SKIPS_KEY, JSON.stringify(skips));
-  if (!applyingRemote) { touchStateTs(); scheduleStatePush(); }
+  if (!applyingRemote) scheduleStatePush();
 }
 let trustedSkipBits = null;
 function applyPromiseSkipQuota(quota) {
@@ -880,95 +920,75 @@ function toast(msg, placement = 'top') {
 }
 
 /* ---------- АВТОИТОГ ПРОШЕДШИХ ДНЕЙ (ШТРАФЫ) ---------- */
+/* Какие обязательные дни прошли невыполненными. Рубли здесь не считаем: сумму
+   удержания решает сервер, она приходит вместе с депозитом (syncHolds). */
 function settlePastDays() {
   const yesterday = dateKey(addDays(new Date(), -1));
   const last = localStorage.getItem(SETTLED_KEY);
-
-  if (!last) {
-    localStorage.setItem(SETTLED_KEY, yesterday);
-  touchStateTs();
+  if (last === yesterday || last > yesterday) return [];
+  localStorage.setItem(SETTLED_KEY, yesterday);
   scheduleStatePush();
-    return [];
-  }
-  if (last >= yesterday) return [];
+  if (!last) return [];
 
-  const fresh = [];
+  const missed = [];
   let d = addDays(keyToDate(last), 1);
   const end = keyToDate(yesterday);
-
   for (let i = 0; i < 366 && d <= end; i++, d = addDays(d, 1)) {
     const key = dateKey(d);
     habits.forEach(h => {
-      if (h.createdAt > key) return;
-      if (h.stake.mode === 'money' && !(Number(h.stake.amount) > 0)) return;
-      if (h.stake.mode === 'lock') return; // unsupported: never fabricate a blocking penalty
-      if (isSkipOn(h, key)) return;          // явный пропуск — штрафа нет, серия сохранена
-      // штраф только за ОБЯЗАТЕЛЬНЫЙ день: у гибкого обещания пропуск,
-      // пока норму недели ещё можно добрать, наказывать не за что
-      if (!isRequiredOn(h, d)) return;
-      if (doneOn(h, key)) return;
-      fresh.push({
-        day: key,
-        habitId: h.id,
-        name: h.name,
-        icon: h.icon,
-        mode: h.stake.mode,
-        amount: h.stake.mode === 'money' ? Number(h.stake.amount || 0) : 0,
-        recipient: h.stake.recipient || null,
-        apps: h.stake.mode === 'lock' ? (h.stake.apps || []) : [],
-        minutes: h.stake.mode === 'lock' ? (h.stake.minutes || LOCK_MINUTES_DEFAULT) : 0
-      });
+      // у гибкого обещания день обязателен, только когда запас недели кончился
+      if (h.createdAt > key || isSkipOn(h, key) || doneOn(h, key) || !isRequiredOn(h, d)) return;
+      missed.push({ day: key, habitId: h.id, name: h.name, icon: h.icon });
     });
   }
-
-  localStorage.setItem(SETTLED_KEY, yesterday);
-  touchStateTs();
-  scheduleStatePush();
-  if (fresh.length) {
-    ledger.push(...fresh);
-    saveLedger();
-    // сервер сам спишет деньги с депозита и вернёт новый баланс
-    apiCall('POST', '/charges', fresh).then(r => {
-      if (!r) return;
-      if (r.unpaid) toast(`Не хватило депозита на ${rub(r.unpaid)} — пополни`);
-      loadWallet().then(renderWallet);
-    });
-  }
-  return fresh;
+  return missed;
 }
 
-function showSettleModal(entries) {
-  hapticWarn();                 // пропуски за прошедшие дни — это не радостное окно
-  const body = document.getElementById('settle-body');
-  const money = entries.reduce((s, e) => s + e.amount, 0);
-  const apps = new Set();
-  entries.forEach(e => e.apps.forEach(a => apps.add(a)));
+// Удержания приходят с депозитом. Новые показываем один раз на устройстве.
+let settleMissed = [], settleHolds = [];
+function syncHolds(snapshot) {
+  const live = !!snapshot?.payments?.live;
+  ledger = live && Array.isArray(snapshot.penalties)
+    ? snapshot.penalties.map(p => ({ id: String(p.id), day: p.day, habitId: p.habitId, amount: p.amount,
+        name: p.name || 'Удалённое обещание', icon: p.icon || 'svg:i-coins', mode: 'money', status: 'charged' }))
+    : [];
+  saveLedger();
+  let seen = null;
+  try { seen = JSON.parse(localStorage.getItem(SEEN_HOLDS_KEY)); } catch {}
+  if (Array.isArray(seen)) {
+    const fresh = ledger.filter(e => !seen.includes(e.id));
+    if (fresh.length) showSettleModal([], fresh);
+  }
+  localStorage.setItem(SEEN_HOLDS_KEY, JSON.stringify(ledger.map(e => e.id)));
+}
+function holdsTotal(list) { return list.reduce((sum, e) => sum + e.amount, 0); }
 
-  let html = `<p style="color:var(--text-2);font-size:14px;margin-bottom:14px">
-    Нарушено обещаний: <b style="color:var(--text)">${entries.length}</b></p>`;
-  if (money) {
-    html += `<div class="summary-total"><div class="amount">−${money}₽</div>
-      <div class="label">штрафов за пропуски</div></div>`;
-    if (wallet?.payments?.live) html += `<p class="hint">Из депозита удерживается только неустойка по обещаниям с денежным условием — сервер посчитает её после проверки пруфов. Итог смотри в истории депозита.</p>`;
-  }
-  if (apps.size) {
-    const maxLock = Math.max(...entries.map(e => Number(e.minutes) || 0));
-    html += `<div class="summary-row"><span class="big lock">${icon('i-lock')}</span>
-      <div><div>Заблокировались бы${maxLock ? ' на ' + formatLock(maxLock) : ''}</div>
-      <b>${[...apps].map(escapeHtml).join(', ')}</b></div></div>`;
-  }
-  html += entries.slice(-8).reverse().map(e => `
+function showSettleModal(missed, holds = []) {
+  const open = !document.getElementById('settle-overlay').hidden;
+  settleMissed = open ? [...settleMissed, ...missed] : missed;
+  settleHolds = open ? [...settleHolds, ...holds] : holds;
+  if (!settleMissed.length && !settleHolds.length) return;
+  hapticWarn();                 // пропуски за прошедшие дни — это не радостное окно
+  const held = new Map(settleHolds.map(e => [e.habitId + ':' + e.day, e]));
+  const rows = [...settleMissed.map(m => ({ ...m, amount: held.get(m.habitId + ':' + m.day)?.amount })),
+    ...settleHolds.filter(e => !settleMissed.some(m => m.habitId === e.habitId && m.day === e.day))]
+    .sort((a, b) => b.day.localeCompare(a.day));
+  const reason = (profile.motivation?.text || '').trim();
+  document.getElementById('settle-body').innerHTML =
+    (settleHolds.length ? `<div class="summary-total"><div class="amount">${rub(holdsTotal(settleHolds))}</div>
+      <div class="label">Удержано из депозита</div></div>` : '') +
+    (reason ? `<p class="settle-reason"><span>Ради чего ты начал этот путь</span>${escapeHtml(reason)}</p>` : '') +
+    rows.slice(0, 8).map(e => `
     <div class="ledger-row">
       <span class="ledger-icon">${iconOf(e.icon)}</span>
       <div class="ledger-main">
         <div class="ledger-name">${escapeHtml(e.name)}</div>
-        <div class="ledger-day">${formatDay(e.day)}</div>
+        <div class="ledger-day">${formatDay(e.day)} · не выполнено</div>
       </div>
-      <span class="ledger-amount">${e.mode === 'money' ? '−' + e.amount + '₽' : icon('i-lock')}</span>
-    </div>`).join('');
-
-  body.innerHTML = html;
-  openSheet('settle-overlay');
+      ${e.amount ? `<span class="ledger-amount">−${rub(e.amount)}</span>` : ''}
+    </div>`).join('') +
+    (rows.length > 8 ? `<p class="hint">И ещё ${rows.length - 8}. Все дни видны в календаре.</p>` : '');
+  if (!open) openSheet('settle-overlay');
 }
 
 /* ---------- ОБЩИЙ РЕНДЕР ---------- */
@@ -1528,7 +1548,7 @@ function showMarathonDone(g) {
   const best = hs.length ? Math.max(...hs.map(computeBestStreak)) : 0;
   const ids = new Set(hs.map(h => h.id));
   const mine = ledger.filter(e => ids.has(e.habitId) && (!g.startedAt || e.day >= g.startedAt) && e.day <= finishDay);
-  const money = mine.filter(e => e.mode === 'money').reduce((s, e) => s + (e.amount || 0), 0);
+  const money = holdsTotal(mine);
   const perDay = days ? (g.steps / days) : 0;
 
   document.getElementById('mdone-goal').textContent = g.name || 'Большая цель';
@@ -1549,8 +1569,7 @@ function showMarathonDone(g) {
   document.getElementById('mdone-habits').innerHTML = `
     <span class="field-label">Обещания маршрута (${hs.length})</span>
     ${rows || '<p class="hint" style="margin:0">Обещания марафона удалены</p>'}
-    ${mine.length ? `<p class="hint" style="margin-top:10px">Пропусков за марафон: ${mine.length}${
-      money ? ' · ' + money + '₽ штрафов' : ''}</p>` : ''}`;
+    ${money ? `<p class="hint" style="margin-top:10px">Удержано из депозита за марафон: ${rub(money)}</p>` : ''}`;
 
   openSheet('mdone-overlay');
   if (navigator.vibrate) navigator.vibrate([20, 60, 30]);
@@ -2202,13 +2221,13 @@ function renderCalMonthStats(y, m, daysInMonth) {
   const prefix = `${y}-${String(m + 1).padStart(2, '0')}-`;
   const lost = ledger
     .filter(e => e.day.startsWith(prefix))
-    .reduce((s, e) => s + (e.amount || 0), 0);
+    .reduce((s, e) => s + e.amount, 0);
 
   document.getElementById('cal-month-stats').innerHTML = `
     <div class="cal-stats-row">
       <div class="cal-stat good"><b>${doneCount}</b><span>выполнено</span></div>
       <div class="cal-stat bad"><b>${failCount}</b><span>пропусков</span></div>
-      <div class="cal-stat gold"><b>${rub(lost*100)}</b><span>штрафов</span></div>
+      <div class="cal-stat gold"><b>${rub(lost)}</b><span>удержано</span></div>
     </div>`;
 }
 
@@ -2293,13 +2312,12 @@ function renderDaySheet() {
 
   const charges = ledger.filter(e => e.day === key);
   if (charges.length) {
-    html += `<p class="field-label">Штрафы за этот день</p>`;
+    html += `<p class="field-label">Удержано из депозита</p>`;
     html += charges.map(e => `
       <div class="ledger-row">
         <span class="ledger-icon">${iconOf(e.icon)}</span>
         <div class="ledger-main"><div class="ledger-name">${escapeHtml(e.name || '')}</div></div>
-        <span class="ledger-amount">${e.mode === 'money'
-          ? `−${e.amount}₽` : `${icon('i-lock')} ${(e.apps || []).length}`}</span>
+        <span class="ledger-amount">−${rub(e.amount)}</span>
       </div>`).join('');
   }
 
@@ -2416,12 +2434,11 @@ function renderStats() {
   const bestStreak = habits.length ? Math.max(...habits.map(computeBestStreak)) : 0;
   const totalDone = habits.reduce(
     (s, h) => s + Object.keys(h.history).filter(k => doneOn(h, k)).length, 0);
-  const lost = ledger.reduce((s, e) => s + (e.amount || 0), 0);
 
   document.getElementById('st-current-streak').textContent = curStreak;
   document.getElementById('st-best-streak').textContent = bestStreak;
   document.getElementById('st-total-done').textContent = totalDone;
-  document.getElementById('st-lost').textContent = rub(lost*100);
+  document.getElementById('st-lost').textContent = rub(holdsTotal(ledger));
 
   renderWeekChart();
   renderHmChips();
@@ -2517,21 +2534,15 @@ function renderStreakList() {
 
 function renderLedger() {
   const box = document.getElementById('ledger-list');
-  if (!ledger.length) {
-    box.innerHTML = `<p class="hint">Пока пусто — ни одного штрафа. Так держать!</p>`;
-    return;
-  }
+  box.closest('section').hidden = !ledger.length;
   box.innerHTML = ledger.slice(-30).reverse().map(e => `
     <div class="ledger-row">
       <span class="ledger-icon">${iconOf(e.icon)}</span>
       <div class="ledger-main">
-        <div class="ledger-name">${escapeHtml(e.name || '')}</div>
+        <div class="ledger-name">${escapeHtml(e.name)}</div>
         <div class="ledger-day">${formatDay(e.day)}</div>
-        <div class="ledger-day">${chargeStatus(e)}</div>
       </div>
-      <span class="ledger-amount">${e.mode === 'money'
-        ? `${e.amount}₽ · журнал`
-        : `${icon('i-lock')} ${(e.apps || []).length}`}</span>
+      <span class="ledger-amount">−${rub(e.amount)}</span>
     </div>`).join('');
 }
 
@@ -3123,7 +3134,12 @@ function renderFriendsBoard() {
    Суммы с сервера приходят в КОПЕЙКАХ — на экран переводим в рубли. */
 let wallet = null;
 
-const rub = kop => (kop / 100).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ₽';
+// «50 ₽», «311,40 ₽»: копейки либо не пишем, либо пишем обе цифры. Пробелы неразрывные.
+const rub = kop => {
+  const digits = kop % 100 ? 2 : 0;
+  return (kop / 100).toLocaleString('ru-RU', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+    .replace(/\s/g, '\u00a0') + '\u00a0₽';
+};
 
 // Wallet presentation and guarded requests live in path-insights.js.
 
@@ -3338,7 +3354,7 @@ function setHabitBuddy(h, login) {
   h.buddy = login || '';
   save();
   apiCall('PUT', `/habits/${h.id}`, { ...h, buddyChange: true });
-  touchStateTs(); scheduleStatePush();      // друг должен увидеть наш статус
+  scheduleStatePush();      // друг должен увидеть наш статус
   closeSheet('buddy-overlay');
   render();
   renderHabitStats();
@@ -3663,7 +3679,7 @@ async function startGoogleSignIn(mode) {
   try {
     if (link) {
       clearTimeout(statePushTimer);
-      const saved = await apiCallStrict('PUT', '/state', { data: stateBlob(), ts: Date.now(), baseUpdatedAt: stateRemoteVersion });
+      const saved = await pushState();
       if (!saved?.ok) throw Error('Не удалось сохранить данные. Проверь связь и повтори привязку.');
     }
     if (owner !== authToken) return;
@@ -3786,7 +3802,7 @@ async function submitReset(resend = false) {
   try {
     if (!request && owner) {
       clearTimeout(statePushTimer);
-      const saved = await apiCallStrict('PUT', '/state', { data: stateBlob(), ts: Date.now(), baseUpdatedAt: stateRemoteVersion });
+      const saved = await pushState();
       if (!saved?.ok) return show('Не удалось синхронизировать данные. Пароль не изменён. Проверь связь и повтори сохранение.');
     }
     if (owner !== authToken) return;
@@ -3944,9 +3960,10 @@ async function resendVerify() {
    выход не стоил несинхронизированных изменений. */
 async function logout() {
   if (API && authToken) {
-    const pushed = await apiCall('PUT', '/state', { data: stateBlob(), ts: Date.now(), baseUpdatedAt: stateRemoteVersion });
-    if (pushed?.error && !confirm(
-      'Не удалось отправить последние изменения на сервер. Выйти всё равно? Несохранённое будет потеряно.')) return;
+    clearTimeout(statePushTimer);
+    const pushed = await pushState();
+    if (pushed?.error && !(await confirmAction('Выйти без сохранения?',
+      'Не удалось отправить последние изменения на сервер. Если выйти сейчас, они потеряются.', 'Выйти'))) return;
   }
   await apiCall('POST', '/auth/logout');
   setAuth(null, null);
@@ -4368,7 +4385,8 @@ function clearUserData() {
   habitDrafts.clear();
   try { Object.keys(sessionStorage).filter(key => key.startsWith('disbit-path-draft:')).forEach(key => sessionStorage.removeItem(key)); } catch {}
   [STORAGE_KEY, LEDGER_KEY, SETTLED_KEY, PROFILE_KEY, SETTINGS_KEY,
-   FRIENDS_KEY, GOALS_KEY, REWARDS_KEY, BACKLOG_KEY, SKIPS_KEY, STATE_TS_KEY]
+   FRIENDS_KEY, GOALS_KEY, REWARDS_KEY, BACKLOG_KEY, SKIPS_KEY, STATE_TS_KEY,
+   STATE_BASE_KEY, GUEST_PUSH_KEY, SEEN_HOLDS_KEY]
     .forEach(k => localStorage.removeItem(k));
 }
 
@@ -4386,7 +4404,9 @@ function claimDeviceFor(user) {
   // Она не должна побеждать уже сохранённый профиль нового владельца на сервере.
   if (!prev) {
     localStorage.removeItem(STATE_TS_KEY);
+    localStorage.removeItem(STATE_BASE_KEY);
     clearTimeout(statePushTimer);
+    if (habits.length) localStorage.setItem(GUEST_PUSH_KEY, '1');
   }
   if (prev && prev !== login) {
     clearUserData();
