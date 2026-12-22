@@ -21,7 +21,7 @@ document.getElementById('delete-form').addEventListener('submit', async event =>
     }
     document.getElementById('delete-form').hidden=true;
     result.textContent='Аккаунт удалён. Все сессии завершены.';
-  } catch(error) { result.textContent=error.message || 'Ошибка соединения. Попробуйте ещё раз.'; }
+  } catch(error) { result.textContent=error.message || 'Ошибка соединения. Попробуй ещё раз.'; }
   finally {
     // The reauthentication session must not survive a failed deletion.
     if(temporaryToken) await fetch(apiOrigin+'/api/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+temporaryToken}}).catch(()=>{});

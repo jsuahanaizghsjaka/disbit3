@@ -5,6 +5,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { db } from '../db/db.js';
 import { markDay } from '../routes/habits.js';
 import { sendMail } from './email.js';
+import { befriend, dropRequests } from './shared-promises.js';
+import { blocked } from './moderation.js';
 import {
   telegramConfig, callBot, linkByTelegramId, linkByUser, consumeLinkCode, linkTelegram, publicLink
 } from './telegram.js';
@@ -137,7 +139,7 @@ function habitRows(userId, day, habits, { withProof = true } = {}) {
     const row = [{ text: `Сделал: ${h.name.slice(0, 24)}`, callback_data: `d|${id}` }];
     if (h.minimumAction) row.push({ text: 'Минимум', callback_data: `m|${id}` });
     rows.push(row);
-    if (withProof) rows.push([appButton(`Пруф: ${h.name.slice(0, 24)}`, `ck_${id}`)]);
+    if (withProof && h.needsProof) rows.push([appButton(`Пруф: ${h.name.slice(0, 24)}`, `ck_${id}`)]);
   }
   return rows;
 }
@@ -149,7 +151,7 @@ export function todayMessage(userId, day, { title = 'Сегодня' } = {}) {
   if (!habits.length) return { text: `<b>${title}</b>\nНа сегодня обещаний нет.`, reply_markup: { inline_keyboard: [[appButton('Открыть Disbit')]] } };
   const rows = habitRows(userId, day, habits);
   rows.push([appButton('Открыть Disbit')]);
-  if (habits.some(h => !h.done && !h.skipped)) rows.push([{ text: 'Пропуск дня', callback_data: `k|${newAction(userId, habits.find(h => !h.done && !h.skipped).id, day)}` }]);
+  if (habits.some(h => !h.done && !h.skipped)) rows.push([{ text: 'Пропустить весь день', callback_data: `k|${newAction(userId, habits.find(h => !h.done && !h.skipped).id, day)}` }]);
   const open = habits.filter(h => !h.done && !h.skipped).length;
   return {
     text: `<b>${title}</b>\n${habits.map(habitLine).join('\n')}\n\n${open ? `Осталось отметить: ${open}` : 'Всё отмечено. Хороший день.'}`,
@@ -247,7 +249,7 @@ export function notifyProofDecision(proofId) {
   if (!proof || !['approved', 'rejected'].includes(proof.status)) return;
   const rejected = proof.status === 'rejected';
   enqueue(proof.user_id, 'proof', `proof:${proof.id}:${proof.status}`, {
-    text: rejected ? `<b>Пруф отклонён</b>\n«${esc(proof.habit_name || 'Обещание')}» за ${proof.day}. Если вы не согласны, откройте Disbit.`
+    text: rejected ? `<b>Пруф отклонён</b>\n«${esc(proof.habit_name || 'Обещание')}» за ${proof.day}. Решение можно оспорить в Disbit.`
       : `<b>Пруф принят</b>\n«${esc(proof.habit_name || 'Обещание')}» за ${proof.day}.`,
     reply_markup: { inline_keyboard: [[appButton(rejected ? 'Оспорить' : 'Открыть', rejected ? `pf_${proof.id}` : '')]] }
   }, { service: true });
@@ -257,14 +259,23 @@ export function notifyFriendAccepted(ownerUserId, friendLogin, friendUserId) {
   const link = linkByUser(ownerUserId);
   if (!link || !link.notify_social) return;
   enqueue(ownerUserId, 'friend', `friend:${ownerUserId}:${friendUserId}`, {
-    text: `<b>Друг принял приглашение</b>\n@${esc(friendLogin)} теперь с вами.`,
+    text: `<b>Друг принял приглашение</b>\n@${esc(friendLogin)} теперь с тобой.`,
     reply_markup: { inline_keyboard: [[appButton('Открыть')]] }
+  });
+}
+
+export function notifyFriendRequest(recipientId, senderLogin, senderId) {
+  const link = linkByUser(recipientId);
+  if (!link || !link.notify_social) return;
+  enqueue(recipientId, 'friend_request', `friend-request:${recipientId}:${senderId}:${Date.now()}`, {
+    text: `<b>Заявка в друзья</b>\n@${esc(senderLogin)} хочет видеть твою серию и делать обещания вместе.`,
+    reply_markup: { inline_keyboard: [[{ text: 'Принять', callback_data: `f|a|${senderId}` }, { text: 'Отклонить', callback_data: `f|d|${senderId}` }]] }
   });
 }
 
 export function notifyPenalty(userId, { day, habitName, rubles, penaltyId }) {
   enqueue(userId, 'penalty', `penalty:${userId}:${penaltyId}`, {
-    text: `<b>Начислена неустойка</b>\n«${esc(habitName)}» за ${day}: ${rubles} ₽. Оспорить можно 30 дней.`,
+    text: `<b>Удержано из депозита: ${rubles} ₽</b>\n«${esc(habitName)}», пропуск ${day}. Оспорить можно 30 дней.`,
     reply_markup: { inline_keyboard: [[appButton('Оспорить', `pn_${penaltyId}`)], [{text:'Как оспорить без приложения', callback_data:'review|help'}]] }
   }, { service: true });
 }
@@ -318,7 +329,7 @@ async function onStart(message, param, deps) {
   let link = linkByTelegramId(from.id);
   if (param.startsWith('link_')) {
     const userId = consumeLinkCode(param.slice(5));
-    if (!userId) return say(chatId, 'Ссылка устарела или уже использована. Откройте профиль на disbit.ru и нажмите «Привязать Telegram» ещё раз.');
+    if (!userId) return say(chatId, 'Ссылка устарела или уже использована. Открой профиль на disbit.ru и нажми «Привязать Telegram» ещё раз.');
     const result = linkTelegram(userId, identityFrom(from), { source: 'web', eraseAccountFully: deps.eraseAccountFully });
     if (result.error) return say(chatId, esc(result.error));
     link = linkByTelegramId(from.id);
@@ -356,11 +367,11 @@ async function onCommand(message, command, args, deps) {
   if (command === 'start') return onStart(message, args.trim(), deps);
   if (command === 'help') {
     const site = telegramConfig().site;
-    return say(chatId, '<b>Как работает Disbit</b>\nВы заранее обещаете делать дело и сами выбираете цену пропуска. Каждый день отмечаете выполнение, для отметки нужен пруф — фото или видео.\n\n'
+    return say(chatId, '<b>Как работает Disbit</b>\nТы даёшь себе обещание и каждый день отмечаешь его. Можно назначить цену пропуска: тогда для отметки нужно фото или видео.\n\n'
       + `Оферта: ${site}/terms.html\nПолитика: ${site}/privacy\nПоддержка: disbitx1@gmail.com`);
   }
   const link = linkByTelegramId(message.from.id);
-  if (!link) return say(chatId, 'Сначала откройте Disbit — аккаунт создаётся там за минуту.', { inline_keyboard: [[appButton('Открыть Disbit')]] });
+  if (!link) return say(chatId, 'Сначала открой Disbit — аккаунт создаётся там за минуту.', { inline_keyboard: [[appButton('Открыть Disbit')]] });
   db.prepare('UPDATE telegram_links SET chat_id=?,can_write=1,blocked_at=NULL WHERE user_id=?').run(chatId, link.user_id);
   const userId = link.user_id;
   if (command === 'today') { const m = todayMessage(userId, today(userId)); return say(chatId, m.text, m.reply_markup); }
@@ -375,7 +386,7 @@ async function onCommand(message, command, args, deps) {
     const token = db.prepare('SELECT token FROM friend_links WHERE user_id=?').get(userId)?.token;
     if (!token) return say(chatId, 'Личная ссылка появится после первого открытия вкладки «Друзья» в приложении.', { inline_keyboard: [[appButton('Открыть Disbit')]] });
     const url = appUrl('inv_' + token);
-    return say(chatId, `<b>Ваше приглашение</b>\n${esc(url)}\nДруг, перешедший по ссылке, станет вашим другом сразу.`,
+    return say(chatId, `<b>Твоё приглашение</b>\n${esc(url)}\nДруг, перешедший по ссылке, сразу станет твоим другом.`,
       { inline_keyboard: [[shareButton('Присоединяйся к Disbit: обещания с ценой пропуска.', url, 'Отправить другу')]] });
   }
   if (command === 'stop') {
@@ -397,10 +408,29 @@ async function refreshMessage(query, userId, day) {
   });
 }
 
+// Решение по заявке действует, только пока заявка этому человеку существует.
+async function onFriendDecision(query, userId, senderId, accept) {
+  const sender = db.prepare(`SELECT u.login FROM friend_requests f JOIN users u ON u.id=f.sender_id
+    WHERE f.sender_id=? AND f.recipient_id=?`).get(senderId, userId);
+  const banned = db.prepare('SELECT 1 FROM moderation_bans WHERE user_id=?').get(userId);
+  const done = text => callBot('editMessageText', { chat_id: query.message.chat.id, message_id: query.message.message_id,
+    text, parse_mode: 'HTML', reply_markup: { inline_keyboard: [[appButton('Открыть Disbit')]] } });
+  if (!sender || (accept && (banned || blocked(userId, senderId)))) {
+    await answer(query.id, 'Заявка больше не действует');
+    return done('Заявка больше не действует.');
+  }
+  if (accept) {
+    befriend(userId, senderId);
+    notifyFriendAccepted(senderId, db.prepare('SELECT login FROM users WHERE id=?').get(userId)?.login || '', userId);
+  } else dropRequests(userId, senderId);
+  await answer(query.id, accept ? 'Вы друзья' : 'Заявка отклонена');
+  return done(accept ? `<b>Вы друзья</b>\n@${esc(sender.login)} теперь в твоём списке.` : `Заявка от @${esc(sender.login)} отклонена.`);
+}
+
 async function onCallback(query) {
   const link = linkByTelegramId(query.from.id);
   const [op, a, b, c] = String(query.data || '').split('|');
-  if (!link || !query.message) return answer(query.id, 'Откройте Disbit, чтобы продолжить');
+  if (!link || !query.message) return answer(query.id, 'Открой Disbit, чтобы продолжить');
   const userId = link.user_id;
   if (op === 'day' || op === 'review') {
     if (query.message.chat.type !== 'private' || String(query.message.chat.id) !== String(link.chat_id)) return answer(query.id, 'Открой личный чат с ботом');
@@ -420,12 +450,13 @@ async function onCallback(query) {
     await answer(query.id, 'Сохранено');
     return callBot('editMessageText', { chat_id: query.message.chat.id, message_id: query.message.message_id, text: m.text, parse_mode: 'HTML', reply_markup: m.reply_markup });
   }
+  if (op === 'f' && ['a', 'd'].includes(a) && /^\d{1,12}$/.test(b || '')) return onFriendDecision(query, userId, Number(b), a === 'a');
   if (!['d', 'm', 'k'].includes(op)) return answer(query.id);
   const action = /^\d{1,12}$/.test(a || '') ? db.prepare('SELECT * FROM telegram_actions WHERE id=?').get(Number(a)) : null;
   if (!action || action.user_id !== userId) return answer(query.id, 'Кнопка устарела');   // нажавший обязан быть владельцем
   const day = today(userId);
   if (action.day !== day) {
-    await answer(query.id, 'День уже закрыт. Откройте сегодняшний план.', true);
+    await answer(query.id, 'День уже закрыт. Открой сегодняшний план.', true);
     return callBot('editMessageReplyMarkup', { chat_id: query.message.chat.id, message_id: query.message.message_id,
       reply_markup: { inline_keyboard: [[appButton('Открыть сегодня')]] } });
   }
@@ -436,7 +467,7 @@ async function onCallback(query) {
   const result = markDay(userId, action.habit_id, day, op === 'k' ? { skip: true } : { done: true, minimum: op === 'm' }, day);
   if (result.status === 200) { await answer(query.id, op === 'k' ? 'День пропущен' : 'Отмечено'); return refreshMessage(query, userId, day); }
   if (result.status === 409 && /пруф/i.test(result.json.error || '')) {
-    await answer(query.id, 'Нужен пруф — откройте Disbit', true);
+    await answer(query.id, 'Нужно фото или видео — открой Disbit', true);
     return callBot('editMessageReplyMarkup', {
       chat_id: query.message.chat.id, message_id: query.message.message_id,
       reply_markup: { inline_keyboard: [[appButton('Отправить пруф', `ck_${action.id}`)]] }

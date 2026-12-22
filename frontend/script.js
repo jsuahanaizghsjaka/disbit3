@@ -3621,7 +3621,7 @@ async function googleRequest(route, body) {
     body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(15000)
   });
   const result = await response.json();
-  if (!response.ok) throw Error(result.error || 'Не удалось завершить вход. Попробуйте ещё раз.');
+  if (!response.ok) throw Error(result.error || 'Не удалось завершить вход. Попробуй ещё раз.');
   return result;
 }
 async function loadGoogleAvailability() {
@@ -3664,16 +3664,16 @@ async function startGoogleSignIn(mode) {
     if (link) {
       clearTimeout(statePushTimer);
       const saved = await apiCallStrict('PUT', '/state', { data: stateBlob(), ts: Date.now(), baseUpdatedAt: stateRemoteVersion });
-      if (!saved?.ok) throw Error('Не удалось сохранить данные. Проверьте связь и повторите привязку.');
+      if (!saved?.ok) throw Error('Не удалось сохранить данные. Проверь связь и повтори привязку.');
     }
     if (owner !== authToken) return;
     const result = await googleRequest('google/start', { mode, ...(link ? { password: password.value } : registerConsents()) });
     if (owner !== authToken) return;
     const destination = new URL(result.url);
-    if (destination.origin !== 'https://accounts.google.com' || destination.pathname !== '/o/oauth2/v2/auth') throw Error('Некорректный адрес входа. Попробуйте позже.');
+    if (destination.origin !== 'https://accounts.google.com' || destination.pathname !== '/o/oauth2/v2/auth') throw Error('Некорректный адрес входа. Попробуй позже.');
     password.value = '';
     location.assign(destination.href);
-  } catch (err) { error.textContent = err.message || 'Нет связи. Попробуйте ещё раз.'; error.hidden = false; error.focus(); }
+  } catch (err) { error.textContent = err.message || 'Нет связи. Попробуй ещё раз.'; error.hidden = false; error.focus(); }
   finally {
     googleBusy = false; button.disabled = false; buttonLabel.textContent = link ? 'Выбрать Google' : 'Продолжить с Google'; button.setAttribute('aria-busy','false');
   }
@@ -3686,7 +3686,7 @@ async function finishGoogleSignIn() {
     const result = await googleRequest('google/result', {});
     if (result.result === 'login') {
       // A newer account opened in another tab must not be overwritten.
-      if (authToken) throw Error('Вы уже вошли в аккаунт. Выйдите из него перед сменой пользователя.');
+      if (authToken) throw Error('Вы уже вошли в аккаунт. Выйди из него перед сменой пользователя.');
       setAuth(result.token, result.user);
       if (claimDeviceFor(result.user)) return;
       passGate(); closeSheet('auth-overlay'); renderAccount(); await apiBootstrap();
@@ -3694,16 +3694,16 @@ async function finishGoogleSignIn() {
     }
     if (result.result === 'linked') { switchScreen('profile'); toast('Google привязан к этому аккаунту'); return; }
     const messages = {
-      link_required: 'На эту почту уже есть аккаунт. Войдите с паролем и нажмите «Привязать Google» в профиле.',
-      identity_in_use: 'Этот Google уже привязан к другому аккаунту Disbit. Выберите другой.',
+      link_required: 'На эту почту уже есть аккаунт. Войди с паролем и нажми «Привязать Google» в профиле.',
+      identity_in_use: 'Этот Google уже привязан к другому аккаунту Disbit. Выбери другой.',
       already_linked: 'К этому профилю уже привязан другой Google.',
-      session_expired: 'Сессия завершена. Войдите снова и повторите привязку.',
+      session_expired: 'Сессия завершена. Войди снова и повтори привязку.',
       cancelled: 'Вход через Google отменён. Можно выбрать другой способ.',
-      expired: 'Время входа истекло. Начните снова.',
-      consent_required: 'Для этого Google ещё нет аккаунта. Отметьте согласия и нажмите «Продолжить с Google» ещё раз.'
+      expired: 'Время входа истекло. Начни снова.',
+      consent_required: 'Для этого Google ещё нет аккаунта. Отметь согласия и нажми «Продолжить с Google» ещё раз.'
     };
     if (result.result === 'consent_required' && !authToken) { openAuthSheet('register'); showAuthError(messages.consent_required); return; }
-    throw Error(messages[result.result] || 'Не удалось завершить вход через Google. Попробуйте ещё раз.');
+    throw Error(messages[result.result] || 'Не удалось завершить вход через Google. Попробуй ещё раз.');
   } catch (err) {
     if (authToken) toast(err.message);
     else { openAuthSheet('login'); showAuthError(err.message); }
@@ -3743,7 +3743,7 @@ function toggleReset(open) {
     document.getElementById('reset-email').value = authUser?.email || '';
     document.getElementById('reset-hint').textContent = authUser
       ? 'После смены пароля потребуется вход на всех устройствах. Перед сохранением проверим синхронизацию; локальные данные и черновики сохранятся.'
-      : 'Укажите подтверждённую почту аккаунта. После смены пароля потребуется вход на всех устройствах.';
+      : 'Укажи подтверждённую почту аккаунта. После смены пароля потребуется вход на всех устройствах.';
     document.getElementById('reset-back').textContent = authUser ? 'Вернуться в профиль' : 'Вернуться ко входу';
     document.getElementById('reset-resend').hidden = true;
     document.getElementById('reset-confirm-fields').hidden = true;
@@ -3771,10 +3771,10 @@ async function submitReset(resend = false) {
     message.classList.toggle('hint', !error);
   };
   const invalid = (id, text) => { show(text); document.getElementById(id).focus(); };
-  if (request && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return invalid('reset-email', 'Укажите корректную почту.');
-  if (!request && !/^[a-f0-9]{64}$/.test(token)) return invalid('reset-token', 'Вставьте полный код из письма: 64 символа.');
+  if (request && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return invalid('reset-email', 'Укажи корректную почту.');
+  if (!request && !/^[a-f0-9]{64}$/.test(token)) return invalid('reset-token', 'Вставь полный код из письма: 64 символа.');
   if (!request && (password.length < 6 || password.length > 1024)) return invalid('reset-password', 'Пароль должен содержать от 6 до 1024 символов.');
-  if (!request && password !== repeat) return invalid('reset-password-repeat', 'Пароли не совпадают. Повторите новый пароль.');
+  if (!request && password !== repeat) return invalid('reset-password-repeat', 'Пароли не совпадают. Повтори новый пароль.');
   resetBusy = true;
   button.disabled = true;
   button.textContent = request ? 'Отправляем…' : 'Сохраняем…';
@@ -3787,7 +3787,7 @@ async function submitReset(resend = false) {
     if (!request && owner) {
       clearTimeout(statePushTimer);
       const saved = await apiCallStrict('PUT', '/state', { data: stateBlob(), ts: Date.now(), baseUpdatedAt: stateRemoteVersion });
-      if (!saved?.ok) return show('Не удалось синхронизировать данные. Пароль не изменён. Проверьте связь и повторите сохранение.');
+      if (!saved?.ok) return show('Не удалось синхронизировать данные. Пароль не изменён. Проверь связь и повтори сохранение.');
     }
     if (owner !== authToken) return;
     const result = await apiCallStrict('POST', request ? '/auth/password-reset/request' : '/auth/password-reset/confirm', request ? {email} : {email,token,password});
@@ -3800,9 +3800,9 @@ async function submitReset(resend = false) {
       resetTimer = setInterval(updateResetResend, 1000);
       document.getElementById('reset-email-field').hidden = true;
       document.getElementById('reset-confirm-fields').hidden = false;
-      document.getElementById('reset-hint').textContent = `Если ${email} — почта аккаунта, код придёт в письме. Код действует 15 минут. После смены пароля войдите заново на всех устройствах.`;
+      document.getElementById('reset-hint').textContent = `Если ${email} — почта аккаунта, код придёт в письме. Код действует 15 минут. После смены пароля войди заново на всех устройствах.`;
       button.textContent = 'Сохранить пароль';
-      show('Проверьте входящие и «Спам». Если письма нет, повторите отправку через минуту (не более 3 запросов в час).', false);
+      show('Проверь входящие и «Спам». Если письма нет, повтори отправку через минуту (не более 3 запросов в час).', false);
     } else {
       clearInterval(resetTimer);
       clearTimeout(statePushTimer);
@@ -3812,7 +3812,7 @@ async function submitReset(resend = false) {
       sessionStorage.setItem('disbit-password-reset-complete', email);
       location.reload();
     }
-  } catch { show('Не удалось получить ответ. Проверьте связь. Если пароль уже изменён, попробуйте войти с новым.'); }
+  } catch { show('Не удалось получить ответ. Проверь связь. Если пароль уже изменён, попробуй войти с новым.'); }
   finally {
     resetBusy = false;
     button.disabled = false;
@@ -3872,7 +3872,7 @@ async function submitAuth() {
     apiBootstrap();   // подтянуть/залить данные аккаунта
     if (res.needVerify) openVerifySheet(res.user?.email, res.verificationEmailSent);
   } catch {
-    showAuthError('Не удалось связаться с сервером. Проверьте подключение и попробуйте ещё раз.');
+    showAuthError('Не удалось связаться с сервером. Проверь подключение и попробуй ещё раз.');
   } finally {
     btn.disabled = false;
     btn.textContent = authMode === 'login' ? 'Войти' : 'Создать аккаунт';
@@ -6213,8 +6213,8 @@ function init() {
   // аккаунт: вход/регистрация
   document.getElementById('reset-open').addEventListener('click', () => toggleReset(true));
   document.getElementById('profile-password').addEventListener('click', () => {
-    if (!authUser) { toast('Сначала войдите в аккаунт'); return; }
-    if (!authUser.emailVerified) { toast('Сначала подтвердите почту аккаунта'); return; }
+    if (!authUser) { toast('Сначала войди в аккаунт'); return; }
+    if (!authUser.emailVerified) { toast('Сначала подтверди почту аккаунта'); return; }
     openAuthSheet('login');
     toggleReset(true);
     document.getElementById('reset-email').value = authUser.email || '';
@@ -6232,7 +6232,7 @@ function init() {
   document.getElementById('auth-submit').addEventListener('click', submitAuth);
   document.getElementById('google-login-button').addEventListener('click', () => startGoogleSignIn('login'));
   document.getElementById('profile-google').addEventListener('click', () => {
-    if (!authUser?.emailVerified) { toast('Сначала подтвердите почту аккаунта'); return; }
+    if (!authUser?.emailVerified) { toast('Сначала подтверди почту аккаунта'); return; }
     document.getElementById('google-link-password').value = '';
     document.getElementById('google-link-error').hidden = true;
     openSheet('google-link-overlay');
@@ -6415,7 +6415,7 @@ function init() {
         sessionStorage.removeItem('disbit-password-reset-complete');
         setAuthMode('login');
         document.getElementById('li-id').value = resetEmail;
-        document.getElementById('auth-note').textContent = 'Пароль изменён. Войдите с новым паролем. Локальные данные сохранены на этом устройстве.';
+        document.getElementById('auth-note').textContent = 'Пароль изменён. Войди с новым паролем. Локальные данные сохранены на этом устройстве.';
         document.getElementById('auth-note').hidden = false;
       }
     }

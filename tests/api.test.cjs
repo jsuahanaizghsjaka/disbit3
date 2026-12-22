@@ -160,7 +160,13 @@ test('past and future days are read-only; count cannot bypass proof requirement'
   await request('POST','/habits',{id:'count-gate',name:'Count gate',goal:{type:'count',target:2}});
   assert.equal((await request('PUT',`/habits/count-gate/day/${today}`,{done:false,count:2})).status,409);
   assert.equal((await request('PUT',`/habits/count-gate/day/${today}`,{done:false,count:1})).status,200);
-  assert.equal((await request('PUT',`/habits/beta-check/day/${today}`,{done:true})).status,409);
+  // Without a money condition the mark needs no proof and spends no proof pass.
+  const before=await (await request('GET','/proofs/quota?habitId=beta-check')).json();
+  assert.equal(before.required,false);assert.equal(before.satisfied,true);
+  assert.equal((await request('PUT',`/habits/beta-check/day/${today}`,{done:true})).status,200);
+  assert.equal((await request('POST','/proofs/skip',{habitId:'beta-check',day:today})).status,200);
+  assert.equal((await (await request('GET','/proofs/quota')).json()).used,before.used);
+  assert.equal((await request('PUT',`/habits/beta-check/day/${today}`,{done:false})).status,200);
 });
 
 test('five proof skips: per-account, persistent, idempotent, concurrent last slot and no deletion refund', async () => {
@@ -168,35 +174,36 @@ test('five proof skips: per-account, persistent, idempotent, concurrent last slo
   let q=await (await request('GET','/proofs/quota')).json();
   assert.equal(q.limit,5); const initial=q.used;
   assert.equal((await request('POST','/proofs/skip',{habitId:'beta-check',day},'2'.repeat(64))).status,404);
-  for(let i=0;i<5;i++) await request('POST','/habits',{id:`quota-${i}`,name:`Quota ${i}`});
+  for(let i=0;i<6;i++) await request('POST','/habits',{id:`quota-${i}`,name:`Quota ${i}`});
   for(let i=initial;i<4;i++) assert.equal((await request('POST','/proofs/skip',{habitId:`quota-${i}`,day})).status,200);
-  const final=await Promise.all(['quota-0','quota-1'].map(habitId=>request('POST','/proofs/skip',{habitId,day})));
+  const final=await Promise.all(['quota-4','quota-5'].map(habitId=>request('POST','/proofs/skip',{habitId,day})));
   assert.deepEqual(final.map(r=>r.status).sort(),[200,409]);
-  const winner=final[0].status===200?'quota-0':'quota-1';
+  const winner=final[0].status===200?'quota-4':'quota-5';
   assert.equal((await request('POST','/proofs/skip',{habitId:winner,day})).status,200);
   q=await (await request('GET','/proofs/quota')).json(); assert.equal(q.used,5);assert.equal(q.remaining,0);
   assert.equal((await request('PUT',`/habits/${winner}/day/${day}`,{done:true})).status,200);
   await request('PUT',`/habits/${winner}/day/${day}`,{done:false});
-  await request('DELETE',`/habits/${winner}`);
+  assert.equal((await request('DELETE',`/habits/${winner}`)).status,409);
   assert.equal((await (await request('GET','/proofs/quota')).json()).remaining,0);
   assert.equal((await (await request('GET','/proofs/quota',undefined,'2'.repeat(64))).json()).remaining,5);
 });
 
 test('proof upload ownership, date, MIME and completion after quota is exhausted', async () => {
   const day=new Date().toLocaleDateString('en-CA');
+  await request('POST','/habits',{id:'quota-proof',name:'Proof with money'});
   const upload=(habitId,day,mime='image/png',token='1'.repeat(64))=>fetch(base+`/proofs?habitId=${habitId}&day=${day}&type=photo`,{
     method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':mime},
     body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')
   });
-  assert.equal((await upload('beta-check',day,'image/png','2'.repeat(64))).status,404);
-  assert.equal((await upload('beta-check','2000-01-01')).status,403);
-  assert.equal((await upload('beta-check',day,'application/octet-stream')).status,415);
-  assert.equal((await fetch(base+`/proofs?habitId=beta-check&day=${day}`,{method:'POST',headers:{Authorization:'Bearer '+'1'.repeat(64),'Content-Type':'image/png'},body:'not an image'})).status,415);
+  assert.equal((await upload('quota-proof',day,'image/png','2'.repeat(64))).status,404);
+  assert.equal((await upload('quota-proof','2000-01-01')).status,403);
+  assert.equal((await upload('quota-proof',day,'application/octet-stream')).status,415);
+  assert.equal((await fetch(base+`/proofs?habitId=quota-proof&day=${day}`,{method:'POST',headers:{Authorization:'Bearer '+'1'.repeat(64),'Content-Type':'image/png'},body:'not an image'})).status,415);
   const beforeBits=(await (await request('GET','/habits/skips/quota')).json()).trustedBits;
-  const uploaded=await upload('beta-check',day);
+  const uploaded=await upload('quota-proof',day);
   assert.equal(uploaded.status,201);
   const proofId=(await uploaded.json()).id;
-  assert.equal((await request('PUT',`/habits/beta-check/day/${day}`,{done:true})).status,200);
+  assert.equal((await request('PUT',`/habits/quota-proof/day/${day}`,{done:true})).status,200);
   assert.equal((await (await request('GET','/habits/skips/quota')).json()).trustedBits,beforeBits,
     'pending media must not mint spendable bits');
   const decision=status=>fetch(base+`/proofs/${proofId}/decision`,{

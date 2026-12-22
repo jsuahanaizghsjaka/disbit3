@@ -14,7 +14,10 @@ test('security audit regressions: malformed input, consent, moderation, proof in
   await new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('startup')),15000);child.stdout.on('data',b=>{if(String(b).includes('localhost:3508')){clearTimeout(t);resolve();}});child.once('exit',()=>{clearTimeout(t);reject(Error('early exit'));});});
   db=new DatabaseSync(file);
   const signup=(login,email)=>call('/api/auth/register',{login,email,password:'Synthetic-pass-123',acceptTerms:true,acceptPersonalData:true},'');
-  const fresh=await signup('new_user','fresh@example.org'),occupied=await signup('recovery_one','recovery_one@example.org');
+  const fresh=await signup('new_user','fresh@example.org'),occupied=await signup('other_user','recovery_one@example.org');
+  // A taken login is refused before any code is sent.
+  const before=mail.length,taken=await signup('recovery_one','someone@example.org');
+  assert.equal(taken.status,409);assert.equal((await taken.json()).field,'login');assert.equal(mail.length,before);
   assert.equal(fresh.status,201);assert.equal(occupied.status,201);
   const draft=await fresh.json(),otherDraft=await occupied.json();
   assert.equal(draft.pendingRegistration,true);assert.equal(otherDraft.pendingRegistration,true);
@@ -56,7 +59,9 @@ test('security audit regressions: malformed input, consent, moderation, proof in
   db.prepare("UPDATE habit_invites SET created_at=datetime('now','-8 days') WHERE code=?").run(expiredInvite.code);
   assert.equal((await call('/api/invites/'+expiredInvite.code)).status,404);
   assert.equal((await call('/api/habits',{id:'conflict-owner',name:'Conflict'})).status,201);
-  assert.equal((await call('/api/habits',{id:'conflict-recipient',name:'Conflict',buddy:'someone_else'},'3'.repeat(64))).status,201);
+  assert.equal((await call('/api/habits',{id:'conflict-recipient',name:'Conflict'},'3'.repeat(64))).status,201);
+  // Пара с третьим человеком: сервер не принимает чужой логин без дружбы, связь ставим напрямую.
+  db.prepare("UPDATE habits SET buddy='someone_else' WHERE id='conflict-recipient'").run();
   const conflict=await(await call('/api/invites',{habitId:'conflict-owner'})).json();
   assert.equal((await call('/api/invites/'+conflict.code+'/accept',{},'3'.repeat(64))).status,409);
   assert.equal(db.prepare('SELECT count(*) n FROM friendships WHERE user_id=3 OR friend_id=3').get().n,0);

@@ -105,7 +105,7 @@
   function failure(text) { return el('p', { class: 'tg-error', role: 'alert', text }); }
 
   function reopenScreen() {
-    show(el('h1', { class: 'tg-title', text: 'Переоткрой Disbit' }), note('Откройте Disbit заново из чата с ботом.'));
+    show(el('h1', { class: 'tg-title', text: 'Переоткрой Disbit' }), note('Открой Disbit заново из чата с ботом.'));
     guard(() => WA.ready());
   }
   function unavailableScreen(code = "TG-LOAD") {
@@ -136,12 +136,12 @@
     const error = el('p', { class: 'tg-error', hidden: '', role: 'alert' });
     const link = (text, path) => el('a', { href: SITE + path, text, onclick: e => { e.preventDefault(); ext(SITE + path); } });
     const create = button('Продолжить', async () => {
-      if (!age.checked || !pd.checked) { error.textContent = 'Отметьте оба согласия'; error.hidden = false; haptic('error'); return; }
+      if (!age.checked || !pd.checked) { error.textContent = 'Отметь оба согласия'; error.hidden = false; haptic('error'); return; }
       create.disabled = true;
       const r = await api('POST', '/auth/telegram', { initData: WA.initData, create: true, acceptTerms: true, acceptPersonalData: true, timeZone: select.value }, '');
       create.disabled = false;
       if (r.ok) return enter(r.data);
-      error.textContent = r.status === 401 ? 'Переоткройте Disbit из чата с ботом' : (r.data.error || 'Не получилось'); error.hidden = false; haptic('error');
+      error.textContent = r.status === 401 ? 'Переоткрой Disbit из чата с ботом' : (r.data.error || 'Не получилось'); error.hidden = false; haptic('error');
     });
     show(
       el('h1', { class: 'tg-title', text: 'Новый аккаунт' }),
@@ -159,7 +159,7 @@
     const error = el('p', { class: 'tg-error', hidden: '', role: 'alert' });
     const fail = text => { error.textContent = text; error.hidden = false; haptic('error'); };
     const go = button('Войти', async () => {
-      if (!id.value.trim() || !pass.value) return fail('Укажите почту и пароль');
+      if (!id.value.trim() || !pass.value) return fail('Укажи почту и пароль');
       go.disabled = true;
       try {
         const login = await api('POST', '/auth/login', { id: id.value.trim(), password: pass.value }, '');
@@ -177,14 +177,14 @@
             button('Продолжить', async () => {
               const again = await link(true);
               if (again.ok) return enter(again.data);
-              show(el('h1', { class: 'tg-title', text: 'Не получилось' }), failure(again.data.error || 'Попробуйте ещё раз'), button('Назад', () => passwordScreen()));
+              show(el('h1', { class: 'tg-title', text: 'Не получилось' }), failure(again.data.error || 'Попробуй ещё раз'), button('Назад', () => passwordScreen()));
             }),
             button('Отмена', () => choiceScreen(WA.initDataUnsafe?.user?.first_name), 'btn-ghost'));
         }
-        fail(linked.status === 401 ? 'Переоткройте Disbit из чата с ботом' : (linked.data.error || 'Не получилось'));
+        fail(linked.status === 401 ? 'Переоткрой Disbit из чата с ботом' : (linked.data.error || 'Не получилось'));
       } finally { go.disabled = false; }
     });
-    show(el('h1', { class: 'tg-title', text: 'Вход в аккаунт' }), note('Войдите с почтой и паролем с disbit.ru. Этот Telegram привяжется к аккаунту.'),
+    show(el('h1', { class: 'tg-title', text: 'Вход в аккаунт' }), note('Войди с почтой и паролем с disbit.ru. Этот Telegram привяжется к аккаунту.'),
       id, pass, error, go, button('Назад', () => choiceScreen(WA.initDataUnsafe?.user?.first_name), 'btn-ghost'));
   }
 
@@ -196,9 +196,9 @@
       const r = await api('POST', '/auth/telegram/email', { initData: WA.initData, email: email.value.trim() }, '');
       send.disabled = false;
       if (r.ok) return codeScreen(email.value.trim());
-      error.textContent = r.status === 401 ? 'Переоткройте Disbit из чата с ботом' : (r.data.error || 'Не получилось'); error.hidden = false; haptic('error');
+      error.textContent = r.status === 401 ? 'Переоткрой Disbit из чата с ботом' : (r.data.error || 'Не получилось'); error.hidden = false; haptic('error');
     });
-    show(el('h1', { class: 'tg-title', text: 'Привязать аккаунт' }), note('Мы отправим код на почту, с которой вы входите на disbit.ru.'),
+    show(el('h1', { class: 'tg-title', text: 'Привязать аккаунт' }), note('Мы отправим код на почту, с которой ты входишь на disbit.ru.'),
       email, error, send, button('Назад', () => choiceScreen(WA.initDataUnsafe?.user?.first_name), 'btn-ghost'));
   }
 
@@ -211,7 +211,7 @@
       confirm.disabled = false;
       if (r.ok) return enter(r.data);
       if (r.data.needConfirm) return replaceScreen(email, code.value.trim(), r.data.error);
-      error.textContent = r.status === 401 ? 'Переоткройте Disbit из чата с ботом' : (r.data.error || 'Не получилось'); error.hidden = false; haptic('error');
+      error.textContent = r.status === 401 ? 'Переоткрой Disbit из чата с ботом' : (r.data.error || 'Не получилось'); error.hidden = false; haptic('error');
     });
     show(el('h1', { class: 'tg-title', text: 'Код из письма' }), code, error, confirm, button('Назад', () => emailScreen(), 'btn-ghost'));
   }
@@ -220,7 +220,7 @@
       button('Продолжить', async () => {
         const r = await api('POST', '/auth/telegram/email/confirm', { initData: WA.initData, email, code: codeValue, confirmReplace: true }, '');
         if (r.ok) return enter(r.data);
-        show(el('h1', { class: 'tg-title', text: 'Не получилось' }), failure(r.data.error || 'Попробуйте ещё раз'), button('Назад', () => emailScreen()));
+        show(el('h1', { class: 'tg-title', text: 'Не получилось' }), failure(r.data.error || 'Попробуй ещё раз'), button('Назад', () => emailScreen()));
       }),
       button('Отмена', () => choiceScreen(WA.initDataUnsafe?.user?.first_name), 'btn-ghost'));
   }
@@ -438,7 +438,7 @@
       if (!r.ok) { status.textContent = r.data.error || 'Не получилось'; return; }
       state.user = r.data.user;
       try { localStorage.setItem(AUTH_USER_KEY, JSON.stringify(r.data.user)); } catch (e) { /* не критично */ }
-      status.textContent = 'Почта добавлена. Теперь вы можете войти на disbit.ru.';
+      status.textContent = 'Почта добавлена. Теперь ты можешь войти на disbit.ru.';
       if (window.renderAccount) window.renderAccount();
     });
     sheet('Добавить почту и пароль', note('Чтобы не потерять доступ, если Telegram станет недоступен.'), email, password, code, status, go);

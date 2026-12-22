@@ -10,7 +10,7 @@ let core, settlement;
 const agreement={agreementVersion:'draft-qa',agreementHash:'a'.repeat(64)};
 
 function consent(weekTarget=0) {
- return {rule:'full-v1',amount:2000,effectiveDay:weekTarget?'2026-10-12':'2026-10-02',weekTarget,
+ return {rule:'minimum-v1',amount:2000,effectiveDay:weekTarget?'2026-10-12':'2026-10-02',weekTarget,
    goalType:'check',goalTarget:1,schedule:[0,1,2,3,4,5,6]};
 }
 async function fixture() {
@@ -43,8 +43,8 @@ function fund(db, amount, id) {
 }
 
 
-// Characterization only. Clause 6.5 requires separate product review before any new debit.
-test('diagnostic: minimum with a proof pass, compare with clause 6.5',async t=>{
+// Решение владельца от 22.12.2026: минимум отменяет удержание, старые согласия тоже.
+test('minimum with a proof pass cancels the hold under every accepted rule',async()=>{
  const db=await fixture();
  try{
 
@@ -52,21 +52,21 @@ test('diagnostic: minimum with a proof pass, compare with clause 6.5',async t=>{
   settlement.acceptMoneyTerms(db,{userId:1,habitId:'habit-1',...agreement,consent:consent(),now:new Date('2026-10-01T12:00:00Z')});
   db.exec("INSERT INTO completions(habit_id,day,done,minimum) VALUES('habit-1','2026-10-02',1,1); INSERT INTO proof_skips(user_id,habit_id,day,month) VALUES(1,'habit-1','2026-10-02','2026-10')");
   const result=core.settleMoneyPenalty(db,{userId:1,habitId:'habit-1',day:'2026-10-02',today:'2026-10-03'});
-  t.diagnostic(JSON.stringify({reason:result.reason,balance:core.moneyBalance(db,1).balance}));
-  assert.equal(result.status,'paid','clause 6.5: minimum alone does not waive the penalty');
+  assert.equal(result.reason,'completed-or-skipped');
+  assert.equal(core.moneyBalance(db,1).balance,10000);
  }finally{db.close();}
 });
 
-test('clause 6.5: weekly goal must distinguish minimum and full completion',async()=>{
+test('weekly goal counts a minimum as a mark',async()=>{
  const db=await fixture();
  try{
   fund(db,10000,'payment-65656565656565656566');
   db.exec("UPDATE habits SET week_target=3 WHERE id='habit-1'");
   settlement.acceptMoneyTerms(db,{userId:1,habitId:'habit-1',...agreement,consent:consent(3),now:new Date('2026-10-06T12:00:00Z')});
   db.exec("INSERT INTO completions(habit_id,day,done,minimum) VALUES('habit-1','2026-10-12',1,1); INSERT INTO proof_skips(user_id,habit_id,day,month) VALUES(1,'habit-1','2026-10-12','2026-10')");
-  const result=core.settleMoneyPenalty(db,{userId:1,habitId:'habit-1',day:'2026-10-16',today:'2026-10-17'});
-  assert.equal(result.status,'paid','weekly minimum cannot replace a full mark');
-  assert.equal(core.moneyBalance(db,1).balance,8000);
+  // One of three is done on Monday: Friday still has slack, Saturday has none.
+  assert.equal(core.settleMoneyPenalty(db,{userId:1,habitId:'habit-1',day:'2026-10-16',today:'2026-10-18'}).reason,'weekly-slack');
+  assert.equal(core.settleMoneyPenalty(db,{userId:1,habitId:'habit-1',day:'2026-10-17',today:'2026-10-18'}).status,'paid');
  }finally{db.close();}
 });
 test('legacy consent never changes for old days or after a repeat request',async()=>{
@@ -130,7 +130,7 @@ test('await moderation without advancing cursor, retry once, no later debt',asyn
   assert.equal(settlement.settleClosedMoneyDays(db,{now:cutoff})[0].reason,'proof-pending');
   assert.equal(moneyTerms(db,1)[0].lastDay,null);
   assert.equal(moneyTerms(db,1)[0].pendingDay,'2026-10-02');
-  assert.equal(moneyTerms(db,1)[0].fullRequired,true);
+  assert.equal(moneyTerms(db,1)[0].fullRequired,false);
   db.exec("UPDATE proofs SET status='rejected'");
   assert.equal(settlement.settleClosedMoneyDays(db,{now:cutoff})[0].status,'insufficient');
   assert.equal(moneyTerms(db,1)[0].lastResult,'insufficient');

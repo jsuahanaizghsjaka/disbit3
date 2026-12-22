@@ -15,12 +15,13 @@ test('login and proof limits persist; wrong owners, forged media and oversized u
  try {
   await start();let db=new DatabaseSync(file);
   const state=async(body)=>fetch('http://127.0.0.1:3504/api/state',{method:body?'PUT':'GET',headers:{Authorization:'Bearer '+'1'.repeat(64),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
-  assert.equal((await state({data:{settings:{theme:'dark'}},ts:100,baseUpdatedAt:null})).status,200);
-  assert.equal((await state({data:{settings:{theme:'light'}},ts:101,baseUpdatedAt:'100'})).status,200);
-  assert.equal((await state({data:{settings:{theme:'lost'}},ts:102,baseUpdatedAt:'100'})).status,409);
+  // The server issues versions: a phone clock a day ahead or behind never blocks a save.
+  const first=await (await state({data:{settings:{theme:'dark'}},ts:Date.now()+86400000,baseUpdatedAt:null})).json();
+  assert.ok(Math.abs(Number(first.updatedAt)-Date.now())<60000);
+  const second=await (await state({data:{settings:{theme:'light'}},ts:Date.now()-86400000,baseUpdatedAt:first.updatedAt})).json();
+  assert.ok(Number(second.updatedAt)>Number(first.updatedAt));
+  assert.equal((await state({data:{settings:{theme:'lost'}},baseUpdatedAt:first.updatedAt})).status,409);
   assert.equal((await state({data:{settings:{theme:'old-client'}},ts:99})).status,409);
-  assert.equal((await state({data:{},ts:'Infinity'})).status,400);
-  assert.equal((await state({data:{},ts:Date.now()+86400000})).status,400);
   assert.equal((await(await state()).json()).data.settings.theme,'light');
   db.prepare("UPDATE users SET time_zone='Europe/Moscow'").run();
   db.prepare('INSERT INTO habits(id,user_id,name,created_day) VALUES(?,?,?,?)').run('own',1,'Own',day);

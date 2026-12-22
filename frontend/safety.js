@@ -2,7 +2,7 @@ const origin = location.hostname==='localhost' && !location.port ? 'https://disb
 const result=document.getElementById('result');
 async function call(method,route,body) {
  const token=localStorage.getItem('disbit_token_v1');
- if(!token) throw Error('Сначала войдите в Disbit.');
+ if(!token) throw Error('Сначала войди в Disbit.');
  const r=await fetch(origin+'/api/moderation'+route,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
  const data=await r.json();if(!r.ok)throw Error(data.error || 'Не удалось выполнить действие');return data;
 }

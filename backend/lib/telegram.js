@@ -89,7 +89,7 @@ export function linkTelegram(userId, identity, { source = '', confirmReplace = f
   if (existing && existing.user_id === userId) { touchLink(identity); return { ok: true, unchanged: true }; }
   if (existing) {
     // Telegram уже привязан к другому аккаунту.
-    if (!isTelegramOnly(existing.user_id)) return { status: 409, error: 'Этот Telegram уже привязан к другому аккаунту Disbit. Отвяжите его там и повторите.' };
+    if (!isTelegramOnly(existing.user_id)) return { status: 409, error: 'Этот Telegram уже привязан к другому аккаунту Disbit. Отвяжи его там и повтори.' };
     const fin = financialState(db, existing.user_id);
     if (fin.pending || fin.history) return { status: 409, error: 'На аккаунте, созданном в Telegram, есть деньги или платежи. Привязка запрещена до возврата. Поддержка: disbitx1@gmail.com.' };
     const hasData = db.prepare('SELECT 1 FROM habits WHERE user_id=? LIMIT 1').get(existing.user_id);
@@ -116,7 +116,7 @@ export function linkTelegram(userId, identity, { source = '', confirmReplace = f
 }
 
 export function unlinkTelegram(userId) {
-  if (!hasOtherLogin(userId)) return { status: 409, error: 'Сначала добавьте почту или войдите через Google: без этого аккаунт будет потерян.' };
+  if (!hasOtherLogin(userId)) return { status: 409, error: 'Сначала добавь почту или войди через Google: без этого аккаунт будет потерян.' };
   const link = linkByUser(userId);
   if (!link) return { ok: true };
   db.prepare('DELETE FROM telegram_links WHERE user_id=?').run(userId);

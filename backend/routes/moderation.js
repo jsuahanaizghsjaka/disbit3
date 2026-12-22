@@ -3,6 +3,7 @@ import { db } from '../db/db.js';
 import '../lib/moderation.js';
 import { adminOnly } from './proofs.js';
 import { correctMoneyPenalty } from '../lib/money-core.js';
+import { unlinkPair, unlinkEverywhere, dropRequests } from '../lib/shared-promises.js';
 const router=Router();
 // Operator money desk: receipts to register in «Мой налог» and penalty corrections.
 router.get('/money/admin',adminOnly,(_req,res)=>res.json({
@@ -29,7 +30,7 @@ router.post('/money/penalties/:id/correct',adminOnly,(req,res)=>{
 router.get('/appeals/admin',adminOnly,(_req,res)=>res.json({items:db.prepare("SELECT a.*,u.login FROM moderation_appeals a JOIN users u ON u.id=a.user_id WHERE a.status='pending' ORDER BY a.id LIMIT 200").all()}));
 router.post('/appeals/:id/decision',adminOnly,(req,res)=>{
  const status=req.body?.status,reason=String(req.body?.reason||'').trim();
- if(!['accepted','rejected'].includes(status)||reason.length<5||reason.length>1000)return res.status(400).json({error:'Укажите решение и причину (5–1000 символов)'});
+ if(!['accepted','rejected'].includes(status)||reason.length<5||reason.length>1000)return res.status(400).json({error:'Укажи решение и причину (5–1000 символов)'});
  db.exec('BEGIN IMMEDIATE');
  try {
  const appeal=db.prepare("SELECT * FROM moderation_appeals WHERE id=? AND status='pending'").get(req.params.id);
@@ -50,6 +51,7 @@ router.post('/reports/:id/decision',adminOnly,(req,res)=>{
  if(!report){db.exec('ROLLBACK');return res.status(409).json({error:'Жалоба не найдена или уже рассмотрена'});}
  if(req.body.status==='resolved' && report.target_id){
   db.prepare('INSERT OR REPLACE INTO moderation_bans(user_id,reason) VALUES (?,?)').run(report.target_id,'Нарушение правил контента');
+  unlinkEverywhere(report.target_id);
   db.prepare('DELETE FROM friendships WHERE user_id=? OR friend_id=?').run(report.target_id,report.target_id);
   db.prepare('DELETE FROM habit_invites WHERE owner_id=?').run(report.target_id);
  }
@@ -63,7 +65,7 @@ router.use((req,res,next)=>req.userId?next():res.status(401).json({error:'Нуж
 router.get('/restriction',(req,res)=>res.json({restriction:db.prepare('SELECT reason,created_at FROM moderation_bans WHERE user_id=?').get(req.userId)||null,appeal:db.prepare('SELECT status,decision FROM moderation_appeals WHERE user_id=? ORDER BY id DESC LIMIT 1').get(req.userId)||null}));
 router.post('/appeals',(req,res)=>{
  const message=String(req.body?.message||'').trim();
- if(message.length<5||message.length>1000)return res.status(400).json({error:'Опишите обращение: 5–1000 символов'});
+ if(message.length<5||message.length>1000)return res.status(400).json({error:'Опиши обращение: 5–1000 символов'});
  if(!db.prepare('SELECT 1 FROM moderation_bans WHERE user_id=?').get(req.userId))return res.status(409).json({error:'Ограничений нет'});
  if(db.prepare("SELECT 1 FROM moderation_appeals WHERE user_id=? AND (status='pending' OR created_at>datetime('now','-1 day'))").get(req.userId))return res.status(409).json({error:'Обращение уже принято. Повторное доступно через сутки после предыдущего и после решения.'});
  db.prepare('INSERT INTO moderation_appeals(user_id,message) VALUES (?,?)').run(req.userId,message);res.status(201).json({ok:true});
@@ -76,6 +78,8 @@ router.post('/blocks',(req,res)=>{
  db.exec('BEGIN IMMEDIATE');
  try {
   db.prepare('INSERT OR IGNORE INTO user_blocks VALUES (?,?)').run(req.userId,target.id);
+  unlinkPair(req.userId,target.id);
+  dropRequests(req.userId,target.id);
   db.prepare('DELETE FROM friendships WHERE (user_id=? AND friend_id=?) OR (user_id=? AND friend_id=?)').run(req.userId,target.id,target.id,req.userId);
   db.exec('COMMIT');
  }catch(e){db.exec('ROLLBACK');throw e;}

@@ -67,7 +67,7 @@ export function enrollDevice({ userId, sessionHash, body, now = Date.now() }) {
     const existing = db.prepare('SELECT id FROM blocking_devices WHERE user_id=? AND installation_id=?').get(userId, body.installationId);
     if (!existing && db.prepare('SELECT count(*) n FROM blocking_devices WHERE user_id=?').get(userId).n >= MAX_DEVICES) {
       db.exec('ROLLBACK');
-      return fail(409, 'Слишком много устройств. Отключите ненужное в настройках блокировки.', 'device_limit');
+      return fail(409, 'Слишком много устройств. Отключи ненужное в настройках блокировки.', 'device_limit');
     }
     const id = existing?.id || randomUUID();
     db.prepare(`INSERT INTO blocking_devices(id,user_id,session_hash,platform,installation_id,label,app_version,consent_version,consent_at,created_at,last_seen_at)

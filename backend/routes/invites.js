@@ -13,6 +13,7 @@ import { db, habitToParams, rowToHabit } from '../db/db.js';
 import { blocked } from '../lib/moderation.js';
 import {requestLimit} from '../lib/request-limits.js';
 import {transaction} from '../lib/promise-skips.js';
+import { befriend } from '../lib/shared-promises.js';
 import { accountDay } from '../proof-policy.js';
 import { notifyFriendAccepted } from '../lib/telegram-bot.js';
 
@@ -20,14 +21,13 @@ const router = Router();
 router.use(requestLimit('invite-ip',60,60000));
 const liveInvite = code => db.prepare("SELECT * FROM habit_invites WHERE code=? AND created_at>datetime('now','-7 days')").get(code);
 
-// снимок обещания, который переносим другу (прогресс НЕ переносим)
+// снимок обещания, который переносим другу. Прогресс и цену пропуска не переносим:
+// деньги и блокировку каждый включает себе сам.
 function snapshot(h) {
   return {
     name: h.name, icon: h.icon, color: h.color, minimum_action: h.minimum_action,
     schedule: h.schedule, weekTarget: h.week_target,
-    goal_type: h.goal_type, goal_target: h.goal_target, goal_unit: h.goal_unit,
-    stake_mode: h.stake_mode, stake_amount: h.stake_amount,
-    stake_recipient: h.stake_recipient, stake_apps: h.stake_apps, stake_minutes: h.stake_minutes
+    goal_type: h.goal_type, goal_target: h.goal_target, goal_unit: h.goal_unit
   };
 }
 
@@ -36,7 +36,7 @@ router.post('/', (req, res) => {
   if (!req.userId) return res.status(401).json({ error: 'Нужен аккаунт' });
   const habitId = String(req.body?.habitId || '');
   const h = db.prepare('SELECT * FROM habits WHERE id = ? AND user_id = ?').get(habitId, req.userId);
-  if (!h) return res.status(404).json({ error: 'Обещание не найдена' });
+  if (!h) return res.status(404).json({ error: 'Обещание не найдено' });
   if(h.buddy)return res.status(409).json({error:'Обещание уже совместное'});
   db.prepare("DELETE FROM habit_invites WHERE owner_id=? AND created_at<=datetime('now','-7 days')").run(req.userId);
 
@@ -64,7 +64,9 @@ router.get('/:code', (req, res) => {
   const owner = db.prepare('SELECT login FROM users WHERE id = ?').get(inv.owner_id);
   let p = {};
   try { p = JSON.parse(inv.payload); } catch {}
-  res.json({ code: inv.code, owner: owner?.login || null, name: p.name || 'Обещание', icon: p.icon || null });
+  res.json({ code: inv.code, owner: owner?.login || null, name: p.name || 'Обещание', icon: p.icon || null,
+    schedule: p.schedule ? JSON.parse(p.schedule) : [0,1,2,3,4,5,6], weekTarget: p.weekTarget || 0,
+    goal: { type: p.goal_type || 'check', target: p.goal_target || 1, unit: p.goal_unit || '' }, min: p.minimum_action || '' });
 });
 
 // POST /api/invites/:code/accept — принять: дружба + такое же обещание + связка buddy
@@ -82,8 +84,6 @@ router.post('/:code/accept', (req, res) => transaction(db, () => {
   if (!owner) return res.status(404).json({ error: 'Автор приглашения не найден' });
 
   // 1. дружба (взаимно)
-  const addF = db.prepare('INSERT INTO friendships (user_id, friend_id, confirmed) VALUES (?, ?,1) ON CONFLICT(user_id,friend_id) DO UPDATE SET confirmed=1');
-
   // 2. такое же обещание у принявшего (если такой ещё нет — сверяем по названию)
   let p = {};
   try { p = JSON.parse(inv.payload); } catch {}
@@ -93,8 +93,7 @@ router.post('/:code/accept', (req, res) => transaction(db, () => {
 
   let myHabitId = already?.id;
   if(already?.buddy&&already.buddy!==owner.login)return res.status(409).json({error:'Это обещание уже совместное'});
-  addF.run(me.id, owner.id);
-  addF.run(owner.id, me.id);
+  befriend(me.id, owner.id);
   if (!myHabitId) {
     myHabitId = 'h' + Date.now();
     const params = habitToParams({
@@ -104,9 +103,7 @@ router.post('/:code/accept', (req, res) => transaction(db, () => {
       weekTarget: p.weekTarget || 0,
       buddy: owner.login,
       goal: { type: p.goal_type, target: p.goal_target, unit: p.goal_unit },
-      stake: p.stake_mode === 'lock'
-        ? { mode: 'lock', apps: p.stake_apps ? JSON.parse(p.stake_apps) : [], minutes: p.stake_minutes }
-        : { mode: 'money', amount: p.stake_amount, recipient: p.stake_recipient },
+      stake: { mode: 'money', amount: 0, recipient: 'creators' },
       createdAt: accountDay(req)   // «сегодня» в часовом поясе аккаунта, не UTC
     });
     db.prepare(`
@@ -117,13 +114,12 @@ router.post('/:code/accept', (req, res) => transaction(db, () => {
         (:id, :user_id, :name, :icon, :color, :schedule, :week_target, :buddy, :pinned, :goal_type, :goal_target, :goal_unit,
          :stake_mode, :stake_amount, :stake_recipient, :stake_apps, :stake_minutes, :created_day, :minimum_action)
     `).run({ ...params, user_id: me.id });
-  } else {
-    db.prepare('UPDATE habits SET buddy = ? WHERE id = ?').run(owner.login, myHabitId);
   }
+  const link = db.prepare('UPDATE habits SET buddy = ?, buddy_habit_id = ? WHERE id = ? AND user_id = ?');
+  link.run(owner.login, inv.habit_id, myHabitId, me.id);
 
   // 3. у владельца обещание тоже становится совместной — со мной
-  db.prepare('UPDATE habits SET buddy = ? WHERE id = ? AND user_id = ?')
-    .run(me.login, inv.habit_id, owner.id);
+  link.run(me.login, myHabitId, inv.habit_id, owner.id);
   try { notifyFriendAccepted(owner.id, me.login, me.id); } catch { console.error('[telegram] friend notice failed'); }
 
   const row = db.prepare('SELECT * FROM habits WHERE id = ?').get(myHabitId);

@@ -30,7 +30,7 @@ function identify(req, res) {
   try { return verifyInitData(req.body?.initData, telegramConfig().token); }
   catch (error) {
     const expired = error instanceof InitDataError && error.code === 'expired';
-    res.status(401).json({ error: 'Переоткройте Disbit из чата с ботом', ...(expired ? { reopen: true } : {}) });
+    res.status(401).json({ error: 'Переоткрой Disbit из чата с ботом', ...(expired ? { reopen: true } : {}) });
     return null;
   }
 }
@@ -52,7 +52,7 @@ telegramAuthRouter.post('/', limitIp, asyncRoute(async (req, res) => {
   const link = touchLink(init.user);
   if (link) {
     const user = db.prepare('SELECT * FROM users WHERE id=?').get(link.user_id);
-    if (!user) return res.status(401).json({ error: 'Переоткройте Disbit из чата с ботом' });
+    if (!user) return res.status(401).json({ error: 'Переоткрой Disbit из чата с ботом' });
     return res.json({ token: createSession(user.id), user: publicUser(user), telegram: publicLink(linkByUser(user.id)), startParam: init.startParam });
   }
   // Аккаунта нет. Выбор «уже есть аккаунт» делает клиент через /email; «начать заново» — это create:true.
@@ -71,7 +71,7 @@ telegramAuthRouter.post('/email', limitIp, asyncRoute(async (req, res) => {
   if (!isEmailFormatValid(email)) return res.status(400).json({ error: 'Некорректная почта' });
   const reply = { ok: true, message: 'Если такой аккаунт есть, код отправлен на почту.' };
   const prev = db.prepare('SELECT sent_at FROM telegram_email_codes WHERE telegram_id=?').get(init.user.id);
-  if (prev && Date.now() - prev.sent_at < EMAIL_COOLDOWN) return res.status(429).json({ error: 'Подождите минуту перед повторной отправкой.' });
+  if (prev && Date.now() - prev.sent_at < EMAIL_COOLDOWN) return res.status(429).json({ error: 'Подожди минуту перед повторной отправкой.' });
   const user = db.prepare('SELECT id,email FROM users WHERE email=?').get(email);
   const code = String(randomInt(100000, 1000000));
   // Запись создаём всегда: по ответу нельзя понять, есть ли такая почта.
@@ -97,7 +97,7 @@ telegramAuthRouter.post('/email/confirm', limitIp, asyncRoute(async (req, res) =
   const row = db.prepare('SELECT * FROM telegram_email_codes WHERE telegram_id=?').get(init.user.id);
   const email = String(req.body?.email || '').trim().toLowerCase();
   if (!row || row.email !== email || Date.now() > row.expires_at) return res.status(400).json({ error: 'Код недействителен или истёк' });
-  if (row.attempts >= EMAIL_ATTEMPTS) return res.status(429).json({ error: 'Слишком много попыток — запросите новый код' });
+  if (row.attempts >= EMAIL_ATTEMPTS) return res.status(429).json({ error: 'Слишком много попыток — запроси новый код' });
   const guess = emailCodeDigest('tg' + init.user.id, String(req.body?.code || '').trim());
   if (guess !== row.code_hash) {
     db.prepare('UPDATE telegram_email_codes SET attempts=attempts+1 WHERE telegram_id=?').run(init.user.id);
@@ -164,11 +164,11 @@ telegramRouter.post('/add-email', requestLimit('telegram-add-email', 6, 60 * 600
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
   if (!isEmailFormatValid(email)) return res.status(400).json({ error: 'Некорректная почта' });
   if (password.length < 6 || password.length > 1024) return res.status(400).json({ error: 'Пароль — от 6 до 1024 символов' });
-  if (!(await domainAcceptsMail(email))) return res.status(400).json({ error: 'Такого почтового домена не существует — проверьте адрес' });
+  if (!(await domainAcceptsMail(email))) return res.status(400).json({ error: 'Такого почтового домена не существует — проверь адрес' });
   if (db.prepare('SELECT 1 FROM users WHERE email=? AND id<>?').get(email, req.userId))
-    return res.status(409).json({ error: 'Эта почта уже используется. Выберите «У меня уже есть аккаунт» при входе, чтобы привязать Telegram к нему.' });
+    return res.status(409).json({ error: 'Эта почта уже используется. Выбери «У меня уже есть аккаунт» при входе, чтобы привязать Telegram к нему.' });
   const prev = db.prepare('SELECT sent_at FROM telegram_pending_email WHERE user_id=?').get(req.userId);
-  if (prev && Date.now() - prev.sent_at < EMAIL_COOLDOWN) return res.status(429).json({ error: 'Подождите минуту перед повторной отправкой.' });
+  if (prev && Date.now() - prev.sent_at < EMAIL_COOLDOWN) return res.status(429).json({ error: 'Подожди минуту перед повторной отправкой.' });
   const { salt, hash } = hashPassword(password);
   const code = String(randomInt(100000, 1000000));
   db.prepare(`INSERT INTO telegram_pending_email(user_id,email,pass_hash,pass_salt,code_hash,expires_at,sent_at,attempts) VALUES(?,?,?,?,?,?,?,0)
@@ -176,13 +176,13 @@ telegramRouter.post('/add-email', requestLimit('telegram-add-email', 6, 60 * 600
       expires_at=excluded.expires_at,sent_at=excluded.sent_at,attempts=0`)
     .run(req.userId, email, hash, salt, emailCodeDigest('tgadd' + req.userId, code), Date.now() + EMAIL_TTL, Date.now());
   try { await sendMail(email, 'Disbit — код подтверждения почты', verifyCodeHtml(code)); }
-  catch { console.error('[telegram] add-email delivery failed'); return res.status(502).json({ error: 'Не удалось отправить письмо. Повторите позже.' }); }
+  catch { console.error('[telegram] add-email delivery failed'); return res.status(502).json({ error: 'Не удалось отправить письмо. Повтори позже.' }); }
   res.json({ ok: true });
 }));
 telegramRouter.post('/add-email/confirm', asyncRoute(async (req, res) => {
   const row = db.prepare('SELECT * FROM telegram_pending_email WHERE user_id=?').get(req.userId);
   if (!row || Date.now() > row.expires_at) return res.status(400).json({ error: 'Код недействителен или истёк' });
-  if (row.attempts >= EMAIL_ATTEMPTS) return res.status(429).json({ error: 'Слишком много попыток — запросите новый код' });
+  if (row.attempts >= EMAIL_ATTEMPTS) return res.status(429).json({ error: 'Слишком много попыток — запроси новый код' });
   if (emailCodeDigest('tgadd' + req.userId, String(req.body?.code || '').trim()) !== row.code_hash) {
     db.prepare('UPDATE telegram_pending_email SET attempts=attempts+1 WHERE user_id=?').run(req.userId);
     return res.status(400).json({ error: 'Неверный код' });

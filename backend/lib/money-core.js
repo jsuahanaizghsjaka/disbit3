@@ -192,7 +192,7 @@ export function settleMoneyPenalty(db, { userId, habitId, day, today }) {
         if (!(c.done || (terms.goal_type==='count' && c.count>=terms.goal_target))) continue;
         const proof=proofState(db,userId,habitId,c.day);
         if (proof==='pending') return { ignored:true, reason:'proof-pending' };
-        if ((!terms.minimum_rule || !c.minimum) && (proof==='skip'||proof==='approved')) done++;
+        if (proof==='skip'||proof==='approved') done++; // a minimum counts as a mark
       }
       const need=terms.week_target-done;
       if (need<=0 || need<7-weekday) return { ignored:true, reason:'weekly-slack' };
@@ -208,7 +208,9 @@ export function settleMoneyPenalty(db, { userId, habitId, day, today }) {
       return { ignored:true, reason:'manual-review' };
     const proof=proofState(db,userId,habitId,day);
     if (proof==='pending') return { ignored:true, reason:'proof-pending' };
-    if ((!terms.minimum_rule || !completion?.minimum) && (completion?.done || (terms.goal_type==='count' && completion?.count>=terms.goal_target)) &&
+    // Owner's decision of 2026-12-22: a minimum cancels the hold like a full mark.
+    // It is better for the user than clause 6.5, so it also covers older consents.
+    if ((completion?.done || (terms.goal_type==='count' && completion?.count>=terms.goal_target)) &&
         (proof==='skip'||proof==='approved')) return { ignored:true, reason:'completed-or-skipped' };
     const before = account(db,userId);
     const status = before.balance-before.reserved>=terms.amount ? 'paid' : 'insufficient';

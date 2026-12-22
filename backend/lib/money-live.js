@@ -62,7 +62,7 @@ export function moneyHistory(db, userId, limit = 30, offset = 0) {
 
 // Latest accepted condition per promise: what the app shows next to it.
 export function moneyTerms(db, userId) {
-  return db.prepare(`SELECT t.habit_id,t.amount,t.effective_day,t.accepted_at,t.week_target,t.minimum_rule,
+  return db.prepare(`SELECT t.habit_id,t.amount,t.effective_day,t.accepted_at,t.week_target,
     c.last_day, c.last_result,
     (SELECT MIN(p.day) FROM proofs p WHERE p.user_id=t.user_id AND p.habit_id=t.habit_id
        AND p.day>=t.effective_day AND (c.last_day IS NULL OR p.day>c.last_day) AND p.status='pending'
@@ -73,7 +73,7 @@ export function moneyTerms(db, userId) {
     FROM money_terms t LEFT JOIN money_settlement_cursors c ON c.user_id=t.user_id AND c.habit_id=t.habit_id
     WHERE t.user_id=? AND t.effective_day=(SELECT MAX(effective_day) FROM money_terms WHERE user_id=t.user_id AND habit_id=t.habit_id)`)
     .all(userId).map(row => ({ habitId: row.habit_id, amount: row.amount, effectiveDay: row.effective_day, acceptedAt: iso(row.accepted_at),
-      weekTarget:row.week_target, fullRequired:!!row.minimum_rule, pendingDay:row.pending_day, lastDay:row.last_day, lastResult:row.corrected?'corrected':row.last_result }));
+      weekTarget:row.week_target, fullRequired:false, pendingDay:row.pending_day, lastDay:row.last_day, lastResult:row.corrected?'corrected':row.last_result }));
 }
 
 export function moneySnapshot(db, userId, payments, proposedZone) {

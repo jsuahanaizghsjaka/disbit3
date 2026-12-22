@@ -15,6 +15,12 @@ export function accountDay(req, now = new Date(), persist = true) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: zone, year:'numeric', month:'2-digit', day:'2-digit' }).format(now);
 }
 
+// Proof is required only while a promise can cost real money: from the day its
+// accepted money terms take effect. Everywhere else a photo is optional.
+export function proofRequired(userId, habitId, day) {
+  return !!db.prepare('SELECT 1 FROM money_terms WHERE user_id=? AND habit_id=? AND effective_day<=?').get(userId, habitId, day);
+}
+
 export function proofSatisfied(userId, habitId, day) {
   return !!db.prepare('SELECT 1 FROM proof_skips WHERE user_id=? AND habit_id=? AND day=?').get(userId, habitId, day) ||
     !!db.prepare("SELECT 1 FROM proofs WHERE user_id=? AND habit_id=? AND day=? AND status IN ('pending','approved')").get(userId, habitId, day);

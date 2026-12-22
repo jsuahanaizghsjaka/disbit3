@@ -18,4 +18,4 @@ export function recordConsent(db, userId, source) {
   for (const [document, version] of Object.entries(LEGAL_VERSIONS)) insert.run(userId, document, version, source, now);
 }
 
-export const CONSENT_ERROR = 'Чтобы создать аккаунт, примите пользовательское соглашение и дайте согласие на обработку персональных данных';
+export const CONSENT_ERROR = 'Чтобы создать аккаунт, прими пользовательское соглашение и дай согласие на обработку персональных данных';

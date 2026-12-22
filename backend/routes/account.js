@@ -76,8 +76,8 @@ router.delete('/', (req,res) => {
     // Аккаунт создан в Telegram и пароля не имеет: личность подтверждает свежая подпись initData того же Telegram.
     let init;
     try { init=verifyInitData(req.body?.initData,telegramConfig().token,{maxAgeSec:3600}); }
-    catch { return res.status(403).json({error:'Переоткройте Disbit из чата с ботом и повторите'}); }
-    if (linkByTelegramId(init.user.id)?.user_id!==id) return res.status(403).json({error:'Переоткройте Disbit из чата с ботом и повторите'});
+    catch { return res.status(403).json({error:'Переоткрой Disbit из чата с ботом и повтори'}); }
+    if (linkByTelegramId(init.user.id)?.user_id!==id) return res.status(403).json({error:'Переоткрой Disbit из чата с ботом и повтори'});
   } else {
   const password=String(req.body?.password || '');
   if (!password || password.length>256) return res.status(400).json({error:'Введи текущий пароль. Для входа через Google сначала задай пароль через восстановление.'});

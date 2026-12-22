@@ -13,7 +13,8 @@ import crypto from 'node:crypto';
 import { db } from '../db/db.js';
 import { blocked } from '../lib/moderation.js';
 import { requestLimit } from '../lib/request-limits.js';
-import { notifyFriendAccepted } from '../lib/telegram-bot.js';
+import { befriend, dropRequests, linkedProgress, unlinkPair } from '../lib/shared-promises.js';
+import { notifyFriendAccepted, notifyFriendRequest } from '../lib/telegram-bot.js';
 
 const router = Router();
 
@@ -115,9 +116,11 @@ router.get('/', (req, res) => {
   const me = db.prepare('SELECT login FROM users WHERE id = ?').get(req.userId);
   res.json({
     incoming: db.prepare('SELECT u.login FROM friend_requests f JOIN users u ON u.id=f.sender_id WHERE f.recipient_id=?').all(req.userId).filter(r=>{const u=db.prepare('SELECT id FROM users WHERE login=?').get(r.login);return !blocked(req.userId,u.id);}),
+    outgoing: db.prepare('SELECT u.id,u.login FROM friend_requests f JOIN users u ON u.id=f.recipient_id WHERE f.sender_id=? ORDER BY f.created_at DESC').all(req.userId)
+      .filter(r => !blocked(req.userId, r.id)).map(r => ({ login: r.login })),
     me: me?.login || null,
     inviteToken: friendLinkToken(req.userId),
-    friends: rows.filter(r=>!blocked(req.userId,r.id)).map(r => ({ id: r.id, login: r.login, ...publicCard(r.id) }))
+    friends: rows.filter(r=>!blocked(req.userId,r.id)).map(r => ({ id: r.id, login: r.login, ...publicCard(r.id), linked: linkedProgress(req.userId, r.id) }))
   });
 });
 
@@ -138,12 +141,15 @@ router.post('/', (req, res) => {
 
   const requested = db.prepare('SELECT 1 FROM friend_requests WHERE sender_id=? AND recipient_id=?').get(friend.id,req.userId)
     || validFriendLink(friend.id, req.body?.token);
-  if(!requested){db.prepare('INSERT OR IGNORE INTO friend_requests(sender_id,recipient_id) VALUES(?,?)').run(req.userId,friend.id);return res.status(202).json({ok:true,pending:true});}
-  const add = db.prepare('INSERT OR IGNORE INTO friendships (user_id, friend_id) VALUES (?, ?)');
-  add.run(req.userId, friend.id);
-  add.run(friend.id, req.userId);        // взаимно — друг тоже видит меня
-  db.prepare('UPDATE friendships SET confirmed=1 WHERE (user_id=? AND friend_id=?) OR (user_id=? AND friend_id=?)').run(req.userId,friend.id,friend.id,req.userId);
-  db.prepare('DELETE FROM friend_requests WHERE (sender_id=? AND recipient_id=?) OR (sender_id=? AND recipient_id=?)').run(req.userId,friend.id,friend.id,req.userId);
+  if (!requested) {
+    const added = db.prepare('INSERT OR IGNORE INTO friend_requests(sender_id,recipient_id) VALUES(?,?)').run(req.userId, friend.id);
+    if (added.changes) {
+      try { notifyFriendRequest(friend.id, db.prepare('SELECT login FROM users WHERE id=?').get(req.userId)?.login || '', req.userId); }
+      catch { console.error('[telegram] friend request notice failed'); }
+    }
+    return res.status(202).json({ ok: true, pending: true });
+  }
+  befriend(req.userId, friend.id);       // взаимно — друг тоже видит меня
 
   try { notifyFriendAccepted(friend.id, db.prepare('SELECT login FROM users WHERE id=?').get(req.userId)?.login || '', req.userId); } catch { console.error('[telegram] friend notice failed'); }
   res.status(201).json({ ok: true, friend: { id: friend.id, login: friend.login, ...publicCard(friend.id) } });
@@ -154,7 +160,8 @@ router.delete('/:login', (req, res) => {
   const login = String(req.params.login || '').trim().toLowerCase();
   const friend = db.prepare('SELECT id FROM users WHERE login = ?').get(login);
   if (!friend) return res.status(404).json({ error: 'Не найден' });
-  db.prepare('DELETE FROM friend_requests WHERE (sender_id=? AND recipient_id=?) OR (sender_id=? AND recipient_id=?)').run(req.userId,friend.id,friend.id,req.userId);
+  dropRequests(req.userId, friend.id);
+  unlinkPair(req.userId, friend.id);
   const del = db.prepare('DELETE FROM friendships WHERE user_id = ? AND friend_id = ?');
   del.run(req.userId, friend.id);
   del.run(friend.id, req.userId);

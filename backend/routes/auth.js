@@ -114,22 +114,27 @@ router.post('/register', async (req, res) => {
   const password = String(req.body?.password || '');
 
   if (!LOGIN_RE.test(login)) {
-    return res.status(400).json({ error: 'Логин: 3–24 символа, латиница, цифры, . _ -' });
+    return res.status(400).json({ error: 'Логин: 3–24 символа, латиница, цифры, . _ -', field: 'login' });
   }
   if (!isEmailFormatValid(email)) {
-    return res.status(400).json({ error: 'Некорректная почта' });
+    return res.status(400).json({ error: 'Некорректная почта', field: 'email' });
   }
   if (password.length < 6) {
-    return res.status(400).json({ error: 'Пароль — минимум 6 символов' });
+    return res.status(400).json({ error: 'Пароль — минимум 6 символов', field: 'password' });
   }
   // Consent is checked before the DNS lookup: no account work without it.
   if (!hasConsent(req.body)) {
     return res.status(400).json({ error: CONSENT_ERROR });
   }
+  // Занятый логин виден сразу, до письма с кодом. Про занятую почту говорим
+  // только владельцу ящика, после ввода кода.
+  if (db.prepare('SELECT 1 FROM users WHERE login=?').get(login)) {
+    return res.status(409).json({ error: 'Этот логин занят. Выбери другой.', field: 'login' });
+  }
   // проверяем, что домен реально принимает почту: регулярка пропускает
   // выдумки вроде «@gmail.fdkjfsk», а MX-запись — нет
   if (!(await domainAcceptsMail(email))) {
-    return res.status(400).json({ error: 'Такого почтового домена не существует — проверь адрес' });
+    return res.status(400).json({ error: 'Такого почтового домена не существует — проверь адрес', field: 'email' });
   }
 
   db.prepare('DELETE FROM pending_registrations WHERE expires_at<?').run(Date.now());
@@ -147,7 +152,7 @@ router.post('/register', async (req, res) => {
 router.post('/verify', (req, res) => {
   if(req.pendingRegistration){
     const draft=req.pendingRegistration;
-    if(draft.attempts>=MAX_ATTEMPTS)return res.status(429).json({error:'Слишком много попыток. Начните регистрацию заново.'});
+    if(draft.attempts>=MAX_ATTEMPTS)return res.status(429).json({error:'Слишком много попыток. Начни регистрацию заново.'});
     if(emailCodeDigest(draft.token_hash,String(req.body?.code||'').trim())!==draft.code_hash){
       db.prepare('UPDATE pending_registrations SET attempts=attempts+1 WHERE token_hash=?').run(draft.token_hash);
       return res.status(400).json({error:'Неверный код'});
@@ -156,11 +161,11 @@ router.post('/verify', (req, res) => {
     try{
       if(db.prepare('SELECT 1 FROM users WHERE email=?').get(draft.email)){
         db.prepare('DELETE FROM pending_registrations WHERE token_hash=?').run(draft.token_hash);db.exec('COMMIT');
-        return res.status(409).json({error:'Для этой почты уже есть аккаунт. Войдите или используйте «Забыли пароль?».'});
+        return res.status(409).json({error:'Для этой почты уже есть аккаунт. Войди или используй «Забыли пароль?».'});
       }
       if(db.prepare('SELECT 1 FROM users WHERE login=?').get(draft.login)){
         db.prepare('DELETE FROM pending_registrations WHERE token_hash=?').run(draft.token_hash);db.exec('COMMIT');
-        return res.status(409).json({error:'Выберите другой логин и начните регистрацию заново.'});
+        return res.status(409).json({error:'Выбери другой логин и начни регистрацию заново.'});
       }
       const created=db.prepare('INSERT INTO users(login,email,pass_hash,pass_salt,email_verified) VALUES(?,?,?,?,1)').run(draft.login,draft.email,draft.pass_hash,draft.pass_salt);
       recordConsent(db,Number(created.lastInsertRowid),'email');
@@ -193,11 +198,11 @@ router.post('/verify', (req, res) => {
 router.post('/resend', async (req, res) => {
   if(req.pendingRegistration){
     const draft=req.pendingRegistration;
-    if(Date.now()-draft.sent_at<RESEND_COOLDOWN_MS)return res.status(429).json({error:'Подождите минуту перед повторной отправкой.'});
+    if(Date.now()-draft.sent_at<RESEND_COOLDOWN_MS)return res.status(429).json({error:'Подожди минуту перед повторной отправкой.'});
     const code=String(randomInt(100000,1000000));
     db.prepare('UPDATE pending_registrations SET code_hash=?,sent_at=?,expires_at=?,attempts=0 WHERE token_hash=?').run(emailCodeDigest(draft.token_hash,code),Date.now(),Date.now()+CODE_TTL_MS,draft.token_hash);
     try{const delivery=await sendMail(draft.email,'disbit — код подтверждения',verifyCodeHtml(code));return res.json({ok:true,sent:delivery.sent,configured:mailConfigured()});}
-    catch{return res.status(502).json({error:'Не удалось отправить письмо. Повторите позже.'});}
+    catch{return res.status(502).json({error:'Не удалось отправить письмо. Повтори позже.'});}
   }
   if (!req.userId) return res.status(401).json({ error: 'Не авторизован' });
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.userId);
@@ -279,7 +284,7 @@ router.post('/password-reset/request', async (req, res) => {
   db.prepare(`INSERT INTO password_resets(user_id,token_hash,expires_at,sent_at) VALUES(?,?,?,?)
     ON CONFLICT(user_id) DO UPDATE SET token_hash=excluded.token_hash,expires_at=excluded.expires_at,sent_at=excluded.sent_at`)
     .run(user.id, digest, now + CODE_TTL_MS, now);
-  sendMail(user.email, 'Disbit — восстановление пароля', `<p>Код восстановления Disbit:</p><p>${token}</p><p>Код действует 15 минут. Если запросили не вы, проигнорируйте это письмо.</p>`)
+  sendMail(user.email, 'Disbit — восстановление пароля', `<p>Код восстановления Disbit:</p><p>${token}</p><p>Код действует 15 минут. Если запросили не вы, проигнорируй это письмо.</p>`)
     .then(result => { if (!result.sent) throw new Error('not sent'); })
     .catch(() => {
       // Do not invalidate a newer request if an older delivery fails late.
@@ -293,11 +298,11 @@ router.post('/password-reset/confirm', (req, res) => {
   res.set('Cache-Control', 'no-store');
   if (process.env.PASSWORD_RESET_ENABLED !== '1') return res.status(503).json({ error: 'Восстановление пароля пока недоступно' });
   const ipBucket = createHash('sha256').update(req.ip || '').digest('hex');
-  if (!recoveryLimit('confirm:ip:' + ipBucket, 30, 15 * 60 * 1000) || !recoveryLimit('confirm:global', 300, 15 * 60 * 1000)) return res.status(429).json({ error: 'Слишком много попыток. Попробуйте через 15 минут.' });
+  if (!recoveryLimit('confirm:ip:' + ipBucket, 30, 15 * 60 * 1000) || !recoveryLimit('confirm:global', 300, 15 * 60 * 1000)) return res.status(429).json({ error: 'Слишком много попыток. Попробуй через 15 минут.' });
   const token = String(req.body?.token || '');
   const email = String(req.body?.email || '').trim().toLowerCase();
   const password = String(req.body?.password || '');
-  if (!isEmailFormatValid(email) || !/^[a-f0-9]{64}$/.test(token) || password.length < 6 || password.length > 1024) return res.status(400).json({ error: 'Проверьте почту, код и пароль (от 6 до 1024 символов).' });
+  if (!isEmailFormatValid(email) || !/^[a-f0-9]{64}$/.test(token) || password.length < 6 || password.length > 1024) return res.status(400).json({ error: 'Проверь почту, код и пароль (от 6 до 1024 символов).' });
   const digest = createHash('sha256').update(token).digest('hex');
   const row = db.prepare(`SELECT r.user_id FROM password_resets r JOIN users u ON u.id = r.user_id
     WHERE r.token_hash = ? AND r.expires_at > ? AND u.email = ?`).get(digest, Date.now(), email);

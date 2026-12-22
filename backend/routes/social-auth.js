@@ -36,18 +36,18 @@ export function createSocialAuthRouter({ db, createSession, publicUser, hashPass
   router.post('/google/start', (req, res) => {
     const cfg = config();
     if (!cfg) return res.status(503).json({ error: 'Вход через Google пока недоступен' });
-    if (!sameOrigin(req, cfg)) return res.status(403).json({ error: 'Откройте вход в этом приложении' });
+    if (!sameOrigin(req, cfg)) return res.status(403).json({ error: 'Открой вход в этом приложении' });
     clean();
-    if (!limit('start:' + digest(req.ip || ''), 20) || !limit('global', 200)) return res.status(429).json({ error: 'Слишком много попыток. Попробуйте через 15 минут.' });
+    if (!limit('start:' + digest(req.ip || ''), 20) || !limit('global', 200)) return res.status(429).json({ error: 'Слишком много попыток. Попробуй через 15 минут.' });
     const mode = req.body?.mode;
     if (!['login', 'link'].includes(mode)) return res.status(400).json({ error: 'Неверный режим входа' });
     let userId = null, session = null;
     if (mode === 'link') {
-      if (!req.userId || !currentSession(req.token, req.userId)) return res.status(401).json({ error: 'Сначала войдите в аккаунт' });
+      if (!req.userId || !currentSession(req.token, req.userId)) return res.status(401).json({ error: 'Сначала войди в аккаунт' });
       const user = db.prepare('SELECT * FROM users WHERE id=?').get(req.userId);
       const password = req.body?.password;
       if (!user || !user.email_verified || typeof password !== 'string' || password.length > 1024
-          || !verifyPassword(password, user.pass_salt, user.pass_hash)) return res.status(403).json({ error: 'Подтвердите почту и текущий пароль аккаунта' });
+          || !verifyPassword(password, user.pass_salt, user.pass_hash)) return res.status(403).json({ error: 'Подтверди почту и текущий пароль аккаунта' });
       userId = req.userId; session = req.token;
     }
     const state = secret(), binding = secret(), nonce = secret(), verifier = secret();
@@ -128,7 +128,7 @@ export function createSocialAuthRouter({ db, createSession, publicUser, hashPass
   router.post('/google/result', (req, res) => {
     const cfg = config();
     if (!cfg) return res.status(503).json({ error: 'Вход через Google пока недоступен' });
-    if (!sameOrigin(req, cfg)) return res.status(403).json({ error: 'Откройте вход в этом приложении' });
+    if (!sameOrigin(req, cfg)) return res.status(403).json({ error: 'Открой вход в этом приложении' });
     const binding = cookie(req, cookieName(cfg));
     res.clearCookie(cookieName(cfg), cookieOptions(cfg));
     if (!binding) return res.status(400).json({ result: 'expired' });

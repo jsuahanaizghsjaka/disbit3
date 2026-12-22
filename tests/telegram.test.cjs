@@ -17,6 +17,8 @@ function addHabit(userId, id, name, { punished = false, minimum = '' } = {}) {
   const day = today(userId);
   h.db.prepare(`INSERT INTO habits(id,user_id,name,icon,color,schedule,goal_type,goal_target,stake_mode,stake_amount,stake_recipient,created_day,minimum_action)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(id, userId, name, 'svg:i-h-book', '#3B82F6', '[0,1,2,3,4,5,6]', 'check', 1, 'money', punished ? 50 : 0, 'creators', addDays(day, -3), minimum);
+  if (punished) h.db.prepare(`INSERT INTO money_terms(id,user_id,habit_id,effective_day,schedule,week_target,goal_type,goal_target,amount,recipient,agreement_version,agreement_hash)
+    VALUES(?,?,?,?,'[0,1,2,3,4,5,6]',0,'check',1,5000,'creators','fixture',?)`).run('terms-' + id, userId, id, addDays(day, -3), 'a'.repeat(64));
 }
 const addDays = (key, n) => new Date(Date.parse(key + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 const proofSkip = (userId, habitId, day) => h.db.prepare('INSERT OR IGNORE INTO proof_skips(user_id,habit_id,day,month) VALUES(?,?,?,?)').run(userId, habitId, day, day.slice(0, 7));
@@ -205,7 +207,7 @@ test('бот: /today показывает обещания, кнопка без 
 
   h.fake.clear();
   await h.webhook(press(USER_A, done.callback_data));
-  assert.ok(h.fake.calls.some(c => c.method === 'answerCallbackQuery' && /пруф/i.test(c.params.text)));
+  assert.ok(h.fake.calls.some(c => c.method === 'answerCallbackQuery' && /фото или видео/i.test(c.params.text)));
   assert.equal(h.db.prepare("SELECT COUNT(*) AS n FROM completions WHERE habit_id='bot-run' AND done=1").get().n, 0);   // без пруфа не отмечено
 });
 

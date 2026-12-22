@@ -31,7 +31,8 @@ router.get('/', (req, res) => {
   res.json({ data, updatedAt: row.updated_at });
 });
 
-// PUT /api/state — сохранить блоб { data: {...}, ts: <клиентская метка, мс> }
+// PUT /api/state — сохранить блоб { data: {...}, baseUpdatedAt: <номер, на котором основана правка> }.
+// Номер версии выдаёт сервер: часы телефона на сохранение не влияют.
 router.put('/', (req, res) => {
   const data = req.body?.data;
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
@@ -41,18 +42,13 @@ router.put('/', (req, res) => {
   if (json.length > 900_000) {
     return res.status(413).json({ error: 'Слишком большой стейт (лимит ~900КБ)' });
   }
-  const requestedTs = req.body?.ts == null ? Date.now() : Number(req.body.ts);
-  if (!Number.isSafeInteger(requestedTs) || requestedTs < 0 || requestedTs > Date.now()+300000) {
-    return res.status(400).json({error:'Некорректная версия настроек'});
-  }
-  const ts = String(requestedTs || Date.now());
   const previous = db.prepare('SELECT updated_at FROM user_state WHERE user_id=?').get(uid(req));
   const hasBase = Object.prototype.hasOwnProperty.call(req.body, 'baseUpdatedAt');
-  if(!hasBase)return res.status(409).json({error:'Обновите приложение перед сохранением настроек',code:'state_conflict'});
-  if ((hasBase && String(req.body.baseUpdatedAt ?? '') !== String(previous?.updated_at ?? ''))
-      || (previous && Number(ts) <= Number(previous.updated_at))) {
-    return res.status(409).json({error:'Настройки уже изменены на другом устройстве. Обновите данные перед сохранением.',code:'state_conflict'});
+  if(!hasBase)return res.status(409).json({error:'Обнови приложение перед сохранением настроек',code:'state_conflict'});
+  if (String(req.body.baseUpdatedAt ?? '') !== String(previous?.updated_at ?? '')) {
+    return res.status(409).json({error:'Настройки уже изменены на другом устройстве. Обнови данные перед сохранением.',code:'state_conflict'});
   }
+  const ts = String(Math.max(Date.now(), (Number(previous?.updated_at) || 0) + 1));
   db.prepare(`
     INSERT INTO user_state (user_id, data, updated_at) VALUES (?, ?, ?)
     ON CONFLICT(user_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at

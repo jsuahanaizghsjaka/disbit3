@@ -42,6 +42,10 @@ db.prepare(`INSERT INTO habits(id,user_id,name,schedule,stake_mode,stake_amount,
 db.prepare(`INSERT INTO money_terms(id,user_id,habit_id,effective_day,schedule,week_target,goal_type,goal_target,amount,recipient,agreement_version,agreement_hash)
   VALUES ('terms-fixture',1,'beta-accepted-money',?,'[0,1,2,3,4,5,6]',0,'check',1,2000,'creators','fixture',?)`)
   .run(today,'a'.repeat(64));
+// Proof is required only while a promise can cost money: these promises carry accepted terms.
+db.exec(`CREATE TRIGGER fixture_terms AFTER INSERT ON habits WHEN NEW.id='count-gate' OR NEW.id LIKE 'quota-%' BEGIN
+  INSERT INTO money_terms(id,user_id,habit_id,effective_day,schedule,week_target,goal_type,goal_target,amount,recipient,agreement_version,agreement_hash)
+  VALUES ('terms-'||NEW.id,NEW.user_id,NEW.id,NEW.created_day,NEW.schedule,0,NEW.goal_type,NEW.goal_target,2000,'creators','fixture','${'a'.repeat(64)}'); END`);
 db.prepare('INSERT INTO user_state (user_id,data,updated_at) VALUES (2,?,?)').run(JSON.stringify({
   profile: { name: 'Александра Длинное Имя Для Проверки', emoji: '🌿', color: '#22C55E' },
   card: { streak: 12, weekPct: 80 }

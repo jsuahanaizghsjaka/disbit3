@@ -76,6 +76,9 @@ export function trustedCompletionEligible(db, userId, habitId, day) {
   const habit = db.prepare('SELECT goal_type,goal_target FROM habits WHERE id=? AND user_id=?').get(habitId,userId);
   const mark = db.prepare('SELECT done,skip,count FROM completions WHERE habit_id=? AND day=?').get(habitId,day);
   if (!habit || !mark || mark.skip || !(mark.done || (habit.goal_type==='count' && mark.count>=habit.goal_target))) return false;
+  // No money on the promise: the mark itself is enough, unless its photo was rejected.
+  if (!db.prepare('SELECT 1 FROM money_terms WHERE user_id=? AND habit_id=? AND effective_day<=?').get(userId,habitId,day) &&
+      !db.prepare("SELECT 1 FROM proofs WHERE user_id=? AND habit_id=? AND day=? AND status='rejected'").get(userId,habitId,day)) return true;
   return !!db.prepare('SELECT 1 FROM proof_skips WHERE user_id=? AND habit_id=? AND day=?').get(userId,habitId,day) ||
     !!db.prepare("SELECT 1 FROM proofs WHERE user_id=? AND habit_id=? AND day=? AND status='approved'").get(userId,habitId,day);
 }

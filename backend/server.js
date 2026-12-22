@@ -196,6 +196,12 @@ app.use(express.static(path.join(__dirname, '..', 'frontend'), {
   }
 }));
 
+// Неверный адрес: своя страница вместо «Cannot GET».
+app.use((req, res, next) => {
+  if (!['GET', 'HEAD'].includes(req.method)) return next();
+  res.status(404).sendFile(path.join(frontendDir, '404.html'));
+});
+
 /* Ошибки парсинга тела и неожиданные исключения: без этого Express отдавал
    HTML-страницу (в development — со стеком), а клиент ждёт JSON с полем error. */
 app.use((err, req, res, next) => {

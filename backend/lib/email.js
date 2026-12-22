@@ -150,6 +150,6 @@ export function verifyCodeHtml(code) {
       <div style="font-size:34px;font-weight:800;letter-spacing:8px;padding:16px 0;text-align:center;
                   background:#f4f6fb;border-radius:12px">${code}</div>
       <p style="color:#888;font-size:13px;margin-top:18px">
-        Код действует 15 минут. Если это были не вы — просто проигнорируйте письмо.</p>
+        Код действует 15 минут. Если это не ты — просто проигнорируй письмо.</p>
     </div>`;
 }

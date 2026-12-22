@@ -21,6 +21,6 @@ export function requestLimit(scope, maximum, interval, identify = req => req.ip)
     if (row.count <= maximum) return next();
     res.set('Retry-After', String(Math.max(1, Math.ceil((row.window_start + interval - now)/1000))));
     res.set('Cache-Control', 'no-store');
-    return res.status(429).json({error:'Слишком много запросов. Подождите и повторите.'});
+    return res.status(429).json({error:'Слишком много запросов. Подожди и повтори.'});
   };
 }

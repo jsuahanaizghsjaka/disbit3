@@ -2,7 +2,7 @@
    (isScheduledOn / isRequiredOn / calculateStreak), чтобы /today и /stats в боте
    совпадали с приложением. Дни — строки YYYY-MM-DD по часовому поясу аккаунта. */
 import { db } from '../db/db.js';
-import { proofSatisfied } from '../proof-policy.js';
+import { proofRequired, proofSatisfied } from '../proof-policy.js';
 
 const DAY = 86400000;
 const keyToMs = key => Date.parse(key + 'T12:00:00Z');
@@ -91,12 +91,29 @@ export function habitsForDay(userId, day) {
     out.push({
       id: row.id, name: row.name, minimumAction: row.minimum_action || '',
       done: doneOn(h, day), minimum: !!(mark && mark.done && mark.minimum), skipped: !!mark?.skip,
-      punished: (row.stake_mode === 'money' && row.stake_amount > 0) || row.stake_mode === 'lock',
-      proofReady: proofSatisfied(userId, row.id, day),
+      // Деньгами рискует только обещание с принятым удержанием.
+      punished: proofRequired(userId, row.id, day) || row.stake_mode === 'lock',
+      needsProof: proofRequired(userId, row.id, day) && !proofSatisfied(userId, row.id, day),
       streak: streakOf(h, day)
     });
   }
   return out;
+}
+
+/* Прогресс одного обещания для друга, с которым оно совместное. */
+export function sharedStats(row, today) {
+  const h = loadHabit(row), start = addDays(today, -dayIdx(today));
+  const past = (from, n) => Array.from({ length: n }, (_, i) => addDays(from, i)).filter(k => k <= today && k >= row.created_day);
+  const due = k => (flexible(h) ? requiredOn(h, k) : scheduledOn(h, k));
+  const month = past(addDays(today, -29), 30).filter(k => !isSkip(h, k) && (doneOn(h, k) || (k < today && due(k))));
+  return {
+    today: doneOn(h, today),
+    week: past(start, 7).filter(k => doneOn(h, k)).length,
+    weekGoal: flexible(h) ? Number(row.week_target) : h.schedule.length,
+    streak: streakOf(h, today),
+    pct30: month.length ? Math.round(month.filter(k => doneOn(h, k)).length / month.length * 100) : null,
+    last7: Array.from({ length: 7 }, (_, i) => addDays(today, i - 6)).map(k => (k < row.created_day ? null : doneOn(h, k)))
+  };
 }
 
 export function weekSummary(userId, today) {

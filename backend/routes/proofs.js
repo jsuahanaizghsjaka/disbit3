@@ -15,7 +15,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { db } from '../db/db.js';
-import { accountDay, proofSatisfied, proofQuota } from '../proof-policy.js';
+import { accountDay, proofRequired, proofSatisfied, proofQuota } from '../proof-policy.js';
 import { transaction, syncTrustedBitAward, trustedCompletionEligible } from '../lib/promise-skips.js';
 import { validateVideo } from '../lib/proof-video.js';
 import {requestLimit} from '../lib/request-limits.js';
@@ -69,7 +69,9 @@ function authRequired(req, res, next) {
 
 router.get('/quota', authRequired, (req, res) => {
   const day = accountDay(req);
-  res.json({ ...proofQuota(uid(req), day), satisfied: proofSatisfied(uid(req), String(req.query.habitId || ''), day) });
+  const habitId = String(req.query.habitId || '');
+  const required = proofRequired(uid(req), habitId, day);
+  res.json({ ...proofQuota(uid(req), day), required, satisfied: !required || proofSatisfied(uid(req), habitId, day) });
 });
 
 router.post('/skip', authRequired, (req, res) => {
@@ -81,7 +83,7 @@ router.post('/skip', authRequired, (req, res) => {
   // Synchronous transaction protects the last slot across concurrent requests/processes.
   db.exec('BEGIN IMMEDIATE');
   try {
-    if (!proofSatisfied(uid(req), habit.id, day)) {
+    if (proofRequired(uid(req), habit.id, day) && !proofSatisfied(uid(req), habit.id, day)) {
       if (!proofQuota(uid(req), day).remaining) {
         db.exec('ROLLBACK');
         return res.status(409).json({ error: 'Пять пропусков за месяц использованы. Отправь фото или видео.' });

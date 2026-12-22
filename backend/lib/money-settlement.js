@@ -35,8 +35,9 @@ export function acceptMoneyTerms(db, { userId, habitId, agreementVersion, agreem
   let effectiveDay = nextDay(accountToday(zone,now));
   // A flexible weekly goal starts on a full Monday-to-Sunday period.
   if (habit.week_target>0) while ((new Date(effectiveDay+'T12:00:00Z').getUTCDay()+6)%7!==0) effectiveDay=nextDay(effectiveDay);
+  // minimum_rule only records which text was shown; settlement treats both alike.
   // The new rule is prospective and bound to the displayed terms, never inferred from a date.
-  if (consent && (consent.rule !== 'full-v1' || consent.effectiveDay !== effectiveDay ||
+  if (consent && (!['full-v1','minimum-v1'].includes(consent.rule) || consent.effectiveDay !== effectiveDay ||
       consent.amount !== amount || amount < 1000 || consent.weekTarget !== habit.week_target ||
       JSON.stringify(consent.schedule) !== JSON.stringify(JSON.parse(habit.schedule)) ||
       consent.goalType !== habit.goal_type || consent.goalTarget !== habit.goal_target)) {
@@ -51,7 +52,7 @@ export function acceptMoneyTerms(db, { userId, habitId, agreementVersion, agreem
     db.prepare(`INSERT INTO money_terms(id,user_id,habit_id,effective_day,schedule,week_target,goal_type,goal_target,amount,recipient,agreement_version,agreement_hash,minimum_rule)
       VALUES (?,?,?,?,?,?,?,?,?,'creators',?,?,?)
       ON CONFLICT(user_id,habit_id,effective_day) DO NOTHING`)
-      .run(id,userId,habitId,effectiveDay,habit.schedule,habit.week_target,habit.goal_type,habit.goal_target,amount,agreementVersion,agreementHash,consent ? 1 : 0);
+      .run(id,userId,habitId,effectiveDay,habit.schedule,habit.week_target,habit.goal_type,habit.goal_target,amount,agreementVersion,agreementHash,consent?.rule === 'full-v1' ? 1 : 0);
     db.exec('RELEASE accept_money_zone');
   } catch(error) {
     db.exec('ROLLBACK TO accept_money_zone; RELEASE accept_money_zone');

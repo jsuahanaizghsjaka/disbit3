@@ -44,6 +44,7 @@ for (const sql of [
   "ALTER TABLE habits ADD COLUMN minimum_action TEXT NOT NULL DEFAULT ''",
   "ALTER TABLE completions ADD COLUMN minimum INTEGER NOT NULL DEFAULT 0",
   "ALTER TABLE habits ADD COLUMN buddy TEXT DEFAULT ''",
+  "ALTER TABLE habits ADD COLUMN buddy_habit_id TEXT",
   "ALTER TABLE habits ADD COLUMN stake_minutes INTEGER NOT NULL DEFAULT 60",
   "ALTER TABLE completions ADD COLUMN skip INTEGER DEFAULT 0",
   "ALTER TABLE habits ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0",

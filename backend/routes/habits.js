@@ -6,7 +6,8 @@
 import {enforcementEnabled,hasUsableDevice,allowedPackages} from '../lib/blocking-devices.js';
 import { Router } from 'express';
 import { db, rowToHabit, habitToParams } from '../db/db.js';
-import { accountDay, proofSatisfied } from '../proof-policy.js';
+import { accountDay, proofRequired, proofSatisfied } from '../proof-policy.js';
+import { areFriends } from '../lib/shared-promises.js';
 import { transaction, promiseSkipQuota, recordFullDaySkip, purchasePromiseSkip,
   syncTrustedBitAward, trustedCompletionEligible, revokeHabitBitAwards } from '../lib/promise-skips.js';
 
@@ -72,8 +73,8 @@ router.get('/', (req, res) => {
 // and at least one restrictable app is chosen.
 function lockRefusal(req) {
   if (!enforcementEnabled()) return { error: 'Блокировка приложений пока не поддерживается', code: 'blocking_disabled' };
-  if (!hasUsableDevice(uid(req))) return { error: 'Сначала подключите телефон в настройках блокировки', code: 'device_required' };
-  if (!allowedPackages(req.body?.stake?.apps).length) return { error: 'Выберите хотя бы одно приложение для ограничения', code: 'apps_required' };
+  if (!hasUsableDevice(uid(req))) return { error: 'Сначала подключи телефон в настройках блокировки', code: 'device_required' };
+  if (!allowedPackages(req.body?.stake?.apps).length) return { error: 'Выбери хотя бы одно приложение для ограничения', code: 'apps_required' };
   return null;
 }
 
@@ -86,7 +87,9 @@ router.post('/', (req, res) => {
   const p = habitToParams({ id: 'h' + Date.now(), ...req.body });
   // без даты от клиента — «сегодня» по часовому поясу аккаунта, а не по UTC:
   // с 00:00 до 03:00 МСК UTC-дата — это вчера, и новое обещание считалось бы пропущенным
-  if (!req.body?.createdAt) p.created_day = accountDay(req);
+  // Дату вперёд сервера не принимаем: такое обещание не показалось бы сегодня.
+  if (!req.body?.createdAt || p.created_day > accountDay(req)) p.created_day = accountDay(req);
+  if (p.buddy && !areFriends(uid(req), p.buddy)) p.buddy = '';
   if (db.prepare('SELECT id FROM habits WHERE id=?').get(p.id)) {
     return res.status(409).json({ error: 'Обещание с этим id уже существует' });
   }
@@ -109,7 +112,7 @@ router.post('/', (req, res) => {
     }
     });
   } catch (e) {
-    return res.status(400).json({ error: 'Не удалось сохранить обещание. Проверьте поля.' });
+    return res.status(400).json({ error: 'Не удалось сохранить обещание. Проверь поля.' });
   }
 
   res.status(201).json(getHabit(p.id, uid(req)));
@@ -153,6 +156,9 @@ router.put('/:id', (req, res) => {
   // (buddyChange). Выбрать друга можно и без флага: старые приложения (1.1.1)
   // флаг не присылают, и «Делать с другом» в них иначе не работает.
   if (!p.buddy && exists.buddy && req.body?.buddyChange !== true) p.buddy = exists.buddy;
+  // И наоборот: старая копия не возвращает связь с тем, кто уже не в друзьях.
+  if (p.buddy && p.buddy !== exists.buddy && !areFriends(uid(req), p.buddy)) p.buddy = '';
+  p.created_day = exists.created_day;
   if (db.prepare('SELECT 1 FROM money_terms WHERE user_id=? AND habit_id=? LIMIT 1').get(uid(req),req.params.id)) {
     const fixed=['schedule','week_target','goal_type','goal_target','stake_mode','stake_amount','stake_recipient','minimum_action','created_day'];
     if (fixed.some(key=>String(p[key])!==String(exists[key]))) {
@@ -169,6 +175,7 @@ router.put('/:id', (req, res) => {
       created_day = :created_day, minimum_action = :minimum_action
     WHERE id = :id
   `).run(p);
+  if (p.buddy !== exists.buddy) db.prepare('UPDATE habits SET buddy_habit_id=NULL WHERE id=?').run(exists.id);
   const today = accountDay(req);
   if (db.prepare('SELECT 1 FROM promise_full_day_skips WHERE user_id=? AND day=?').get(uid(req),today)) {
     applyFullDaySkip(uid(req),today);
@@ -200,7 +207,7 @@ export function markDay(userId, habitId, day, body, today) {
   const done = (!skip && body?.done) ? 1 : 0;   // пропуск и «выполнено» взаимоисключаемы
   const count = Math.max(0, Math.min(999, Math.trunc(Number(body?.count) || 0)));
   if ((done || (!skip && exists.goal_type === 'count' && count >= exists.goal_target)) &&
-      !proofSatisfied(userId, exists.id, day)) {
+      proofRequired(userId, exists.id, day) && !proofSatisfied(userId, exists.id, day)) {
     return { status: 409, json: { error: 'Нужно фото/видео или один из пяти пропусков пруфа за месяц' } };
   }
   try {
