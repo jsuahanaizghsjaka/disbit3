@@ -77,12 +77,22 @@ async page => {
   await page.evaluate(() => switchScreen('today'));
   await page.waitForFunction(() => window.__tg.mainVisible && window.__tg.mainText === 'Создать обещание');
   result.mainButtonCreate = true;
+  result.oneCreateButton = await page.locator('#btn-add').isHidden() && await page.locator('#btn-empty-add').isHidden();
+  result.telegramName = await page.evaluate(() => profile.name === 'Тест');
+  result.noEarlyPermission = await page.evaluate(() => !document.querySelector('.tg-banner') && !window.__tg.calls.some(c => c[0] === 'requestWriteAccess'));
+  await page.evaluate(() => switchScreen('deposit'));
+  await page.waitForFunction(() => window.__tg.backVisible);
+  await page.evaluate(() => window.__tg.back());
+  result.backToParent = await page.evaluate(() => document.querySelector('.screen.active').id === 'screen-profile');
+  await page.evaluate(() => switchScreen('today'));
+  await page.waitForFunction(() => window.__tg.mainVisible);
   result.backHiddenOnToday = await page.evaluate(() => window.__tg.backVisible === false);
   await page.evaluate(() => window.__tg.main());
   await page.getByText('Одно действие, которое повторяется').click();
   await page.waitForFunction(() => !document.getElementById('add-overlay').hidden);
   await page.waitForFunction(() => window.__tg.backVisible && !window.__tg.mainVisible && window.__tg.closing);
   result.sheetChrome = true;
+  result.moneyHiddenInForm = await page.locator('#money-step').isHidden();
   await page.evaluate(() => window.__tg.back());
   await page.waitForFunction(() => document.getElementById('add-overlay').hidden && !window.__tg.closing);
   result.backClosesSheet = true;
@@ -94,7 +104,7 @@ async page => {
   const ownerFriends = await (await fetch(base + '/api/friends', { headers: { Authorization: 'Bearer ' + '1'.repeat(64) } })).json();
   result.friendFromStartParam = (ownerFriends.friends || []).some(f => f.login === 'tima_tg');
   await page.evaluate(() => { const a = document.createElement('a'); a.href = 'privacy.html'; a.id = 'probe'; a.textContent = 'p'; document.body.appendChild(a); });
-  await page.click('#probe');
+  await page.evaluate(() => document.getElementById('probe').click());
   result.externalViaOpenLink = await page.evaluate(() => window.__tg.calls.some(c => c[0] === 'openLink' && c[1] === 'https://disbit.ru/privacy.html'));
 
   // 6) повторный запуск: вход без экранов выбора, тот же аккаунт, токена в localStorage по-прежнему нет

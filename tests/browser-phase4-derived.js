@@ -20,8 +20,8 @@ async page => {
   assert(document.querySelector('[data-hid="cache-b"]')===before,'unchanged node replaced');assert(document.activeElement===focus,'focus lost');
   a.name='Changed';render();assert(document.querySelector('[data-hid="cache-b"]')===before,'unrelated card replaced');
   assert(document.querySelector('[data-hid="cache-a"]').textContent.includes('Changed'),'changed card stale');
-  let clicks=0;const old=toggleHabit;toggleHabit=()=>clicks++;
-  render();render();before.querySelector('[data-check]').click();toggleHabit=old;
+  let clicks=0;const old=tapCheck;tapCheck=()=>clicks++;
+  render();render();before.querySelector('[data-check]').click();tapCheck=old;
   assert(clicks===1,'duplicate handlers');
   return {ok:true,cacheInvalidation:true,stableNode:true,focusPreserved:true,singleHandler:true};
  });

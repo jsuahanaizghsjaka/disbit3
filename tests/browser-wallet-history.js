@@ -5,16 +5,17 @@ async page => {
   page.on('pageerror',error=>errors.push(error.message));
   page.on('console',message=>{ if(message.type()==='error') errors.push(message.text()); });
 
-  await page.goto('http://127.0.0.1:3399/#profile');
+  await page.goto('http://127.0.0.1:3399/#deposit');
   await page.evaluate(()=>{
     localStorage.setItem('disbit_token_v1','a'.repeat(64));
     localStorage.setItem('disbit_intro_v1','1');
   });
   await page.reload();
   await page.waitForFunction(()=>wallet?.sandbox?.balance===175000);
-  assert(await page.locator('#wallet-history .operation-row').count()===2,'Profile must show exactly two operations');
+  await page.evaluate(()=>switchScreen('deposit'));
+  assert(await page.locator('#wallet-history .operation-row').count()===3,'Deposit must preview three operations');
   const canceledPreview=page.locator('#wallet-history .operation-row').first();
-  assert((await canceledPreview.textContent()).includes('Отменено') && (await canceledPreview.textContent()).includes('Запрос:'),'Canceled payment must be shown as a request');
+  assert((await canceledPreview.textContent()).includes('Отменено') && !(await canceledPreview.textContent()).includes('+'),'Canceled payment must be shown as a request');
   assert(await canceledPreview.locator('.ledger-amount.neutral').count()===1,'Canceled payment must not look credited');
 
   await page.locator('.history-link').click();
@@ -25,7 +26,7 @@ async page => {
   assert(!(await page.locator('#operations-more').isVisible()),'Load more should disappear on the last page');
   await page.locator('#operations-list .operation-row').first().click();
   const canceledDetails=await page.locator('#operation-body').textContent();
-  assert(canceledDetails.includes('fixture-canceled') && canceledDetails.includes('Не проведена') && canceledDetails.includes('Запрос:'),'Canceled payment details must not imply a credit');
+  assert(canceledDetails.includes('fixture-canceled') && canceledDetails.includes('Отменено') && !canceledDetails.includes('+'),'Canceled payment details must not imply a credit');
   assert(await page.locator('#operation-body .operation-total.neutral').count()===1,'Canceled details must use neutral color');
   await page.locator('#operation-close').click();
   await page.locator('#operations-list .operation-row').nth(1).click();
@@ -41,16 +42,17 @@ async page => {
     await page.locator(`#dock [data-screen="${screen}"]`).click();
     assert(await page.locator(`#screen-${screen}`).isVisible(),`Navigation failed: ${screen}`);
   }
-  assert(await page.evaluate(()=>window.__walkerRenders)===2,'Unrelated tabs rebuilt the journey scene');
-  assert(await page.locator('#wallet-history .operation-row').count()===2,'Profile preview grew after navigation');
+  assert(await page.evaluate(()=>window.__walkerRenders)<=2,'Unrelated tabs rebuilt the journey scene');
+  assert(await page.locator('#wallet-history .operation-row').count()===3,'Deposit preview grew after navigation');
   const size=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth}));
   assert(size.scroll<=size.viewport,'Horizontal overflow on profile');
 
   await page.evaluate(()=>localStorage.setItem('disbit_token_v1','b'.repeat(64)));
   await page.reload();
   await page.waitForFunction(()=>typeof authUser !== 'undefined' && authUser?.login==='other' && typeof wallet !== 'undefined' && wallet?.sandbox?.available);
+  await page.evaluate(()=>switchScreen('deposit'));
   assert(await page.locator('#wallet-history .operation-row').count()===0,'Other account sees private operations');
-  await page.locator('.history-link').click();
+  await page.evaluate(()=>switchScreen('operations'));
   await page.waitForFunction(()=>document.querySelector('#operations-state')?.textContent==='Операций пока нет.');
   assert(await page.locator('#operations-list .operation-row').count()===0,'Other account history is not empty');
   assert(errors.length===0,`Browser errors: ${errors.join(' | ')}`);

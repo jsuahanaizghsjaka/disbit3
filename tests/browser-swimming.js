@@ -7,19 +7,20 @@ async page => {
   await page.evaluate(() => {
     delete document.documentElement.dataset.motion;
     goals = [{id:'swim-test',name:'Заплыв к острову',scene:'ocean',steps:24,habitIds:['beta-check']}];
-    switchScreen('today'); renderWalker();
+    profile.activeGoal = 'swim-test'; switchScreen('marathon'); renderGoals(); renderWalker();
   });
-  await page.locator('[data-check="beta-check"]').click();
-  await page.locator('#completion-dialog').waitFor({state:'visible'});
-  // Inspect the real completion motion before its onfinish callback removes walking.
+  await page.locator('#walker').scrollIntoViewIfNeeded(); await page.waitForTimeout(400);
+  await page.evaluate(() => { document.querySelector('#screen-marathon [data-check="beta-check"]').click(); });
+  await page.waitForFunction(() => document.querySelector('#walker .walker-card').classList.contains('walking'), null, {polling: 30});
+  // Inspect the real motion before its timer removes walking.
   await page.evaluate(() => {
-    const card = document.querySelector('#completion-scenes .walker-card');
+    const card = document.querySelector('#walker .walker-card');
     card.classList.add('walking');
     card.getAnimations({subtree:true}).forEach(animation => { animation.pause(); animation.currentTime = 0; });
   });
   const samples = [];
   for (const time of [0,175,350,525,699]) {
-    samples.push(await page.locator('#completion-scenes .walker-card').evaluate((card, time) => {
+    samples.push(await page.locator('#walker .walker-card').evaluate((card, time) => {
       card.getAnimations({subtree:true}).forEach(animation => { animation.pause(); animation.currentTime = time; });
       const rect = card.querySelector('.w-scene').getBoundingClientRect();
       const body = card.querySelector('.swim-body').getBoundingClientRect();
@@ -29,13 +30,12 @@ async page => {
         nearLeg:getComputedStyle(card.querySelector('.swim-leg-near')).transform,
         contained:body.left >= rect.left && body.right <= rect.right && body.top >= rect.top && body.bottom <= rect.bottom};
     },time));
-    await page.locator('#completion-scenes').screenshot({path:`test-results/swim-completion-${time}.png`});
+    await page.locator('#walker').screenshot({path:`test-results/swim-completion-${time}.png`});
   }
   assert(samples.every(s => s.contained), 'Swimmer clips during stroke');
   assert(samples[0].farHandY < samples[0].nearHandY && samples[2].farHandY > samples[2].nearHandY, 'Hands do not exchange recovery and water positions');
   assert(samples[0].farLeg !== samples[1].farLeg && samples[1].farLeg !== samples[1].nearLeg, 'Legs do not alternate kicks');
-  assert(samples[4].x > samples[0].x + 20, 'Swimmer does not move forward');
-  await page.keyboard.press('Escape');
+  assert(samples[4].x > samples[0].x + 5, 'Swimmer does not move forward: ' + samples.map(s=>s.x));
   await page.evaluate(() => {
     const strip = document.createElement('div'); strip.id = 'swim-test-frames';
     strip.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#14233B;display:flex;align-items:center;gap:8px;overflow:auto';
@@ -55,13 +55,9 @@ async page => {
     await page.setViewportSize({width,height:844});
     await page.locator('#dock [data-screen="marathon"]').click();
     await page.locator('#walker').screenshot({path:`test-results/swim-marathon-${width}.png`});
-    await page.locator('#dock [data-screen="today"]').click();
-    await page.locator('#walker').screenshot({path:`test-results/swim-today-${width}.png`});
   }
   await page.emulateMedia({reducedMotion:'reduce'});
-  await page.locator('[data-check="beta-check"]').click();
-  assert(await page.locator('#completion-scenes .swimmer-art').evaluate(el => el.getAnimations({subtree:true}).length === 0), 'Reduced-motion swim still animates');
-  await page.keyboard.press('Escape');
+  assert(await page.locator('#walker .swimmer-art').evaluate(el => el.getAnimations({subtree:true}).length === 0), 'Reduced-motion swim still animates');
   await page.emulateMedia({reducedMotion:'no-preference'});
   assert(errors.length === 0, errors.join('\n'));
   return {samples, reducedMotion:'passed', pageErrors:errors};

@@ -20,13 +20,13 @@ async page => {
   await page.locator('#dock [data-screen="friends"]').click();
   for(const width of [1280,390,320]){
     await page.setViewportSize({width,height:844});
-    await page.locator('.friend-request').waitFor();
+    await page.locator('[data-accept]').first().waitFor();
     const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);
     if(overflow)throw Error('Horizontal overflow at '+width);
     await page.screenshot({path:'test-results/security-friends-'+width+'.png'});
   }
-  await page.locator('.friend-request').getByRole('button',{name:'Принять',exact:true}).click();
-  await page.waitForFunction(()=>document.querySelectorAll('.friend-request').length===0);
+  await page.locator('[data-accept]').first().click();
+  await page.waitForFunction(()=>document.querySelectorAll('[data-accept]').length===0);
   if(errors.length)throw Error(errors.join('\n'));
   console.log('PASS: literal XSS payload, request consent, desktop/390/320 layout, no console errors');
 }

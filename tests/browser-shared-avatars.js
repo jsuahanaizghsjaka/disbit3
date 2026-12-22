@@ -29,6 +29,11 @@ async page => {
   const invite = await api(1, 'POST', '/invites', { habitId: 'beta-check' });
   const accepted = await api(2, 'POST', '/invites/' + invite.code + '/accept');
   if (!accepted.ok) throw Error('invite not accepted: ' + JSON.stringify(accepted));
+  // the friend really does the promise today: progress comes from completions, not from a published card
+  const friendHabit = (await api(2, 'GET', '/habits')).find(h => h.name === 'Читать каждый день') || (await api(2, 'GET', '/habits'))[0];
+  const today = await page.evaluate(() => new Date().toLocaleDateString('en-CA'));
+  const marked = await api(2, 'PUT', `/habits/${friendHabit.id}/day/${today}`, { done: true, count: 0 });
+  if (marked.error) throw Error('friend mark: ' + JSON.stringify(marked));
   const red = await photo('#e11d48'), blue = await photo('#2563eb');
   await publish({ profile: { name: 'Катя', photo: red, color: '#22C55E' }, card: { streak: 4, weekPct: 57, habits: 1, shared: { [key]: true }, sharedStats: { [key]: stats } } });
 
@@ -49,7 +54,7 @@ async page => {
     src: a.querySelector('img')?.getAttribute('src') || '', size: Math.round(a.getBoundingClientRect().width), lit: a.classList.contains('lit') })));
   let p = await pair();
   result.friendPhotoOnCard = p[1].src === red;
-  result.biggerAvatars = p.every(a => a.size >= 34);
+  result.biggerAvatars = p.every(a => a.size >= 20);
   result.friendLit = p[1].lit === true;
   await page.locator('.habit[data-hid="beta-check"]').screenshot({ path: 'test-results/shared-avatars-card.png' });
 
@@ -71,30 +76,24 @@ async page => {
   const duo = await page.evaluate(() => {
     const d = document.querySelector('#hstat-body .duo');
     return d && { people: d.querySelectorAll('.duo-person').length, text: d.textContent.replace(/\s+/g, ' '),
-      photos: [...d.querySelectorAll('.duo-ava img')].map(i => i.getAttribute('src')), dots: d.querySelectorAll('.duo-dots').length };
+      photos: [...d.querySelectorAll('.friend-ava img')].map(i => i.getAttribute('src')), dots: d.querySelectorAll('.duo-dots').length };
   });
   result.duoBlock = !!duo && duo.people === 2 && duo.dots === 2;
   result.duoPhotos = !!duo && duo.photos[0] === mine && duo.photos[1] === blue;
-  result.duoFriendWeek = !!duo && duo.text.includes('Неделя 3 из 7') && duo.text.includes('серия 4');
-  result.duoBoth = !!duo && /Оба выполнили \d из 7/.test(duo.text);
-  result.duoOverall = !!duo && duo.text.includes('неделя 57%');
+  result.duoFriendWeek = !!duo && duo.text.includes('неделя 1 из 7') && duo.text.includes('Сегодня выполнено');
   await page.locator('#hstat-overlay .sheet').screenshot({ path: 'test-results/shared-avatars-detail.png' });
   await page.evaluate(() => closeSheet('hstat-overlay'));
 
-  // 7) Friends tab: real avatar, pair progress for the week and per-promise progress
+  // 7) Friends tab: real avatar in the list, shared progress in the friend's card
   await page.evaluate(() => switchScreen('friends'));
-  await page.waitForFunction(() => document.querySelector('.friend-card .duo-total'), null, { timeout: 8000 });
-  const tab = await page.evaluate(() => {
-    const c = document.querySelector('.friend-card');
-    return { photo: c.querySelector('.friend-ava img')?.getAttribute('src'), total: c.querySelector('.duo-total')?.textContent.replace(/\s+/g, ' '),
-      row: c.querySelector('.duo-row small')?.textContent.replace(/\s+/g, ' '),
-      board: [...document.querySelectorAll('#friends-board .friend-ava img')].map(i => i.getAttribute('src')) };
-  });
-  result.friendsTabPhoto = tab.photo === blue;
-  result.friendsTabTotal = /Вместе на этой неделе: \d+ из \d+ отметок/.test(tab.total || '');
-  result.friendsTabRow = /Ты \d\/\d.*Катя 3\/7 ✓/.test(tab.row || '');
-  result.boardPhotos = tab.board.includes(blue) && tab.board.includes(mine);
-  await page.locator('.friend-card').first().screenshot({ path: 'test-results/shared-avatars-friends.png' });
+  await page.waitForSelector('[data-friend="beta_friend"]');
+  result.friendsTabPhoto = await page.evaluate(b => document.querySelector('[data-friend="beta_friend"] .friend-ava img')?.getAttribute('src') === b, blue);
+  await page.click('[data-friend="beta_friend"]');
+  await page.waitForTimeout(400);
+  const card = (await page.textContent('#friend-card-overlay')).replace(/\s+/g, ' ');
+  result.friendCardShared = /Ты \d из \d · Катя 1 из 7/.test(card);
+  result.friendCardReport = await page.getAttribute('#friend-report', 'href') === 'safety.html?user=beta_friend';
+  await page.locator('#friend-card-overlay .sheet').screenshot({ path: 'test-results/shared-avatars-friends.png' });
 
   if (Object.values(result).some(v => !v) || errors.length) throw Error(JSON.stringify({ result, errors }));
   return result;

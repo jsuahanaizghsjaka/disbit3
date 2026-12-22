@@ -3,30 +3,25 @@ async page => {
   const errors=[]; page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:3399/');
   const result=await page.evaluate(() => {
-    habits=[{id:'synthetic-habit',name:'Тест',goal:{type:'check'},
+    habits=[{id:'synthetic-habit',name:'Тест',goal:{type:'check'},schedule:[0,1,2,3,4,5,6],
       history:{'2026-01-01':true,'2026-01-02':'skip','2026-01-03':'min'},counts:{}}];
     goals=[
       {id:'finished',name:'Завершённый',steps:2,startedAt:'2026-01-01',habitIds:['synthetic-habit']},
       {id:'manual',name:'Ручной',progress:30},
-      {id:'in-progress',name:'Текущий',steps:10,startedAt:'2026-01-01',habitIds:['synthetic-habit']}
+      {id:'in-progress',name:'Текущий',steps:10,startedAt:'2026-01-01',habitIds:['synthetic-habit']},
+      {id:'other',name:'Второй',steps:20,startedAt:'2026-01-01',habitIds:['synthetic-habit']}
     ];
     profile.activeGoal='in-progress';
-    const reference=goals.map(g=>({id:g.id,pct:goalPct(g)})).sort((a,b)=>(a.pct>=100)-(b.pct>=100));
-    const original=stepsDone; let calls=0;
-    stepsDone=(...args)=>{calls++;return original(...args)};
-    try {
-      renderGoals();
-      const rows=[...document.querySelectorAll('#goal-list .goal-row')];
-      const actual=rows.map(row=>({id:row.querySelector('[data-gedit]').dataset.gedit,pct:Number(row.querySelector('.g-pct').textContent.replace('%',''))}));
-      const firstCalls=calls;
-      const selected=!!document.querySelector('#goal-list .selected-route [data-gselect="in-progress"][aria-pressed="true"]');
-      habits[0].history['2026-01-04']=true;
-      calls=0; renderGoals();
-      const refreshed=document.querySelector('[data-gedit="in-progress"]').closest('.goal-row').querySelector('.g-pct').textContent==='30%';
-      return {reference,actual,firstCalls,selected,refreshed,secondCalls:calls};
-    } finally {stepsDone=original;}
+    renderGoals();
+    const ids=(list,attr)=>[...document.querySelectorAll(`#${list} [data-${attr}]`)].map(b=>b.dataset[attr]);
+    const groups={others:ids('goal-list','gselect'),finished:ids('finished-list','gresult'),manual:document.querySelectorAll('#manual-list .manual-goal').length};
+    const before=document.querySelector('[data-gselect="other"] small').textContent;
+    habits[0].history['2026-01-04']=true; renderGoals();
+    const after=document.querySelector('[data-gselect="other"] small').textContent;
+    return {groups,active:activeJourney().id,before,after};
   });
-  if(JSON.stringify(result.reference)!==JSON.stringify(result.actual)||result.firstCalls!==2||result.secondCalls!==2||!result.selected||!result.refreshed||errors.length)
-    throw Error(JSON.stringify({result,errors}));
+  const ok=JSON.stringify(result.groups)===JSON.stringify({others:['other'],finished:['finished'],manual:1})
+    && result.active==='in-progress' && result.before.includes('2 из 20') && result.after.includes('3 из 20');
+  if(!ok||errors.length) throw Error(JSON.stringify({result,errors}));
   return {ok:true,...result};
 }

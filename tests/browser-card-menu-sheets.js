@@ -22,7 +22,6 @@ async page => {
   }, id);
   const fromMenu = async (item, overlay) => {
     await page.evaluate(() => openHabitStats('beta-check'));
-    await page.click('#hstat-menu-btn');
     await page.click('#' + item);
     await page.waitForTimeout(500);
     const top = await onTop(overlay);
@@ -33,13 +32,14 @@ async page => {
   };
 
   const result = {};
-  result.inviteOnTop = await fromMenu('hstat-invite', 'invite-overlay');
   result.buddyOnTop = await fromMenu('hstat-buddy', 'buddy-overlay');
 
   // closing the invite returns to the card, which is still open underneath
   await page.evaluate(() => openHabitStats('beta-check'));
-  await page.click('#hstat-menu-btn');
-  await page.click('#hstat-invite');
+  await page.click('#hstat-buddy');
+  await page.click('#buddy-invite');
+  await page.waitForTimeout(400);
+  result.inviteOnTop = await onTop('invite-overlay');
   await page.waitForTimeout(400);
   await page.click('#invite-close');
   await page.waitForTimeout(400);

@@ -78,7 +78,7 @@ async function run(file) {
       const mail = new Promise(resolve => {receive = resolve;});
       server.on('message', event => { if (event.type === 'mail') receive(event.mail); });
       await page.getByRole('link',{name:'Профиль',exact:true}).click();
-      await page.getByText('Настройки',{exact:true}).filter({visible:true}).first().click();
+      await page.locator('[data-go="account"]').click();
       await page.locator('#profile-password').click();
       await page.locator('#reset-submit').click();
       const message = await withTimeout(mail, 8000);
@@ -92,7 +92,7 @@ async function run(file) {
     const shot = `test-results/fail-${p.name}.png`;
     await page?.screenshot({ path: shot }).catch(() => {});
     const where = (String(error.message).match(/waiting for (locator\([^)]*\)|getBy[^)]*\))/) || [])[1] || '';
-    return { file, status: 'FAIL', detail: String(error.message).split('\n')[0].slice(0, 300) + (where ? ' @ ' + where : '') + ' (снимок: ' + shot + ')' };
+    return { file, status: 'FAIL', detail: String(error.message).split('\n').slice(0,2).join(' ').slice(0, 300) + (where ? ' @ ' + where : '') + ' (снимок: ' + shot + ')' };
   } finally { await browser?.close(); server.kill(); }
 }
 

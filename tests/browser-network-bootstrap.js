@@ -24,9 +24,9 @@ async page => {
   if (early >= 1900) throw new Error(`Habits waited for the delayed wallet: ${early}ms`);
   await page.waitForFunction(() => !supportSyncBusy && authUser?.login === 'tester');
   const first = name => events.find(e => e.path === name)?.at;
-  const auth = first('auth/me'), habit = first('habits'), charge = first('charges'), state = first('state'), friends = first('friends'), walletAt = first('wallet');
-  if (!auth || !habit || !charge || !state || !friends || !walletAt) throw new Error('Missing expected bootstrap request');
-  if (Math.max(habit, charge, state, friends, walletAt) - Math.min(habit, charge, state, friends, walletAt) > 800) throw new Error('Independent reads were not started together');
+  const auth = first('auth/me'), habit = first('habits'), state = first('state'), friends = first('friends'), walletAt = first('wallet');
+  if (!auth || !habit || !state || !friends || !walletAt) throw new Error('Missing expected bootstrap request');
+  if (Math.max(habit, state, friends, walletAt) - Math.min(habit, state, friends, walletAt) > 800) throw new Error('Independent reads were not started together');
   if (errors.length) throw new Error(errors.join(' | '));
   return { habitsVisibleMs: early, walletDelayMs: 2000, parallelReads: true, browserErrors: errors.length };
 }

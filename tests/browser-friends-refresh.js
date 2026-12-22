@@ -3,9 +3,9 @@ async page => {
   const errors=[]; page.on('pageerror', e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:3399/');
   const result=await page.evaluate(async()=>{
-    const original=apiCallStrict, oldRender=renderFriends, oldBoard=renderFriendsBoard;
+    const original=apiCallStrict, oldRender=renderFriends;
     let calls=0;
-    renderFriends=()=>{}; renderFriendsBoard=()=>{};
+    renderFriends=()=>{};
     apiCallStrict=async()=>({me:authUser.login,friends:[{login:'friend-'+(++calls)}]});
     try {
       setAuth('synthetic-a',{login:'a'});
@@ -25,7 +25,7 @@ async page => {
       await pendingAdd;
       const staleMutationIgnored=serverFriends.length===0 && myLogin===null;
       return {cached,forced,isolated,newOwner,staleMutationIgnored};
-    } finally {apiCallStrict=original;renderFriends=oldRender;renderFriendsBoard=oldBoard;}
+    } finally {apiCallStrict=original;renderFriends=oldRender;}
   });
   if(Object.values(result).some(v=>!v)||errors.length) throw Error(JSON.stringify({result,errors}));
   return {ok:true,...result};

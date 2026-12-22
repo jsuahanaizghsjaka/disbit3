@@ -24,7 +24,7 @@ async page => {
   const results = [];
   for (const width of [360, 390, 1280]) {
     await page.setViewportSize({width, height:900});
-    await page.evaluate(() => openAddSheet());
+    await page.evaluate(() => { openAddSheet(); document.getElementById('more-step').open = true; });
     await page.locator('#goal-type [data-goal="count"]').click();
     const spacing = await page.evaluate(() => {
       const segment = document.getElementById('goal-type').getBoundingClientRect();
@@ -37,7 +37,8 @@ async page => {
     await page.locator('#goal-type [data-goal="check"]').click();
     assert(!(await page.locator('#count-fields').isVisible()), 'Counter fields visible for check goal');
     await page.evaluate(() => closeSheet('add-overlay'));
-    await page.locator('#dock [data-screen="today"]').click();
+    await page.locator('#dock [data-screen="marathon"]').click();
+    await page.evaluate(() => { profile.activeGoal = goals.find(g => g.scene === 'ocean').id; renderGoals(); renderWalker(); });
     await page.locator('#walker [data-scene="ocean"]').scrollIntoViewIfNeeded();
     const bounds = await page.locator('#walker [data-scene="ocean"]').evaluate(card => {
       const scene = card.querySelector('.w-scene').getBoundingClientRect();
@@ -78,7 +79,7 @@ async page => {
   });
   assert(routeBounds.length === 0, `Enlarged traveler clipped: ${JSON.stringify(routeBounds)}`);
   await page.locator('#walker').screenshot({path:'test-results/traveler-marathon-large.png'});
-  await page.locator('#dock [data-screen="today"]').click();
+  await page.evaluate(() => { profile.activeGoal = goals.find(g => g.scene === 'desert').id; renderGoals(); renderWalker(); });
   const desert = page.locator('#walker [data-scene="desert"]');
   await desert.scrollIntoViewIfNeeded();
   await desert.evaluate(card => card.classList.add('walking'));

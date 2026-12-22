@@ -53,7 +53,7 @@ function todayActionHtml(h) {
   const last = !done && isLastChance(h) ? '<p class="is-gold">Сегодня последний шанс сохранить серию</p>' : '';
   const error = habitMarkErrors.get(h.id);
   return `<section class="detail-today"><div><b>${title}</b><p>${escapeHtml(meta)}</p>${last}${
-    terms ? `<p class="hint">${escapeHtml(depositExplanation(terms))}</p>` : ''}</div>${actions}${
+    activeMoneyTerms(h) ? `<p class="hint">${escapeHtml(depositExplanation(terms))}</p>` : ''}</div>${actions}${
     error ? `<p class="habit-error" role="alert">${escapeHtml(error)}</p>` : ''}</section>`;
 }
 

@@ -14,40 +14,34 @@ async page => {
   });
   await page.reload();await page.waitForFunction(()=>myLogin==='beta_tester'&&!supportSyncBusy&&wallet);
   await page.setViewportSize({width:390,height:844});
-  await page.evaluate(()=>{switchScreen('profile');document.getElementById('profile-settings').open=true;});
-  await page.getByRole('button',{name:'Напоминания',exact:true}).click();
+  await page.evaluate(()=>{switchScreen('settings');});
   assert(await page.locator('#notif-browser').isVisible(),'Browser must explain reminder availability');
   assert(await page.locator('#notif-block').isHidden(),'Browser showed native controls');
   passed.push('platform availability');
-  await page.locator('.stack-back').click();await page.getByRole('button',{name:'Оформление и движение',exact:true}).click();
+  
   await page.locator('#set-motion').selectOption('reduce');
   assert(await page.evaluate(()=>reducedMotion()&&document.documentElement.dataset.motion==='reduce'),'App reduction not applied');
   await page.reload();await page.waitForFunction(()=>!supportSyncBusy&&wallet);
   assert(await page.locator('#set-motion').inputValue()==='reduce','Motion preference lost');
-  await page.evaluate(()=>document.getElementById('profile-settings').open=true);
-  await page.getByRole('button',{name:'Оформление и движение',exact:true}).click();
+  await page.evaluate(()=>switchScreen('settings'));
+  
   await page.locator('#set-motion').selectOption('system');
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.waitForFunction(()=>document.documentElement.dataset.motion==='reduce');
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.waitForFunction(()=>document.documentElement.dataset.motion==='full');passed.push('persisted motion and system priority');
-  await page.locator('.stack-back').click();await page.getByRole('button',{name:'Обещания и итог дня',exact:true}).click();
+  
   await page.locator('#set-offday').click();const offday=await page.evaluate(()=>settings.showOffday);
   assert(await page.locator('#set-offday').getAttribute('aria-checked')===String(offday),'Offday switch mismatch');passed.push('offday setting');
-  await page.locator('.stack-back').click();await page.getByRole('button',{name:'Блокировка приложений',exact:true}).click();
-  await page.locator('#capability-open').click();
-  assert(await page.locator('.capability-steps li').count()===5,'Missing native flow states');
-  for(const state of ['permission','active','finished','revoked','choose']) {
-    await page.locator(`[data-capability="${state}"]`).click();
-    assert(await page.locator('#capability-state-action').isDisabled(),'Preview enabled a native action');
-  }
-  await page.screenshot({path:'test-results/support-capability.png',fullPage:true});
+  
+  assert(await page.locator('#capability-note').isHidden(),'Browser must not offer phone blocking');
+  await page.evaluate(()=>{const b=document.getElementById('capability-open');document.getElementById('capability-note').hidden=false;b.focus();b.click();});
   await page.keyboard.press('Tab');
   assert(await page.evaluate(()=>document.getElementById('capability-overlay').contains(document.activeElement)),'Focus escaped sheet');
   await page.keyboard.press('Escape');await page.locator('#capability-overlay').waitFor({state:'hidden'});
   assert(await page.evaluate(()=>document.activeElement.id==='capability-open'),'Close lost trigger focus');passed.push('unavailable flow and keyboard');
   // Native adapter is mocked, no real device permissions or notifications are used.
-  await page.locator('.stack-back').click();await page.getByRole('button',{name:'Напоминания',exact:true}).click();
+  
   await page.evaluate(()=>{
     settings.notif={on:false,morning:'09:00',evening:'21:00',eveningOn:true};
     window.savedNotifPlugin=notifPlugin;window.permissionRequests=0;window.scheduledItems=[];
@@ -71,7 +65,7 @@ async page => {
   assert(await page.evaluate(()=>!notifCfg().on),'Revoked permission remained enabled');
   await page.evaluate(()=>{notifPlugin=savedNotifPlugin;clearTimeout(notifTimer);renderNotifSettings();});
   passed.push('notification denial, time, revoke');
-  await page.evaluate(()=>{document.getElementById('profile-data').open=true;});
+  await page.evaluate(()=>{switchScreen('account');});
   const downloadPromise=page.waitForEvent('download');await page.locator('#btn-export').click();
   const download=await downloadPromise;await download.saveAs('test-results/support-export.json');
   assert(download.suggestedFilename().endsWith('.json'),'Export missing');passed.push('JSON download');
@@ -100,6 +94,7 @@ async page => {
   await page.setViewportSize({width:390,height:844});
   await page.locator('.toast').waitFor({state:'hidden'});
   await page.screenshot({path:'test-results/support-settings.png',fullPage:true});passed.push('responsive settings');
+  await page.evaluate(()=>switchScreen('help'));
   await page.locator('a[href="privacy.html?from=profile"]').click();
   assert(await page.locator('h1').textContent()==='Политика обработки персональных данных','Document missing');
   assert((await page.locator('p.edition').textContent()).includes('17 ноября 2026'),'Edition date missing');
@@ -115,7 +110,7 @@ async page => {
   try {
     await local.addInitScript(()=>localStorage.setItem('disbit_intro_v1','1'));
     await local.goto('http://localhost:3337/#profile');
-    await local.evaluate(()=>{authGateActive=false;closeSheet('auth-overlay');document.getElementById('profile-data').open=true;});
+    await local.evaluate(()=>{authGateActive=false;closeSheet('auth-overlay');switchScreen('account');});
     const backup={app:'disbit',version:5,habits:[{id:'local-proof',name:'Локальная прогулка',icon:'svg:i-h-run',color:'#36C58A',goal:{type:'check'},stake:{mode:'money',amount:0},schedule:[0,1,2,3,4,5,6],history:{},counts:{}}],ledger:[],friends:[],goals:[{id:'local-goal',name:'Путь к морю',steps:5,habitIds:['local-proof'],scene:'desert',progress:0}],rewards:[],backlog:[],profile:{name:'Локальный путешественник',bit:42,owned:['gear:hat'],gear:'hat'},settings:{theme:'blue',showOffday:false,motion:'reduce'}};
     const startImport=async text=>local.evaluate(text=>{window.restoreDone=importData(new File([text],'restore.json',{type:'application/json'}));},text);
     await startImport(JSON.stringify(backup));await local.locator('#confirm-dialog [value="cancel"]').click();await local.evaluate(()=>restoreDone);

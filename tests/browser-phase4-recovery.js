@@ -5,7 +5,7 @@ async page => {
  const result=await page.evaluate(async()=>{
   const assert=(x,m)=>{if(!x)throw Error(m);};
   const oldMedia=navigator.mediaDevices.getUserMedia;
-  const oldApi=apiCallStrict,oldConfirm=window.confirm;
+  const oldApi=apiCallStrict,oldConfirm=confirmAction;
   const canvas=document.createElement('canvas');canvas.width=16;canvas.height=16;
   const streams=[];
   try {
@@ -23,11 +23,13 @@ async page => {
    proofHabit=null;
    authToken='a'.repeat(64);stateRemoteVersion='100';stateSyncConflict=false;
    profile.name='Local unsynced';
-   apiCallStrict=async()=>({error:'conflict',status:409});
+   // The same field differs here and on the server: only then the person is asked.
+   saveStateBase('99',{...JSON.parse(JSON.stringify(stateBlob())),profile:{...profile,name:'Base'}});
+   apiCallStrict=async(method)=>method==='GET'?{updatedAt:'101',data:{...JSON.parse(JSON.stringify(stateBlob())),profile:{...profile,name:'Other device'}}}:{error:'conflict',status:409};
    scheduleStatePush();await new Promise(r=>setTimeout(r,1100));
    assert(stateSyncConflict,'conflict not surfaced');
    assert(profile.name==='Local unsynced','local state overwritten');
-   window.confirm=()=>false;
+   confirmAction=async()=>false;
    await document.querySelector('#connection-state button').onclick();
    assert(stateSyncConflict&&profile.name==='Local unsynced','cancel lost local copy');
    const snapshot=DisbitPerf.snapshot();
@@ -35,7 +37,7 @@ async page => {
    assert(!JSON.stringify(snapshot).includes(authToken),'diagnostics token leak');
    return {denialRetry:true,threeCameraCycles:true,conflictPreservesLocal:true,cancelPreservesLocal:true,diagnostics:true};
   } finally {
-   navigator.mediaDevices.getUserMedia=oldMedia;apiCallStrict=oldApi;window.confirm=oldConfirm;
+   navigator.mediaDevices.getUserMedia=oldMedia;apiCallStrict=oldApi;confirmAction=oldConfirm;
    streams.forEach(s=>s.getTracks().forEach(t=>t.stop()));clearTimeout(statePushTimer);
   }
  });
