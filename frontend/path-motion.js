@@ -145,7 +145,8 @@ function enhanceHoldButton(button, enabled = true) {
     timer = setTimeout(commit, 1000);
   }
   button.addEventListener('click', event => {
-    if (active && !bypass && event.detail !== 0) { event.preventDefault(); event.stopImmediatePropagation(); hint.setAttribute('role', 'status'); }
+    if (active && !bypass && event.detail !== 0) { event.preventDefault(); event.stopImmediatePropagation(); hint.setAttribute('role', 'status');
+      if (button.id === 'btn-save' || button.id === 'proof-send') toast('Удерживай кнопку 1 секунду'); }
   }, true);
   button.addEventListener('pointerdown', event => {
     if (!active || event.button !== 0 || button.disabled) return;
@@ -409,7 +410,7 @@ function syncJourneyWheels() {
   for (const id of ['g-deadline', 'g-steps']) {
     const input = document.getElementById(id), button = document.getElementById(id + '-wheel');
     if (!button) continue;
-    button.textContent = id === 'g-deadline' ? (input.value ? formatDay(input.value) : 'Без срока') : `${input.value || 0} шагов`;
+    button.textContent = id === 'g-deadline' ? (input.value ? formatDay(input.value) : 'Без срока') : `${input.value || 0} ${plural(Number(input.value) || 0, 'шаг', 'шага', 'шагов')}`;
     button.setAttribute('aria-label', `${id === 'g-deadline' ? 'Срок марафона' : 'Шагов до финиша'}: ${button.textContent}. Выбрать прокруткой`);
   }
 }

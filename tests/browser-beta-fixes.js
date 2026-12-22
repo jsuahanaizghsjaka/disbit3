@@ -33,7 +33,7 @@ async page => {
     await page.locator('[data-wheel-cancel]').click();assert(await page.locator('#g-steps').inputValue()==='30','Cancel changed steps');
     await page.locator('#g-steps-wheel').click();
     await page.getByRole('spinbutton',{name:'Шаги',exact:true}).press('ArrowDown');
-    await page.locator('[data-wheel-apply]').click();assert(await page.locator('#g-steps-wheel').textContent()==='31 шагов','Wheel label stale');
+    await page.locator('[data-wheel-apply]').click();assert(await page.locator('#g-steps-wheel').textContent()==='31 шаг','Wheel label stale');
     await page.locator('#g-deadline-wheel').click();await page.locator('[data-wheel-apply]').click();
     await page.locator('#g-deadline-wheel').click();await page.locator('[data-wheel-clear]').click();
     assert(await page.locator('#g-deadline').inputValue()==='','Clear deadline');

@@ -1,0 +1,48 @@
+name: Disbit Android candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase0-stabilization]
+    paths:
+      - 'android/app/build.gradle'
+      - '.github/workflows/android-candidate.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/check-release.mjs
+      - run: npx --no-install cap sync android
+      - name: Assemble unsigned release and run unit tests
+        working-directory: android
+        run: |
+          test ! -f keystore.properties
+          bash gradlew --no-daemon :app:assembleRelease :app:testDebugUnitTest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: disbit-unsigned-release
+          path: android/app/build/outputs/apk/release/*-unsigned.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Build separately installable QA package
+        working-directory: android
+        run: bash gradlew --no-daemon -PblockingQa :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: disbit-qa-debug
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7

@@ -217,6 +217,7 @@ test('бот: отметка кнопкой идемпотентна и совп
   const buttons = h.fake.sent().at(-1).params.reply_markup.inline_keyboard.flat();
   const done = buttons.find(b => b.callback_data?.startsWith('d|') && /Бег/.test(b.text));
   await h.webhook(press(USER_A, done.callback_data));
+  assert.deepEqual(h.fake.calls.filter(c=>['answerCallbackQuery','editMessageText'].includes(c.method)).map(c=>c.method),['answerCallbackQuery','editMessageText']);
   const row = h.db.prepare("SELECT done,minimum FROM completions WHERE habit_id='bot-run' AND day=?").get(day);
   assert.deepEqual({ ...row }, { done: 1, minimum: 0 });
   assert.ok(h.fake.calls.some(c => c.method === 'answerCallbackQuery' && c.params.text === 'Отмечено'));
@@ -271,7 +272,9 @@ test('бот: /stats, /invite, /remind, /stop, /help; группы игнори�
 
   await h.webhook(update(USER_A, '/remind'));
   const settings = h.fake.sent().at(-1).params.reply_markup.inline_keyboard.flat();
+  h.fake.clear();
   await h.webhook(press(USER_A, settings.find(b => b.text === '10:00').callback_data));
+  assert.deepEqual(h.fake.calls.slice(0,2).map(c=>c.method),['answerCallbackQuery','editMessageText']);
   assert.equal(h.tg.linkByUser(anya).remind_time, '10:00');
   await h.webhook(press(USER_A, 'r|f|evening'));
   assert.equal(h.tg.linkByUser(anya).notify_evening, 0);
@@ -433,6 +436,26 @@ test('расписание: итог дня уходит после полуно
   assert.equal(h.bot.schedulerTick(msk(day, '00:25')), 0);
   const kinds = h.db.prepare("SELECT kind FROM telegram_outbox").all().map(r => r.kind);
   assert.ok(kinds.includes('summary'));
+  const summary = JSON.parse(h.db.prepare("SELECT payload FROM telegram_outbox WHERE kind='summary' AND user_id=?").get(anya).payload);
+  const [open, inChat] = summary.reply_markup.inline_keyboard.flat();
+  assert.equal(open.web_app.url, 'https://disbit.ru/tg/?startapp=day_' + yesterday);
+  assert.equal(inChat.callback_data, 'day|' + yesterday);
+  const auth = await (await h.call('POST','/api/auth/telegram',{initData: signA()})).json();
+  const url = '/api/telegram/start-param?p=day_' + yesterday;
+  assert.equal((await h.call('GET',url)).status,401);
+  const report = await (await h.call('GET',url,undefined,auth.token)).json();
+  assert.equal(report.day, yesterday);
+  assert.ok(report.rows.some(r => r.name === 'Зарядка' && r.done));
+  assert.equal(h.bot.savedSummary(80,yesterday),null);
+  h.fake.clear();
+  await h.webhook(press(USER_A,inChat.callback_data));
+  assert.equal(h.fake.calls[0].method,'answerCallbackQuery');
+  assert.match(h.fake.sent().at(-1).params.text,/Зарядка/);
+  const group = press(USER_A,inChat.callback_data);
+  group.callback_query.message.chat.type = 'group';
+  h.fake.clear();
+  await h.webhook(group);
+  assert.equal(h.fake.sent().length,0);
   assert.ok(kinds.includes('streak'));
   const streak = JSON.parse(h.db.prepare("SELECT payload FROM telegram_outbox WHERE kind='streak'").get().payload);
   assert.match(streak.text, /Серия 7/);
@@ -484,4 +507,35 @@ test('токен бота и подпись не попадают в ответ�
   const text = await response.text();
   assert.ok(!text.includes(h.BOT_TOKEN));
   assert.ok(!text.includes('initData'));
+});
+
+test('бот: приглашение из /start открывается через подписанный startapp', async () => {
+  h.fake.clear();
+  await h.webhook(update(USER_A, '/start inv_tok123456789'));
+  const button = h.fake.calls.find(c => c.method === 'sendPhoto').params.reply_markup.inline_keyboard[0][0];
+  assert.equal(button.url, 'https://t.me/disbit_test_bot/app?startapp=inv_tok123456789');
+});
+
+test('Оспорить: переход только к своей операции, помощь без запуска WebView', async () => {
+  const id = crypto.randomUUID(), day = today(anya);
+  h.bot.notifyPenalty(anya,{day,habitName:'Тест',rubles:100,penaltyId:id});
+  const payload = JSON.parse(h.db.prepare('SELECT payload FROM telegram_outbox WHERE idem_key=?').get('penalty:'+anya+':'+id).payload);
+  const [open,help] = payload.reply_markup.inline_keyboard.flat();
+  assert.equal(open.web_app.url,'https://disbit.ru/tg/?startapp=pn_'+id);
+  const count = () => h.db.prepare('SELECT count(*) n FROM money_ledger').get().n;
+  const before = count();
+  h.fake.clear();
+  await h.webhook(press(USER_A,help.callback_data));
+  assert.equal(h.fake.calls[0].method,'answerCallbackQuery');
+  assert.match(h.fake.calls[0].params.text,/disbitx1@gmail/);
+  assert.equal(count(),before);
+  h.db.prepare("INSERT INTO money_terms(id,user_id,habit_id,effective_day,schedule,week_target,goal_type,goal_target,amount,recipient,agreement_version,agreement_hash) VALUES(?,?,?,?,'[0,1,2,3,4,5,6]',0,'check',1,10000,'creators','fixture',?)").run(id,anya,'bot-run',day,'a'.repeat(64));
+  h.db.prepare("INSERT INTO money_penalties(id,user_id,habit_id,day,terms_id,amount,status,reason) VALUES(?,?,'bot-run',?,?,10000,'paid','fixture')").run(id,anya,day,id);
+  const get = async initData => {
+    const a=await (await h.call('POST','/api/auth/telegram',{initData})).json();
+    return (await h.call('GET','/api/telegram/start-param?p=pn_'+id,undefined,a.token)).json();
+  };
+  assert.equal((await get(signA())).amount,10000);
+  assert.equal((await get(h.sign({id:4001,first_name:'Егор'}))).kind,'none');
+  assert.equal(count(),before);
 });

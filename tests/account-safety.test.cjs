@@ -69,7 +69,7 @@ test('financial deletion preserves settled ledger and queues unresolved balance'
 });
 test('account deletion checks password, deletes media/data/sessions, preserves another user',async()=>{
  const db=new DatabaseSync(path.join(dir,'test.db'));
- const day=new Date().toLocaleDateString('en-CA');
+ const day=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Moscow'});
  db.prepare('INSERT INTO habits(id,user_id,name,created_day) VALUES(?,?,?,?)').run('delete-proof',1,'Proof',day);
  const upload=await fetch(base+'/proofs?habitId=delete-proof&day='+day+'&type=photo',{method:'POST',headers:{Authorization:'Bearer '+'1'.repeat(64),'Content-Type':'image/png'},body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')});
  assert.equal(upload.status,201);const proof=await upload.json();assert.equal(readdirSync(path.join(dir,'proofs')).length,1);

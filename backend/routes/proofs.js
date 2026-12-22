@@ -97,6 +97,15 @@ router.post('/skip', authRequired, (req, res) => {
 /* -------- загрузка пруфа (сырые байты) --------
    POST /api/proofs?habitId=..&day=YYYY-MM-DD&type=photo|video&name=..
    тело = байты медиа, Content-Type = image/* | video/* */
+// Validated upload reached the service but a technical fault prevented recording.
+function recordUploadFailure(userId,habitId,day,reason) {
+  try {
+    db.prepare(`INSERT INTO money_proof_incidents(terms_id,day,reason)
+      SELECT id,?,? FROM money_terms WHERE user_id=? AND habit_id=? AND effective_day<=?
+      ORDER BY effective_day DESC LIMIT 1 ON CONFLICT(terms_id,day) DO NOTHING`)
+      .run(day,reason,userId,habitId,day);
+  } catch { console.error('[proofs] incident storage unavailable; manual reconciliation required'); }
+}
 router.post('/', authRequired,
   requestLimit('proof-user', 30, 60*60000, req => req.userId),
   requestLimit('proof-ip', 120, 60000),
@@ -135,6 +144,10 @@ router.post('/', authRequired,
   if (type === 'video') {
     try { await validateVideo(bytes); }
     catch (error) {
+      if (['ENOENT','EACCES','ENOSPC','EROFS','EIO','EMFILE','ENFILE'].includes(error.code) ||
+          error.killed || error.message==='video-busy') {
+        recordUploadFailure(uid(req),habit.id,day,'video-service');
+      }
       if (error.code === 'ENOENT') return res.status(503).json({error:'Проверка видео временно недоступна. Отправь фото.'});
       if (error.message === 'video-busy') return res.status(429).json({error:'Сейчас проверяются другие видео. Повтори через несколько секунд.'});
       return res.status(400).json({error:error.message === 'video-too-long' ? 'Видео должно быть не длиннее 15 секунд' : 'Не удалось проверить видео. Пересними пруф или отправь фото.'});
@@ -149,7 +162,8 @@ router.post('/', authRequired,
   try {
     fs.writeFileSync(path.join(PROOFS_DIR, fname), req.body);
   } catch (e) {
-    return res.status(500).json({ error: 'Не удалось сохранить файл' });
+    recordUploadFailure(uid(req),habit.id,day,'file-store');
+    return res.status(500).json({ error: 'Не удалось сохранить файл. Повтори загрузку или обратись в поддержку.' });
   }
 
   let login = null;
@@ -162,7 +176,10 @@ router.post('/', authRequired,
     INSERT INTO proofs (user_id, user_login, habit_id, habit_name, day, type, file, mime, source)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(uid(req), login, String(habitId), habit.name, String(day), type, fname, mime, source);
-  } catch (error) { fs.rmSync(path.join(PROOFS_DIR,fname),{force:true}); return next(error); }
+  } catch (error) {
+    recordUploadFailure(uid(req),habit.id,day,'proof-record');
+    fs.rmSync(path.join(PROOFS_DIR,fname),{force:true}); return next(error);
+  }
 
   res.status(201).json({ ok: true, id: info.lastInsertRowid, status: 'pending' });
 });

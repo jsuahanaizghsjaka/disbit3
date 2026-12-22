@@ -47,7 +47,7 @@ async page => {
   const headers = (await fetch(base + '/tg/')).headers;
   const main = (await fetch(base + '/')).headers;
   const tgCsp = headers.get('content-security-policy');
-  result.tgCsp = tgCsp.includes("script-src 'self';") && /frame-ancestors [^;]*web\.telegram\.org/.test(tgCsp) && headers.get('x-frame-options') === null;
+  result.tgCsp = /script-src 'self' 'sha256-[A-Za-z0-9+/=]+';/.test(tgCsp) && /frame-ancestors [^;]*web\.telegram\.org/.test(tgCsp) && headers.get('x-frame-options') === null;
   result.mainStillDenied = main.get('x-frame-options') === 'DENY' && main.get('content-security-policy').includes("frame-ancestors 'none'");
 
   // 3) новый человек по метке-приглашению: выбор → согласие → приложение
@@ -81,7 +81,7 @@ async page => {
   await page.evaluate(() => window.__tg.main());
   await page.getByText('Одно действие, которое повторяется').click();
   await page.waitForFunction(() => !document.getElementById('add-overlay').hidden);
-  await page.waitForFunction(() => window.__tg.backVisible && window.__tg.mainText === 'Дать обещание' && window.__tg.closing);
+  await page.waitForFunction(() => window.__tg.backVisible && !window.__tg.mainVisible && window.__tg.closing);
   result.sheetChrome = true;
   await page.evaluate(() => window.__tg.back());
   await page.waitForFunction(() => document.getElementById('add-overlay').hidden && !window.__tg.closing);

@@ -34,6 +34,8 @@ db.exec(readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
 
 // мягкие миграции для баз, созданных до появления авторизации
 for (const sql of [
+  "ALTER TABLE money_settlement_cursors ADD COLUMN last_result TEXT",
+  "ALTER TABLE money_terms ADD COLUMN minimum_rule INTEGER NOT NULL DEFAULT 0 CHECK(minimum_rule IN (0,1))",
   "ALTER TABLE proofs ADD COLUMN source TEXT NOT NULL DEFAULT 'unknown'",
   "ALTER TABLE proofs ADD COLUMN resolved_at TEXT",
   "ALTER TABLE proofs ADD COLUMN media_deleted INTEGER NOT NULL DEFAULT 0",

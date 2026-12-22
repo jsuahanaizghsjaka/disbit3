@@ -180,17 +180,19 @@ export function settleMoneyPenalty(db, { userId, habitId, day, today }) {
     const terms = db.prepare(`SELECT * FROM money_terms WHERE user_id=? AND habit_id=? AND effective_day<=?
       ORDER BY effective_day DESC LIMIT 1`).get(userId,habitId,day);
     if (!terms) return { ignored:true, reason:'no-accepted-terms' };
+    if (db.prepare('SELECT 1 FROM money_proof_incidents WHERE terms_id=? AND day=?').get(terms.id,day))
+      return { ignored:true, reason:'manual-review' };
     const weekday = (new Date(day+'T12:00:00Z').getUTCDay()+6)%7;
     if (terms.week_target===0 && !JSON.parse(terms.schedule).includes(weekday)) return { ignored:true, reason:'not-scheduled' };
     if (terms.week_target>0) {
       const weekStart=new Date(Date.parse(day+'T12:00:00Z')-weekday*86400000).toISOString().slice(0,10);
-      const completions=db.prepare('SELECT day,done,count FROM completions WHERE habit_id=? AND day>=? AND day<?').all(habitId,weekStart,day);
+      const completions=db.prepare('SELECT day,done,count,minimum FROM completions WHERE habit_id=? AND day>=? AND day<?').all(habitId,weekStart,day);
       let done=0;
       for(const c of completions) {
         if (!(c.done || (terms.goal_type==='count' && c.count>=terms.goal_target))) continue;
         const proof=proofState(db,userId,habitId,c.day);
         if (proof==='pending') return { ignored:true, reason:'proof-pending' };
-        if (proof==='skip'||proof==='approved') done++;
+        if ((!terms.minimum_rule || !c.minimum) && (proof==='skip'||proof==='approved')) done++;
       }
       const need=terms.week_target-done;
       if (need<=0 || need<7-weekday) return { ignored:true, reason:'weekly-slack' };
@@ -198,13 +200,15 @@ export function settleMoneyPenalty(db, { userId, habitId, day, today }) {
     const habit = db.prepare('SELECT archive_periods FROM habits WHERE id=? AND user_id=?').get(habitId,userId);
     if (!habit) return { ignored:true, reason:'deleted-habit' };
     if (JSON.parse(habit.archive_periods||'[]').some(p=>day>=p.from&&(!p.to||day<p.to))) return { ignored:true, reason:'archived' };
-    const completion = db.prepare('SELECT done,skip,count FROM completions WHERE habit_id=? AND day=?').get(habitId,day);
+    const completion = db.prepare('SELECT done,skip,count,minimum FROM completions WHERE habit_id=? AND day=?').get(habitId,day);
     if (db.prepare('SELECT 1 FROM promise_full_day_skips WHERE user_id=? AND day=?').get(userId,day) ||
         db.prepare('SELECT 1 FROM promise_day_skips WHERE user_id=? AND habit_id=? AND day=?').get(userId,habitId,day))
       return { ignored:true, reason:'completed-or-skipped' };
+    if (db.prepare("SELECT 1 FROM proofs WHERE user_id=? AND habit_id=? AND day=? AND status NOT IN ('approved','rejected','pending')").get(userId,habitId,day))
+      return { ignored:true, reason:'manual-review' };
     const proof=proofState(db,userId,habitId,day);
     if (proof==='pending') return { ignored:true, reason:'proof-pending' };
-    if ((completion?.done || (terms.goal_type==='count' && completion?.count>=terms.goal_target)) &&
+    if ((!terms.minimum_rule || !completion?.minimum) && (completion?.done || (terms.goal_type==='count' && completion?.count>=terms.goal_target)) &&
         (proof==='skip'||proof==='approved')) return { ignored:true, reason:'completed-or-skipped' };
     const before = account(db,userId);
     const status = before.balance-before.reserved>=terms.amount ? 'paid' : 'insufficient';

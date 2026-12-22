@@ -121,6 +121,7 @@ CREATE TABLE IF NOT EXISTS completions (
   count    INTEGER DEFAULT 0,        -- для целей-счётчиков
   done     INTEGER DEFAULT 0,        -- 1 = выполнено
   skip     INTEGER DEFAULT 0,        -- 1 = пропуск (нейтрально: серия стоит, штрафа нет)
+  minimum INTEGER NOT NULL DEFAULT 0,
   UNIQUE(habit_id, day)
 );
 
@@ -165,6 +166,7 @@ CREATE TABLE IF NOT EXISTS proofs (
   created_at  TEXT DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_proofs_status ON proofs(status, id);
+CREATE INDEX IF NOT EXISTS idx_proofs_money_day ON proofs(user_id,habit_id,status,day);
 
 -- ДЕПОЗИТ (кошелёк). Модель: пользователь заранее пополняет баланс, а при
 -- пропуске сумма списывается ОТСЮДА, а не с карты. Так нет рекуррентных
@@ -277,6 +279,7 @@ CREATE TABLE IF NOT EXISTS sandbox_ledger (
 -- A real penalty needs a fresh, explicitly accepted version of the terms.
 -- Legacy promises receive no implicit consent and cannot be charged here.
 CREATE TABLE IF NOT EXISTS money_terms (
+  minimum_rule INTEGER NOT NULL DEFAULT 0 CHECK(minimum_rule IN (0,1)),
   id TEXT PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
   habit_id TEXT NOT NULL,
@@ -305,7 +308,17 @@ CREATE TABLE IF NOT EXISTS money_penalties (
   UNIQUE(user_id,habit_id,day)
 );
 CREATE INDEX IF NOT EXISTS idx_money_penalties_user ON money_penalties(user_id,day);
+-- Clause 6.7. Server-observed failures only. No file contents or names.
+CREATE TABLE IF NOT EXISTS money_proof_incidents (
+  terms_id TEXT NOT NULL REFERENCES money_terms(id) ON DELETE CASCADE,
+  day TEXT NOT NULL,
+  reason TEXT NOT NULL CHECK(reason IN ('video-service','file-store','proof-record')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY(terms_id,day)
+);
+
 CREATE TABLE IF NOT EXISTS money_settlement_cursors (
+  last_result TEXT,
   user_id INTEGER NOT NULL,
   habit_id TEXT NOT NULL,
   last_day TEXT NOT NULL,

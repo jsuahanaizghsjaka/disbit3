@@ -13,7 +13,7 @@ import {
   telegramConfig, telegramEnabled, linkByTelegramId, linkByUser, createTelegramAccount, touchLink, linkTelegram,
   unlinkTelegram, issueLinkCode, publicLink, isTelegramOnly
 } from '../lib/telegram.js';
-import { handleUpdate } from '../lib/telegram-bot.js';
+import { handleUpdate, savedSummary } from '../lib/telegram-bot.js';
 import { eraseAccountFully } from './account.js';
 import { consumeLinkCode } from '../lib/telegram.js';
 
@@ -230,9 +230,13 @@ telegramRouter.post('/write-access', (req, res) => {
 });
 telegramRouter.get('/start-param', (req, res) => {
   const param = sanitizeStartParam(req.query.p);
-  const m = /^(inv|ck|pr|ch|cr|ad|pf|pn|web)_(.+)$/.exec(param);
+  const m = /^(inv|ck|pr|ch|cr|ad|pf|pn|web|day)_(.+)$/.exec(param);
   if (!m) return res.json({ kind: 'none' });
   const [, kind, value] = m;
+  if (kind === 'day') {
+    const rows = savedSummary(req.userId, value);
+    return res.json(rows ? {kind, day:value, rows} : {kind:'none'});
+  }
   if (kind === 'inv') {
     const row = db.prepare('SELECT u.login,l.token FROM friend_links l JOIN users u ON u.id=l.user_id WHERE l.token=?').get(value);
     return res.json(row && row.login !== db.prepare('SELECT login FROM users WHERE id=?').get(req.userId)?.login

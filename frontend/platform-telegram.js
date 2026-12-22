@@ -10,6 +10,7 @@
   if (!WA || !WA.initData) {
     if (WA && !/tgWebApp/.test(location.hash)) { location.replace('https://disbit.ru/'); return; }
     document.addEventListener('DOMContentLoaded', () => {
+      window.disbitLaunchDone?.();
       document.body.replaceChildren();
       const message = document.createElement('p');
       message.textContent = 'Не удалось запустить Telegram. Закрой приложение и открой его из бота. Код TG-SDK.';
@@ -75,6 +76,7 @@
       else h.impactOccurred(kind || 'light');
     });
   }
+  guard(() => WA.ready()); // Стартовый экран уже виден до загрузки стилей.
   WA.expand && guard(() => WA.expand());
   if (atLeast('7.7')) guard(() => WA.disableVerticalSwipes());
   paintChrome(); safeArea();
@@ -96,7 +98,7 @@
     for (const c of children) if (c) node.append(c);
     return node;
   }
-  function show(...nodes) { const c = card(); c.replaceChildren(...nodes); gate.hidden = false; gate.classList.add('on'); }
+  function show(...nodes) { window.disbitLaunchDone?.(); const c = card(); c.replaceChildren(...nodes); gate.hidden = false; gate.classList.add('on'); }
   const hideGate = () => { gate.hidden = true; gate.classList.remove('on'); };
   const button = (text, onclick, kind = 'btn-primary') => el('button', { class: kind, type: 'button', text, onclick });
   const note = text => el('p', { class: 'tg-note', text });
@@ -256,14 +258,18 @@
   async function resolveStartParam() {
     // A web_app URL can only request a view. Never accept unsigned invitations.
     const query = new URLSearchParams(location.search).get('startapp') || '';
-    const p = state.startParam || (/^(ck|pn|pf)_[A-Za-z0-9_-]{1,61}$/.test(query) ? query : '');
-    if (!/^(inv|ck|pn|pf)_/.test(p)) return;
+    const p = /^(ck|pn|pf|day)_[A-Za-z0-9_-]{1,61}$/.test(query) ? query : state.startParam;
+    if (!/^(inv|ck|pn|pf|day)_/.test(p)) return;
     const r = await api('GET', '/telegram/start-param?p=' + encodeURIComponent(p));
-    if (!r.ok || r.data.kind === 'none') {
-      pending.review = {kind:'none'};
+    if (!r.ok) { pending.review = {kind:'retry'}; return; }
+    if (!['none','pn','pf','day','invite','check'].includes(r.data.kind) || r.data.kind === 'none') {
+      const day = /^day_(20\d{2}-\d{2}-\d{2})$/.exec(p)?.[1];
+      const date = day && new Date(day + 'T12:00:00Z');
+      pending.review = date && Number.isFinite(date.valueOf()) && date.toISOString().slice(0,10) === day
+        ? {kind:'missing-day',day} : {kind:'none'};
       return;
     }
-    if (['pn','pf'].includes(r.data.kind)) pending.review = r.data;
+    if (['pn','pf','day'].includes(r.data.kind)) pending.review = r.data;
     if (r.data.kind === 'invite') history.replaceState(null, '', location.pathname + '?add=' + encodeURIComponent(r.data.login) + '&t=' + encodeURIComponent(r.data.token) + location.hash);
     if (r.data.kind === 'check') pending.check = r.data;
   }
@@ -295,6 +301,7 @@
 
   /* ---------- привязка к приложению ---------- */
   function topSheetId() {
+    if ($('tg-sheet')) return 'tg-sheet';
     const proof = $('proof-overlay');
     if (proof && !proof.hidden) return 'proof-overlay';
     const open = window.anyOpenSheet && window.anyOpenSheet();
@@ -317,7 +324,7 @@
       syncChrome.handler = action || (() => {});
       if (label) { main.setText(label); main.onClick(syncChrome.handler); main.show(); } else main.hide();
     });
-    document.body.classList.toggle('tg-main-button', !!label && !!WA.MainButton.isVisible);
+    document.body.classList.toggle('tg-main-button', !!label && !!WA.MainButton?.isVisible);
     // Подтверждение закрытия, пока открыта форма обещания (возможны несохранённые данные)
     guard(() => (sheet === 'add-overlay' ? WA.enableClosingConfirmation() : WA.disableClosingConfirmation()));
   }
@@ -328,6 +335,8 @@
     if (sheet === 'tg-sheet') { $('tg-sheet').remove(); syncChrome(); return; }
     if (sheet === 'proof-overlay') { const close = $('proof-close'); if (close) close.click(); return; }
     if (sheet && window.closeSheet) { window.closeSheet(sheet); return; }
+    const back = document.querySelector('.screen.active .path-back');
+    if (back) return back.click();
     if (window.switchScreen && currentScreen() !== 'screen-today') window.switchScreen('today');
   }
 
@@ -476,7 +485,17 @@
   }
 
   function showReview(item) {
-    if (item.kind === 'none') return sheet('Ссылка недоступна',note('Открой актуальное сообщение бота или напиши на disbitx1@gmail.com.'));
+    if (item.kind === 'retry') return sheet('Не удалось загрузить данные', note('Проверь соединение и повтори попытку.'),button('Повторить', () => location.reload()));
+    if (item.kind === 'day') {
+      const rows = item.rows.map(row => note((row.done ? '✓ ' : row.skipped ? 'Пропуск · ' : '○ ') + row.name));
+      return sheet('Итог дня · ' + item.day, note('Выполнено ' + item.rows.filter(row => row.done).length + ' из ' + rows.length), ...rows);
+    }
+    if (item.kind === 'missing-day' && typeof window.openDaySheet === 'function') {
+      const panel = sheet('Итог не найден', note('Отчёт из сообщения недоступен. В календаре можно посмотреть свои текущие данные за этот день.'),
+        button('Открыть день · ' + item.day, () => { panel.close(); window.openDaySheet(item.day); }));
+      return panel;
+    }
+    if (item.kind === 'none' || item.kind === 'missing-day') return sheet('Ссылка недоступна',note('Открой актуальное сообщение бота или напиши на disbitx1@gmail.com.'));
     const money = item.kind === 'pn';
     const title = money ? 'Пересмотр удержания' : 'Пересмотр пруфа';
     const summary = (item.name || 'Обещание') + ' · ' + item.day;
@@ -518,7 +537,7 @@
     window.addEventListener('hashchange', () => tick(syncChrome));
     guard(() => WA.BackButton.onClick(goBack));
     interceptLinks(); enableHaptics(); syncChrome();
-    refreshLink().then(() => { askWriteAccess(); offerHomeScreen(); });
+    refreshLink().then(() => { if (!pending.review && !pending.check && !$('tg-sheet')) { askWriteAccess(); offerHomeScreen(); } });
     openPendingCheck().catch(() => showReview({kind:'none'}));
   }
 

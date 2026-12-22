@@ -98,19 +98,20 @@
         <div class="header-date" id="header-date"></div>
       </div>
       <button class="icon-btn" id="btn-summary" aria-label="Итог дня">
-        <svg class="ic"><use href="#i-bell"/></svg>
+        <svg class="ic ic-s" aria-hidden="true"><use href="#i-chart"/></svg>Итог дня
       </button>
     </header>
 
     <!-- ================= ЭКРАН: СЕГОДНЯ ================= -->
     <main class="screen active" id="screen-today">
 
-      <h1 class="screen-title">Сегодня</h1>
+      <div class="today-head"><h1 class="screen-title">Сегодня</h1>
+        <button id="today-calendar" type="button" aria-label="Открыть календарь"><svg class="ic ic-s" aria-hidden="true"><use href="#i-calendar"/></svg>Календарь</button>
+      </div>
 
       <!-- баннер доступной награды -->
       <div id="reward-banner" hidden></div>
 
-      <!-- промо марафона: новичок видит фичу сразу, не раскапывая настройки -->
 
 
       <section class="progress-card">
@@ -131,10 +132,6 @@
       </section>
 
       <div class="week-strip" id="week-strip"></div>
-      <button class="quiet-link" id="today-calendar">Открыть календарь</button>
-      <div id="marathon-promo" hidden></div>
-      <div id="walker" hidden></div>
-      <button class="quiet-link" id="all-marathons" hidden>Все марафоны</button>
 
       <!-- закреплённые: всплывают наверх, секция появляется только когда есть что закрепить -->
       <div id="pinned-block" hidden>
@@ -152,15 +149,18 @@
 
       <div class="empty" id="empty-state" hidden>
         <div class="empty-art"><svg class="ic ic-xl"><use href="#i-target"/></svg></div>
-        <p>Пока нет ни одного обещания.<br/>Дай первое и назначь себе штраф за нарушение.</p>
-        <button class="btn-primary empty-cta" id="btn-empty-add">Дать обещание</button>
+        <p>С чего начнём?<br/>Выбери одно дело на сегодня. Можно без штрафа.</p>
+        <button class="btn-primary empty-cta" id="btn-empty-add">Создать обещание</button>
       </div>
 
       <!-- марафон: путник идёт к цели, 1 обещание = 1 шаг. Стоит сразу под
            обещаниями, чтобы прогресс двигался на глазах при отметке -->
 
-      <!-- большие цели (переехали из календаря) -->
-      <button class="day-summary-btn" id="btn-day-summary">Подвести итог дня</button>
+      <div id="walker" hidden></div>
+      <button class="quiet-link" id="all-marathons" hidden>Все марафоны</button>
+
+
+
     </main>
 
     <main class="screen" id="screen-marathon">
@@ -283,7 +283,7 @@
         <h3 class="card-title"><svg class="ic ic-s" style="vertical-align:-3px"><use href="#i-users"/></svg> Мои друзья</h3>
         <div id="friend-list"></div>
         <button class="row-btn" id="btn-friend-add">
-          <svg class="ic"><use href="#i-plus"/></svg><span>Добавить друга</span>
+          <svg class="ic"><use href="#i-plus"/></svg><span>Найти по логину</span>
         </button>
       </section>
 
@@ -295,13 +295,13 @@
       <!-- пригласить: свой логин + ссылка -->
       <section class="card">
         <h3 class="card-title"><svg class="ic ic-s" style="vertical-align:-3px"><use href="#i-users"/></svg> Пригласить друга</h3>
-        <p class="hint" style="margin:0 0 10px">Поделись логином или ссылкой. Вы увидите прогресс друг друга после принятия заявки.</p>
+        <p class="hint" style="margin:0 0 10px">После принятия заявки вы увидите прогресс друг друга.</p>
         <div class="invite-login">
           <span class="il-label">Твой логин</span>
           <b class="il-value" id="my-login">—</b>
         </div>
         <div class="sheet-actions" style="margin-top:10px">
-          <button class="btn-ghost" id="btn-copy-invite">Скопировать ссылку</button>
+          <button class="btn-ghost" id="btn-copy-invite">Копировать ссылку</button>
           <button class="btn-primary" id="btn-share-invite">Поделиться</button>
         </div>
       </section>
@@ -356,7 +356,7 @@
         <div class="stat-card">
           <svg class="ic stat-ic gold"><use href="#i-award"/></svg>
           <div class="stat-value" id="st-best-streak">0</div>
-          <div class="stat-label">лучший стрик</div>
+          <div class="stat-label">лучшая серия</div>
         </div>
         <div class="stat-card">
           <svg class="ic stat-ic good"><use href="#i-check"/></svg>
@@ -366,7 +366,7 @@
         <div class="stat-card">
           <svg class="ic stat-ic bad"><use href="#i-coins"/></svg>
           <div class="stat-value" id="st-lost">0₽</div>
-          <div class="stat-label">штрафов набежало</div>
+          <div class="stat-label">сумма штрафов</div>
         </div>
       </div>
 
@@ -461,7 +461,10 @@
 
       <!-- депозит: деньги на кону лежат заранее, штраф списывается отсюда -->
       <section class="card" id="wallet-card" hidden>
-        <h3 class="card-title"><svg class="ic ic-s" style="vertical-align:-3px"><use href="#i-coins"/></svg> Депозит</h3>
+        <div class="deposit-title">
+          <h3 class="card-title"><svg class="ic ic-s" style="vertical-align:-3px"><use href="#i-coins"/></svg> Депозит</h3>
+          <button type="button" class="btn-ghost" id="wallet-retry" aria-label="Обновить депозит">Обновить</button>
+        </div>
         <p class="wallet-mode" id="wallet-mode"></p>
         <div class="wallet-top">
           <div>
@@ -481,9 +484,17 @@
           <button class="btn-ghost full" id="legal-accept-go" type="button">Принять редакцию</button>
         </div>
         <p id="wallet-state" class="hint" role="status"></p>
-        <button class="btn-ghost" id="wallet-retry">Обновить депозит</button>
+        <details id="deposit-rules" hidden><summary>Условия списания</summary><div id="deposit-items"></div></details>
+
         <details class="refund-info" id="refund-box"><summary>Возврат остатка</summary>
-          <a href="terms.html#refunds" target="_blank" rel="noopener">Правила возврата и обращение по почте</a><p class="hint" id="refund-help">Возврат станет доступен после подключения платежей.</p><label class="field-label" for="refund-amount">Сумма возврата, ₽</label><input id="refund-amount" class="field-input" type="number" inputmode="decimal" min="1" step="0.01" disabled aria-describedby="refund-status"><button class="btn-primary full refund-go" id="refund-go" type="button" hidden>Вернуть на карту</button><p id="refund-status" class="hint" role="status">Пока недоступно.</p></details>
+          <div class="refund-caption"><label class="field-label" for="refund-amount">Сумма, ₽</label>
+            <button type="button" class="btn-ghost" id="refund-all" hidden>Вся сумма</button>
+          </div>
+          <input id="refund-amount" class="field-input" type="text" inputmode="decimal" maxlength="12" required disabled aria-describedby="refund-status refund-help">
+          <button class="btn-primary full refund-go" id="refund-go" type="button" hidden>Вернуть на карту</button><p id="refund-status" class="hint" role="status">Пока недоступно.</p>
+          <p class="hint" id="refund-help">Возврат станет доступен после подключения платежей.</p>
+          <a href="terms.html#refunds" target="_blank" rel="noopener">Правила возврата и обращение по почте</a>
+        </details>
         <div class="wallet-history-heading"><h4 class="history-heading">Последние операции</h4><a class="history-link" href="#operations">История</a></div>
         <div id="wallet-history"></div>
       </section>
@@ -705,10 +716,10 @@
       <label class="field-label" id="minimum-label" for="f-min">Минимум</label>
       <input class="field-input" id="f-min" type="text" maxlength="60"
         placeholder="Например: прочитать 1 страницу" />
-      <p class="hint">Нет сил — сделай минимум. Серия сохранится, дисциплина не прервётся.</p>
+      <p class="hint">Минимум сохраняет серию. По правилам сервиса он не освобождает от неустойки.</p>
       </section>
 
-      <span class="field-label">Штраф при невыполнении</span>
+      <span class="field-label">Условия пропуска</span>
       <div class="seg" id="stake-mode">
         <button class="seg-btn active" data-stake="money"><svg class="ic ic-s"><use href="#i-coins"/></svg>Деньги</button>
         <button class="seg-btn" data-stake="lock" disabled aria-describedby="lock-unavailable"><svg class="ic ic-s"><use href="#i-lock"/></svg>Недоступно</button>
@@ -717,8 +728,8 @@
 
       <div class="stake-money" id="stake-money">
         <div class="count-fields">
-          <input class="field-input small" id="f-amount" type="number" inputmode="numeric" min="10" step="10" value="100" aria-label="Сумма штрафа" />
-          <span class="suffix">₽ за пропуск</span>
+          <input class="field-input small" id="f-amount" type="number" inputmode="numeric" min="0" step="1" value="100" aria-label="Сумма штрафа" />
+          <span class="suffix">₽ за пропуск</span><button type="button" class="quiet-link" id="no-stake">Без штрафа</button>
         </div>
         <div class="seg" id="recipient">
           <button class="seg-btn" data-rec="charity" disabled hidden>Недоступно</button>
@@ -871,7 +882,7 @@
       <div class="mdone-grid" id="mdone-grid"></div>
       <div id="mdone-habits"></div>
       <div class="sheet-actions">
-        <button class="btn-primary" id="mdone-close">Красавчик 🔥</button>
+        <button class="btn-primary" id="mdone-close">Готово</button>
       </div>
     </div>
   </div>
@@ -1031,12 +1042,12 @@
       <input class="field-input" id="fr-login" type="text" placeholder="например: bob"
         maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" />
       <p class="hint">Логин он найдёт у себя на вкладке «Друзья» → «Пригласить друга».
-        Дружба сразу взаимная: вы увидите серии друг друга.</p>
+        Серии станут видны после принятия заявки.</p>
       <p class="auth-error" id="fr-error" hidden></p>
 
       <div class="sheet-actions">
         <button class="btn-ghost" id="fr-cancel">Отмена</button>
-        <button class="btn-primary" id="fr-save">Добавить</button>
+        <button class="btn-primary" id="fr-save">Отправить заявку</button>
       </div>
     </div>
   </div>
@@ -1138,9 +1149,9 @@
       <div id="completion-scenes"></div>
       <p id="completion-streak"></p>
       <div class="dialog-actions">
-        <button class="btn-primary" type="button" id="completion-skip" autofocus>Пропустить</button>
+        <button class="btn-primary" type="button" id="completion-skip">Пропустить</button>
         <button class="btn-ghost" value="summary" id="completion-summary" hidden>Итоги марафона</button>
-        <button class="btn-ghost" value="share">Поделиться фото или видео</button>
+        <button class="btn-ghost" value="share">Добавить фото или видео</button>
         <button class="quiet-link" value="cancel">Вернуться без отметки</button>
       </div>
       <p class="hint" id="completion-proof-hint" role="status">Подтверди шаг фото или видео, либо используй пропуск.</p>

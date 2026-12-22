@@ -140,7 +140,7 @@ router.put('/:id', (req, res) => {
   const exists = db.prepare(
     'SELECT * FROM habits WHERE id = ? AND user_id = ?'
   ).get(req.params.id, uid(req));
-  if (!exists) return res.status(404).json({ error: 'Обещание не найдена' });
+  if (!exists) return res.status(404).json({ error: 'Обещание не найдено' });
   if (req.body?.stake?.mode === 'lock' && exists.stake_mode !== 'lock') {
     const refusal = lockRefusal(req);
     if (refusal) return res.status(422).json(refusal);
@@ -185,7 +185,7 @@ export function markDay(userId, habitId, day, body, today) {
   const exists = db.prepare(
     'SELECT id, archive_periods, goal_type, goal_target FROM habits WHERE id = ? AND user_id = ?'
   ).get(habitId, userId);
-  if (!exists) return { status: 404, json: { error: 'Обещание не найдена' } };
+  if (!exists) return { status: 404, json: { error: 'Обещание не найдено' } };
   if (JSON.parse(exists.archive_periods || '[]').some(p => day >= p.from && (!p.to || day < p.to))) {
     return { status: 409, json: { error: 'В этот день обещание было в архиве' } };
   }

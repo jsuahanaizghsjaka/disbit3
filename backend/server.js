@@ -7,6 +7,7 @@
    Запуск:  npm install  &&  npm start   (по умолчанию порт 3000)
    ============================================================ */
 
+import {launchHtml} from './lib/telegram-launch.js';
 import { runtime } from './lib/runtime.js';
 import { db } from './db/db.js';
 import express from 'express';
@@ -165,10 +166,15 @@ function telegramPage() {
   const file = path.join(frontendDir, 'index.html');
   const mtime = statSync(file).mtimeMs;
   if (telegramPageCache.mtime !== mtime) {
+    const styles = [];
     const html = readFileSync(file, 'utf8')
       .replace(/<script\b([^>]*?)\bsrc="([^"]+)"([^>]*)><\/script>/g, (all, before, src, after) =>
         `<script type="application/x-tg-deferred" data-tg-src="${src}"${/type="module"/.test(before + after) ? ' data-tg-type="module"' : ''}></script>`)
-      .replace('</head>', '  <link rel="stylesheet" href="tg.css" />\n  <script src="vendor/telegram-web-app.js"></script>\n  <script src="platform-telegram.js"></script>\n</head>');
+      .replace(/<link rel="stylesheet"[^>]*>/g, tag => { styles.push(tag); return ''; })
+      .replace('<body>', () => `<body>${launchHtml}
+        <script src="vendor/telegram-web-app.js"></script>
+        <script src="platform-telegram.js?v=mobile2"></script>
+        ${styles.join('\n')}<link rel="stylesheet" href="tg.css" />`);
     telegramPageCache = { mtime, html };
   }
   return telegramPageCache.html;
@@ -214,7 +220,9 @@ if (moneyService) {
     if (busy) return;
     busy = true;
     try {
-      const penalties = settleClosedMoneyDays(db).filter(r => r.status === 'paid');
+      const penalties = settleClosedMoneyDays(db, {
+        onAccountError: () => console.error('[money] account settlement deferred, retry next run')
+      }).filter(r => r.status === 'paid' && !r.duplicate);
       if (penalties.length) console.log(`[money] penalties settled: ${penalties.length}`);
       for (const r of penalties) {
         try {

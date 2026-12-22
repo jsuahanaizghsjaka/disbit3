@@ -28,6 +28,8 @@ const appButton = (text, param = '') => {
   const c = telegramConfig();
   // Private chat buttons open the configured host directly. Only the server
   // resolves object references, always against the authenticated account.
+  // Invite attribution must arrive in Telegram-signed initData.
+  if (c.username && /^inv_[A-Za-z0-9_-]{1,60}$/.test(param)) return { text, url: appUrl(param) };
   const path = param && /^[a-zA-Z0-9_-]{1,64}$/.test(param) ? '?startapp=' + param : '';
   return { text, web_app: { url: c.site + '/tg/' + path } };
 };
@@ -176,13 +178,22 @@ export function buildNotification(kind, userId, day) {
   return null;
 }
 
+export function savedSummary(userId, day) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day || '')) return null;
+  const row = db.prepare("SELECT payload FROM telegram_outbox WHERE user_id=? AND kind='summary' AND idem_key=?").get(userId, 'summary:' + userId + ':' + day);
+  if (!row) return null;
+  const {report} = JSON.parse(row.payload);
+  return Array.isArray(report) ? report : null;
+}
+
 function summaryMessage(userId, day) {
   const habits = habitsForDay(userId, day);
   if (!habits.length) return null;
   const done = habits.filter(h => h.done).length;
   return {
     text: `<b>Итог дня</b>\nВыполнено ${done} из ${habits.length}.\n${habits.map(habitLine).join('\n')}`,
-    reply_markup: { inline_keyboard: [[appButton('Открыть')]] }
+    report: habits.map(({name,done,skipped}) => ({name,done,skipped})),
+    reply_markup: { inline_keyboard: [[appButton('Открыть', 'day_' + day)], [{text:'Показать в чате',callback_data:'day|' + day}]] }
   };
 }
 
@@ -254,7 +265,7 @@ export function notifyFriendAccepted(ownerUserId, friendLogin, friendUserId) {
 export function notifyPenalty(userId, { day, habitName, rubles, penaltyId }) {
   enqueue(userId, 'penalty', `penalty:${userId}:${penaltyId}`, {
     text: `<b>Начислена неустойка</b>\n«${esc(habitName)}» за ${day}: ${rubles} ₽. Оспорить можно 30 дней.`,
-    reply_markup: { inline_keyboard: [[appButton('Оспорить', `pn_${penaltyId}`)]] }
+    reply_markup: { inline_keyboard: [[appButton('Оспорить', `pn_${penaltyId}`)], [{text:'Как оспорить без приложения', callback_data:'review|help'}]] }
   }, { service: true });
 }
 
@@ -391,6 +402,14 @@ async function onCallback(query) {
   const [op, a, b, c] = String(query.data || '').split('|');
   if (!link || !query.message) return answer(query.id, 'Откройте Disbit, чтобы продолжить');
   const userId = link.user_id;
+  if (op === 'day' || op === 'review') {
+    if (query.message.chat.type !== 'private' || String(query.message.chat.id) !== String(link.chat_id)) return answer(query.id, 'Открой личный чат с ботом');
+    if (op === 'review' && a === 'help') return answer(query.id, 'Для пересмотра напиши на disbitx1@gmail.com. Укажи обещание, дату, сумму и причину. Заявка пока не отправлена.', true);
+    const report = savedSummary(userId, a);
+    if (!report) return answer(query.id, 'Итог недоступен', true);
+    await answer(query.id);
+    return say(link.chat_id, '<b>Итог дня · ' + a + '</b>\n' + report.map(row => (row.done ? '✓ ' : row.skipped ? 'Пропуск · ' : '○ ') + esc(row.name)).join('\n'));
+  }
   if (op === 'r') {                                         // настройки напоминаний
     if (a === 't' && /^(0[6-9]|1[0-2])00$/.test(b || '')) db.prepare('UPDATE telegram_links SET remind_time=? WHERE user_id=?').run(`${b.slice(0, 2)}:${b.slice(2)}`, userId);
     else if (a === 'f' && FLAG[b]) db.prepare(`UPDATE telegram_links SET ${FLAG[b]}=1-${FLAG[b]} WHERE user_id=?`).run(userId);
@@ -398,8 +417,8 @@ async function onCallback(query) {
       db.prepare('UPDATE telegram_links SET quiet_from=?,quiet_to=? WHERE user_id=?').run(`${b.slice(0, 2)}:${b.slice(2)}`, `${c.slice(0, 2)}:${c.slice(2)}`, userId);
     else return answer(query.id);
     const m = settingsMessage(linkByUser(userId));
-    await callBot('editMessageText', { chat_id: query.message.chat.id, message_id: query.message.message_id, text: m.text, parse_mode: 'HTML', reply_markup: m.reply_markup });
-    return answer(query.id, 'Сохранено');
+    await answer(query.id, 'Сохранено');
+    return callBot('editMessageText', { chat_id: query.message.chat.id, message_id: query.message.message_id, text: m.text, parse_mode: 'HTML', reply_markup: m.reply_markup });
   }
   if (!['d', 'm', 'k'].includes(op)) return answer(query.id);
   const action = /^\d{1,12}$/.test(a || '') ? db.prepare('SELECT * FROM telegram_actions WHERE id=?').get(Number(a)) : null;
@@ -412,10 +431,10 @@ async function onCallback(query) {
   }
   if (op !== 'k') {
     const current = habitsForDay(userId, day).find(h => h.id === action.habit_id);
-    if (current?.done) { await refreshMessage(query, userId, day); return answer(query.id, 'Уже отмечено'); }
+    if (current?.done) { await answer(query.id, 'Уже отмечено'); return refreshMessage(query, userId, day); }
   }
   const result = markDay(userId, action.habit_id, day, op === 'k' ? { skip: true } : { done: true, minimum: op === 'm' }, day);
-  if (result.status === 200) { await refreshMessage(query, userId, day); return answer(query.id, op === 'k' ? 'День пропущен' : 'Отмечено'); }
+  if (result.status === 200) { await answer(query.id, op === 'k' ? 'День пропущен' : 'Отмечено'); return refreshMessage(query, userId, day); }
   if (result.status === 409 && /пруф/i.test(result.json.error || '')) {
     await answer(query.id, 'Нужен пруф — откройте Disbit', true);
     return callBot('editMessageReplyMarkup', {

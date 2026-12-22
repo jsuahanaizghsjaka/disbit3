@@ -1,3 +1,4 @@
+import {launchHash} from './telegram-launch.js';
 import {readFileSync,readdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 const frontend=new URL('../../frontend/',import.meta.url);
@@ -15,7 +16,7 @@ export const isTelegramPath=p=>p==='/tg'||p.startsWith('/tg/');
 export function securityHeaders(req,res,next){
  res.set('X-Content-Type-Options','nosniff');res.set('Referrer-Policy','strict-origin-when-cross-origin');
  if(isTelegramPath(req.path)){
-  res.set('Content-Security-Policy',`default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://t.me; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://disbit.ru; object-src 'none'; base-uri 'self'; frame-ancestors ${TELEGRAM_FRAME_ANCESTORS}; form-action 'self'`);
+  res.set('Content-Security-Policy',`default-src 'self'; script-src 'self' 'sha256-${launchHash}'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://t.me; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://disbit.ru; object-src 'none'; base-uri 'self'; frame-ancestors ${TELEGRAM_FRAME_ANCESTORS}; form-action 'self'`);
   return next();
  }
  res.set('X-Frame-Options','DENY');

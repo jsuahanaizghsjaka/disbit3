@@ -184,10 +184,91 @@ async function loadOperationHistory(reset=false) {
   }
   renderOperationHistory();
 }
+function resetDepositView() {
+  walletRequest++;
+  refundBusy=false;
+  const refund=document.getElementById('refund-amount');
+  if(refund){ refund.value='';refund.removeAttribute('aria-invalid'); }
+  const status=document.getElementById('refund-status');
+  if(status){ delete status.dataset.result;status.textContent=''; }
+  const box=document.getElementById('refund-box');
+  if(box)box.open=false;
+  operationHistoryRequest++;
+  operationHistory=[];operationHistoryOffset=operationHistoryRendered=0;
+  operationHistoryLoading=operationHistoryHasMore=operationHistorySandbox=false;
+  operationHistoryError='';
+  document.getElementById('operations-list')?.replaceChildren();
+  document.getElementById('wallet-sub')?.replaceChildren();
+  document.getElementById('wallet-state')?.replaceChildren();
+  wallet=null;walletLoading=false;walletError='';paymentReturnNotice='';
+  const panel=document.getElementById('deposit-rules');
+  if(panel){panel.hidden=true;panel.open=false;document.getElementById('deposit-items').replaceChildren();}
+  document.getElementById('wallet-history')?.replaceChildren();
+  const balance=document.getElementById('wallet-balance');
+  if(balance) balance.textContent='—';
+}
+function refreshVisibleDeposit() {
+  if (!document.hidden && authToken && !walletLoading && document.querySelector('#screen-profile.active') &&
+      (liveMoney() || !wallet || walletError)) void loadWallet();
+}
+function depositExplanation(term) {
+  const day=wallet.accountDay || TODAY;
+  const outcomes={paid:'Удержано '+rub(term.amount),insufficient:'Не хватило свободных средств. Долга нет',
+    'manual-review':'Автоматического удержания нет. Нужна ручная проверка',
+    corrected:'Удержание возвращено',archived:'Обещание в архиве',deferred:'Расчёт отложен',
+    'not-scheduled':'День вне расписания','weekly-slack':'Недельная цель достигнута или ещё достижима',
+    'completed-or-skipped':'Выполнение или пропуск дня засчитан'};
+  if(term.pendingDay && term.pendingDay<day)
+    return formatDayLong(term.pendingDay)+' · Пруф на проверке. Решение об удержании ещё не принято.';
+  if(term.lastDay) {
+    const result=formatDayLong(term.lastDay)+' · '+(outcomes[term.lastResult] || 'День обработан. Подробности в истории');
+    const next=new Date(Date.parse(term.lastDay+'T12:00:00Z')+86400000).toISOString().slice(0,10);
+    return next<day ? result+'. Следующий расчёт ещё не завершён.' : result;
+  }
+  if(term.effectiveDay>=day) return 'Первый день — '+formatDayLong(term.effectiveDay)+'. Расчёт после его окончания.';
+  return 'Расчёт ещё не завершён. Ожидание проверки пруфа может его задержать.';
+}
+function renderDepositRules() {
+  const panel=document.getElementById('deposit-rules');
+  if(!panel)return;
+  panel.hidden=!(authToken && liveMoney());
+  if(panel.hidden)return;
+  const items=document.getElementById('deposit-items');
+  const terms=new Map((wallet.terms||[]).map(t=>[t.habitId,t]));
+  const rows=habits.filter(h=>!h.archived && (terms.has(h.id) || (h.stake?.mode==='money' && h.stake.amount>0)));
+  // Keep the focused button and the open state across unchanged snapshots.
+  const key=JSON.stringify([wallet.accountDay||TODAY,wallet.accountZone,rows.map(h=>[h.id,h.name,terms.get(h.id)])]);
+  if(items.firstChild && items.depositKey===key)return;
+  items.depositKey=key;
+  const focused=items.contains(document.activeElement)?document.activeElement.dataset.habitId:null;
+  const active=rows.filter(h=>terms.has(h.id)).length;
+  panel.querySelector('summary').textContent=active?'Удержание включено · '+active:'Удержание не включено';
+  const fragment=document.createDocumentFragment();
+  for(const h of rows) {
+    const t=terms.get(h.id), btn=document.createElement('button');
+    btn.type='button';btn.className='deposit-rule';btn.dataset.habitId=h.id;
+    const name=document.createElement('strong'), detail=document.createElement('span');
+    name.textContent=h.name+' · '+(t?rub(t.amount):'Только журнал');
+    detail.textContent=t?depositExplanation(t):'Открыть обещание и проверить условия';
+    btn.append(name,detail);btn.onclick=()=>openHabitStats(h.id);fragment.append(btn);
+  }
+  const note=document.createElement('p');note.className='hint';
+  note.textContent=active?'Расчёт после полуночи ('+(wallet.accountZone||'часовой пояс аккаунта')+'). Сервер проверяет закрытые дни каждые 10 минут.':'Для списания нужно отдельно принять условие в обещании.';
+  fragment.append(note);items.replaceChildren(fragment);
+  if(focused)Array.from(items.children).find(b=>b.dataset.habitId===focused)?.focus({preventScroll:true});
+}
 async function loadWallet() {
   const request=++walletRequest, token=authToken;
   if(!API || !token) { wallet=null; walletLoading=false; walletError=''; renderWallet(); return; }
-  walletLoading=true; walletError=''; renderWallet();
+  walletLoading=true; walletError='';
+  if (!liveMoney()) renderWallet();
+  else {
+    document.getElementById('wallet-card').setAttribute('aria-busy','true');
+    document.getElementById('wallet-state').textContent='Обновляем депозит…';
+    document.getElementById('wallet-retry').disabled=true;
+    document.getElementById('btn-topup').disabled=true;
+    renderRefund();
+  }
   const waiting=pendingPayment();
   if(!window.DisbitTelegram && waiting?.mode==='sandbox') {
     const check=waiting.providerId
@@ -229,8 +310,11 @@ function renderWallet() {
   card.hidden=false; card.setAttribute('aria-busy',String(walletLoading));
   const signed=!!(API&&authToken), balance=document.getElementById('wallet-balance');
   renderRefund();
+  document.getElementById('wallet-card').classList.toggle('has-live-deposit', signed && liveMoney());
+  renderDepositRules();
   document.getElementById('wallet-legal').hidden=!(signed&&liveMoney()&&!legalCurrent());
   if(signed&&liveMoney()) { renderLiveWallet(); return; }
+  document.getElementById('wallet-history').historyKey=null;
   const sandboxMode=!!wallet?.sandbox?.available;
   const shownBalance=sandboxMode?wallet.sandbox.balance:wallet?.balance;
   balance.textContent=signed&&wallet?rub(shownBalance):signed?'Загружаем…':'Нужен аккаунт';
@@ -389,7 +473,7 @@ function renderLiveWallet() {
     ?`Свободно ${rub(wallet.available)} · ${rub(wallet.reserved)} возвращается на карту`
     :`Удержано неустоек: ${rub(wallet.charged||0)}`;
   document.getElementById('wallet-sim').hidden=true;
-  document.getElementById('wallet-mode').textContent='Пополнение через ЮKassa · рубли отдельно от битов';
+  document.getElementById('wallet-mode').textContent='Рубли отдельно от битов · ЮKassa';
   const pending=wallet.pending, topup=document.getElementById('btn-topup');
   topup.textContent=pending?.url?'Продолжить оплату':pending?'Повторить запрос оплаты':'Пополнить';
   topup.disabled=walletLoading||topupBusy;
@@ -405,9 +489,13 @@ function renderLiveWallet() {
   document.getElementById('wallet-retry').hidden=false;
   document.getElementById('wallet-retry').disabled=walletLoading;
   const box=document.getElementById('wallet-history');
-  box.innerHTML=wallet.history.length?wallet.history.slice(0,2).map((op,index)=>operationRow(op,index)).join('')
+  const historyKey=JSON.stringify([clientTimeZone,wallet.history.slice(0,2)]);
+  if(box.historyKey!==historyKey || !box.firstChild) {
+    box.historyKey=historyKey;
+    box.innerHTML=wallet.history.length?wallet.history.slice(0,2).map((op,index)=>operationRow(op,index)).join('')
     :'<p class="hint">Операций пока нет. Пополнение появится здесь после подтверждения.</p>';
   box.querySelectorAll('[data-operation]').forEach(b=>b.onclick=()=>openOperation(wallet.history[Number(b.dataset.operation)]));
+  }
   document.querySelectorAll('[data-payment-note]').forEach(el=>el.textContent='Журнал пропусков. Неустойка удерживается из депозита только по обещаниям с принятым денежным условием.');
 }
 function openLiveTopup() {
@@ -475,31 +563,92 @@ function renderRefund() {
   const help=document.getElementById('refund-help'), status=document.getElementById('refund-status');
   if(!input) return;
   const live=!!(API&&authToken)&&liveMoney();
+  const all=document.getElementById('refund-all');
+  all.hidden=!live||refundFree()<100;
+  all.disabled=refundBusy||walletLoading||!!walletError||!!pendingRefund();
   go.hidden=!live; input.disabled=!live||refundBusy||refundFree()<100;
   input.placeholder=live && refundFree()>=100 ? `До ${rub(refundFree())}` : '';
   if(!live) { help.textContent='Возврат станет доступен после подключения платежей.'; status.textContent='Пока недоступно.'; return; }
   help.textContent='Минимум в приложении — 1 ₽. Возврат на исходный способ оплаты. Возврат отправляется в течение 5 рабочих дней, срок зачисления зависит от банка. За возврат комиссии нет. Комиссия и сервисный сбор за пополнение не возвращаются.';
   input.max=String(refundFree()/100);
   if(refundFree()<wallet.available) help.textContent+=' Часть остатка ждёт решения по пруфу.';
-  go.disabled=refundBusy||refundFree()<100;
+  const retry=pendingRefund();
+  if(retry&&!refundBusy) {
+    const known=wallet.history?.find(op=>op.type==='refund'&&op.id==='r-'+retry.requestId);
+    if(known) {
+      all.disabled=walletLoading||!!walletError;
+      try {localStorage.removeItem(refundKey());} catch {}
+      input.value='';
+      status.dataset.result='1';
+      status.textContent=refundMessage(retry.amount,known.status);
+    } else {
+      input.value=String(retry.amount/100);input.disabled=true;
+      go.textContent='Повторить заявку на '+rub(retry.amount);
+      go.disabled=walletLoading||!!walletError;
+      status.textContent='Ответ на запрос не получен. Проверь историю. Повтор использует прежний номер заявки.';
+      return;
+    }
+  }
+  const amount=refundAmount(input);
+  go.textContent=amount>=100&&amount<=refundFree()?'Вернуть '+rub(amount):'Вернуть на карту';
+  go.disabled=refundBusy||walletLoading||!!walletError||amount<100||amount>refundFree();
+  if(!refundBusy && input.value && go.disabled && !walletLoading && !walletError && refundFree()>=100){
+    status.textContent='Укажи от 1 ₽ до '+rub(refundFree())+', до двух знаков после запятой.';
+    return;
+  }
   if(!refundBusy&&!status.dataset.result) status.textContent=refundFree()?`Свободно для возврата: ${rub(refundFree())}`:'Свободного остатка нет.';
 }
+function refundAmount(input) {
+  const match=/^(\d+)(?:[.,](\d{1,2}))?$/.exec(input.value.trim());
+  if (!match) return 0;
+  const amount=Number(match[1])*100+Number((match[2]||'').padEnd(2,'0'));
+  return Number.isSafeInteger(amount) ? amount : 0;
+}
+function refundKey() { return paymentKey()+':refund'; }
+function pendingRefund() {
+  try {
+    const value=JSON.parse(localStorage.getItem(refundKey()));
+    if (Number.isSafeInteger(value?.amount) && value.amount>=100 && typeof value.requestId==='string') return value;
+  } catch {}
+  return null;
+}
+function refundMessage(amount,status) {
+  if(status==='succeeded') return `Возврат ${rub(amount)} отправлен на карту. Срок зачисления зависит от банка.`;
+  if(status==='failed') return 'Платёжный сервис отклонил возврат. Проверь доступный остаток.';
+  if(status==='partial') return 'Возврат выполнен частично. Проверь историю операций.';
+  return `Заявка на ${rub(amount)} получена. Статус появится в истории.`;
+}
 async function doRefund() {
-  if(refundBusy||!liveMoney()) return;
+  if(refundBusy||!liveMoney()||walletLoading||walletError||!authToken) return;
   const input=document.getElementById('refund-amount'), status=document.getElementById('refund-status');
-  const kop=input.value===''?refundFree():Math.round(Number(input.value)*100);
-  delete status.dataset.result;
-  if(!Number.isFinite(kop)||kop<100||kop>refundFree()) {status.textContent=`Введи сумму от 1 ₽ до ${rub(refundFree())}`;input.setAttribute('aria-invalid','true');input.focus();return;}
+  const kop=refundAmount(input), token=authToken, key=refundKey(), retry=pendingRefund();
+  if(retry && retry.amount!==kop) { renderRefund(); return; }
+  if(kop<100||(!retry&&kop>refundFree())) {
+    status.textContent=`Введи сумму от 1 ₽ до ${rub(refundFree())}, до двух знаков после запятой.`;
+    input.setAttribute('aria-invalid','true');input.focus();return;
+  }
   input.removeAttribute('aria-invalid');
+  let payload;
+  try {
+    payload=retry||{amount:kop,requestId:crypto.randomUUID()};
+    localStorage.setItem(key,JSON.stringify(payload));
+  } catch {
+    status.textContent='Не удалось сохранить номер заявки. Возврат не отправлен.';
+    return;
+  }
   refundBusy=true; renderRefund(); status.textContent='Оформляем возврат…';
   try {
-    const result=await apiCallStrict('POST','/wallet/refund',{amount:kop,requestId:crypto.randomUUID()});
+    const result=await apiCallStrict('POST','/wallet/refund',payload);
+    if(token!==authToken) return;
+    const confirmed=result.ok && result.id===payload.requestId;
+    const refused=result.error && ([400,409,422].includes(result.status) || (result.notSent&&!retry));
+    if((confirmed||refused)&&pendingRefund()?.requestId===payload.requestId) localStorage.removeItem(key);
     status.dataset.result='1';
-    status.textContent=result.error?result.error:result.status==='succeeded'?`Возврат ${rub(kop)} отправлен на карту. Срок зачисления зависит от банка.`
-      :result.status==='failed'?'Платёжный сервис отклонил возврат. Сумма снова свободна, мы свяжемся с тобой.'
-      :`Возврат ${rub(kop)} оформлен. Статус обновится в истории.`;
-    if(!result.error) {input.value='';await loadWallet();loadOperationHistory(true);}
-  } finally {refundBusy=false;renderRefund();}
+    status.textContent=confirmed ? refundMessage(kop,result.status) : refused ? result.error :
+      'Ответ не получен. Проверь историю. Повтор использует прежний номер заявки.';
+    if(confirmed)input.value='';
+    if(!refused||result.code==='refund_limit')await loadWallet();
+  } finally {if(token===authToken){refundBusy=false;renderRefund();}}
 }
 async function acceptLegalEdition() {
   const terms=document.getElementById('legal-accept-terms'), pd=document.getElementById('legal-accept-pd');
@@ -524,11 +673,25 @@ function wireInsightsUI() {
   });
   ['btn-open-stats','btn-open-calendar'].forEach(id=>{const card=$(id).closest('section');card.querySelectorAll('h3,p').forEach(el=>el.remove());});
   $('wallet-retry').onclick=loadWallet;
+  // Refresh only an idle, visible wallet with an active agreement.
+  setInterval(()=>{
+    if(document.hidden||!liveMoney()||!wallet.terms?.length||walletLoading||refundBusy||topupBusy||
+       !document.querySelector('#screen-profile.active')||$('refund-box').open||
+       document.querySelector('.sheet-overlay:not([hidden]),dialog[open]')) return;
+    const rect=$('wallet-card').getBoundingClientRect();
+    if(rect.top<innerHeight && rect.bottom>0) refreshVisibleDeposit();
+  },120000);
+  $('refund-all').onclick=()=>{
+    if(!liveMoney()||walletLoading||walletError||refundBusy||pendingRefund())return;
+    const field=$('refund-amount');
+    field.value=(refundFree()/100).toFixed(2).replace('.',',');
+    field.dispatchEvent(new Event('input',{bubbles:true}));
+  };
   $('refund-go').onclick=doRefund;
   $('refund-amount').addEventListener('input',()=>{$('refund-amount').removeAttribute('aria-invalid');delete $('refund-status').dataset.result;renderRefund();});
   $('legal-accept-go').onclick=acceptLegalEdition;
   // Back from the payment page (browser tab or the app resumed): ask the server.
-  document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&liveMoney()&&wallet?.pending&&!walletLoading) loadWallet(); });
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&liveMoney()&&wallet?.pending&&!walletLoading) loadWallet(); else refreshVisibleDeposit(); });
   // «Назад» со страницы оплаты возвращает страницу из кэша браузера со старым состоянием.
   window.addEventListener('pageshow',event=>{ if(event.persisted&&liveMoney()&&!walletLoading) loadWallet(); });
   $('operations-more').onclick=()=>loadOperationHistory();

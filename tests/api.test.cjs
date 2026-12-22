@@ -283,3 +283,17 @@ test('registration requires both explicit consents before any account work', asy
     assert.match((await r.json()).error, /соглашение/);
   }
 });
+
+test('zero stake never generates a journal penalty or changes the manual deposit',async()=>{
+ const id='tracker-'+randomUUID(), day=new Date().toLocaleDateString('en-CA');
+ const response=await request('POST','/habits',{id,name:'Без штрафа',stake:{mode:'money',amount:0},createdAt:day});
+ assert.equal(response.status,201);
+ const before=await (await request('GET','/wallet')).json();
+ for(let i=0;i<2;i++){
+  const result=await (await request('POST','/charges',[{habitId:id,day}])).json();
+  assert.equal(result.added,0); assert.equal(result.charged,0); assert.equal(result.skipped,1);
+ }
+ const entries=await (await request('GET','/charges')).json();
+ assert.ok(!entries.some(e=>e.habitId===id));
+ assert.equal((await (await request('GET','/wallet')).json()).balance,before.balance);
+});

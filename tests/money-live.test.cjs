@@ -120,7 +120,20 @@ test('live deposit: top-up, idempotency, webhook, edition, money condition, refu
     assert.equal((await call('/wallet/terms',{habitId:'charity-habit',accept:true})).status,422);
     assert.equal((await call('/wallet/terms',{habitId:'money-habit',accept:true},3)).status,409);
     assert.equal((await call('/wallet/terms',{habitId:'money-habit',accept:true,acceptTerms:true,acceptPersonalData:true},3)).status,422);
-    const terms=await call('/wallet/terms',{habitId:'money-habit',accept:true});
+    const today = new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Moscow'}).format(new Date());
+    const effectiveDay = new Date(Date.parse(today+'T12:00:00Z')+86400000).toISOString().slice(0,10);
+    const consent={rule:'full-v1',amount:5000,weekTarget:0,schedule:[0,1,2,3,4,5,6],goalType:'check',goalTarget:1,effectiveDay};
+    assert.equal((await call('/wallet/terms',{habitId:'money-habit',accept:true,consent:{...consent,amount:9000}})).status,409);
+    assert.deepEqual((await call('/wallet')).body.terms,[]);
+    for(const consent of [null,false,undefined]) {
+      const bad=await call('/wallet/terms',{habitId:'money-habit',accept:true,consent});
+      assert.equal(bad.body.code,'consent_required');
+    }
+    assert.deepEqual((await call('/wallet')).body.terms,[]);
+    const terms=await call('/wallet/terms',{habitId:'money-habit',accept:true,consent});
+    const verifyDb=new DatabaseSync(file,{readOnly:true});
+    try {assert.equal(verifyDb.prepare("SELECT minimum_rule FROM money_terms WHERE habit_id='money-habit'").get().minimum_rule,1);}
+    finally {verifyDb.close();}
     assert.equal(terms.status,200);assert.equal(terms.body.amount,5000);assert.match(terms.body.effectiveDay,/^\d{4}-\d{2}-\d{2}$/);
     assert.deepEqual((await call('/wallet')).body.terms.map(t=>[t.habitId,t.amount]),[['money-habit',5000]]);
     const habit=(await call('/habits')).body.find(h=>h.id==='money-habit');
@@ -134,6 +147,7 @@ test('live deposit: top-up, idempotency, webhook, edition, money condition, refu
     assert.equal(refund.status,200,JSON.stringify(refund.body));assert.equal(refund.body.status,'succeeded');
     assert.equal((await call('/wallet/refund',{amount:30000,requestId:refundId})).body.duplicate,true);
     assert.equal((await call('/wallet/refund',{amount:30000,requestId:refundId},3)).status,404);
+    assert.equal((await call('/wallet/refund',{amount:20000,requestId:refundId})).status,409);
     assert.equal(Object.keys(bank().refunds).length,1);
     assert.equal(Object.values(bank().refunds)[0].amount.value,'300.00');
     wallet=(await call('/wallet')).body;
@@ -149,6 +163,33 @@ test('live deposit: top-up, idempotency, webhook, edition, money condition, refu
     assert.equal(desk.refunds.length,1);
     assert.equal((await call('/moderation/money/receipt',{kind:'payment',id:desk.payments[0].id},0,'POST',{'X-Admin-Key':ADMIN})).status,200);
     assert.equal((await call('/moderation/money/receipt',{kind:'payment',id:desk.payments[0].id},0,'POST',{'X-Admin-Key':ADMIN})).status,409);
+
+    // Simulate 40 unprocessed archived days without collecting any penalties.
+    const delayed=new DatabaseSync(file);
+    try {
+      const first=new Date(Date.parse(today+'T12:00:00Z')-40*86400000).toISOString().slice(0,10);
+      delayed.prepare('UPDATE money_terms SET effective_day=? WHERE user_id=1').run(first);
+      delayed.prepare('UPDATE habits SET archive_periods=? WHERE id=?').run(JSON.stringify([{from:first}]),'money-habit');
+      const paused=await call('/wallet/refund',{amount:100,requestId:uuid()});
+      assert.equal(paused.status,503);
+      assert.equal(paused.body.code,'settlement_backlog');
+      assert.equal(Object.keys(bank().refunds).length,1);
+      assert.equal((await call('/wallet')).body.balance,70000);
+      // A server-side write failure must survive until the scheduled check.
+      delayed.exec("UPDATE habits SET archive_periods='[]' WHERE id='money-habit'");
+      const upload=bytes=>fetch(base+'/proofs?habitId=money-habit&day='+today+'&type=photo',{
+        method:'POST',headers:{Authorization:'Bearer '+'1'.repeat(64),'Content-Type':'image/png'},body:bytes});
+      const incidents=()=>delayed.prepare('SELECT reason FROM money_proof_incidents').all();
+      assert.equal((await upload(Buffer.from('invalid'))).status,415);
+      assert.equal(incidents().length,0);
+      const dirPath=path.join(dir,'proofs');
+      fs.renameSync(dirPath,dirPath+'.held');
+      try {
+        for(let i=0;i<2;i++)
+          assert.equal((await upload(Buffer.from([137,80,78,71,13,10,26,10]))).status,500);
+        assert.deepEqual(incidents().map(row=>row.reason),['file-store']);
+      } finally { fs.renameSync(dirPath+'.held',dirPath); }
+    } finally { delayed.close(); }
 
     // Forged webhooks and the secret never reach the logs.
     assert(!logs.includes('k'.repeat(40)),'secret key leaked to logs');

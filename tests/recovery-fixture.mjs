@@ -17,6 +17,14 @@ for (const [id, login, verified] of [[1,'recovery_one',1],[2,'recovery_two',1],[
     .run(id, login, login + '@example.org', scryptSync('Old-test-pass-42', salt, 64).toString('hex'), salt, verified);
   if (created.changes) db.prepare('INSERT OR IGNORE INTO sessions(token,user_id,expires_at) VALUES(?,?,?)').run(String(id).repeat(64),id,Date.now()+3600000);
 }
+// Only the isolated registration fixture accepts example.org without external DNS.
+if (process.env.TEST_DNS === '1') {
+  const { Resolver } = await import('node:dns/promises');
+  const resolve = Resolver.prototype.resolveMx;
+  Resolver.prototype.resolveMx = function(domain) {
+    return domain === 'example.org' ? Promise.resolve([{ priority: 10, exchange: 'mail.example.org' }]) : resolve.call(this, domain);
+  };
+}
 const nodemailer = (await import('../backend/node_modules/nodemailer/dist/esm/nodemailer.js')).default;
 let fail = false;
 process.on('message', message => { if (message.type === 'fail') { fail = message.value; process.send?.({type:'configured'}); } });

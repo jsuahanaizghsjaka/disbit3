@@ -98,6 +98,7 @@ router.post('/', (req, res) => {
     const mode = h.stake_mode === 'lock' ? 'lock' : 'money';
     const amountRub = mode === 'money' ? Math.max(0, Number(h.stake_amount) || 0) : 0;
 
+    if (amountRub === 0) { skipped++; continue; }
     // 'pending' только там, где реально пойдут деньги — ниже он станет charged/failed
     const r = ins.run(
       uid(req), habitId, day, h.name || '', h.icon || '',

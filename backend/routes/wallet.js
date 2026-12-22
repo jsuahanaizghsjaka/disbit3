@@ -15,10 +15,9 @@ import { sandboxConfig, sandboxAllowed, sandboxSnapshot, sandboxHistory, createS
 import { runtime } from '../lib/runtime.js';
 import { createMoneyService } from '../lib/money-service.js';
 import { moneyBalance } from '../lib/money-core.js';
-import { acceptMoneyTerms, settleClosedMoneyDays } from '../lib/money-settlement.js';
+import { acceptMoneyTerms, settleClosedMoneyDays, accountToday } from '../lib/money-settlement.js';
 import { moneySnapshot, moneyHistory, legalState, agreementHash, refundHold } from '../lib/money-live.js';
 import { LEGAL_VERSIONS, recordConsent } from '../lib/legal.js';
-import { accountDay } from '../proof-policy.js';
 import { requestLimit } from '../lib/request-limits.js';
 import { appUrl } from '../lib/telegram-bot.js';
 
@@ -62,9 +61,9 @@ async function refreshPending(userId) {
 router.get('/', authRequired, async (req, res) => {
   if (moneyService) {
     await refreshPending(req.userId);
-    const snapshot = moneySnapshot(db, req.userId, paymentsInfo());
+    const snapshot = moneySnapshot(db, req.userId, paymentsInfo(),req.headers['x-time-zone']);
     // A read must not fix the account timezone before the first mark.
-    const hold = refundHold(db, req.userId, accountDay(req, new Date(), false));
+    const hold = refundHold(db, req.userId, snapshot.accountDay);
     return res.json({ ...snapshot, refundable: Math.max(0, snapshot.available - hold) });
   }
   const { balance, currency } = getBalance(req.userId);
@@ -203,13 +202,30 @@ router.post('/refund', authRequired, requestLimit('money-refund', 10, 60*60000, 
   if (!moneyService) return res.status(503).json({ error: 'Возврат пока недоступен', code: 'PAYMENTS_DISABLED' });
   const { amount, requestId } = req.body || {};
   if (typeof requestId !== 'string' || !REQUEST_ID.test(requestId)) return res.status(400).json({ error: 'Нужен ID запроса' });
-  const known = db.prepare('SELECT user_id,status FROM money_refund_requests WHERE id=?').get(requestId);
+  const known = db.prepare('SELECT user_id,status,amount FROM money_refund_requests WHERE id=?').get(requestId);
+  if (known?.user_id===req.userId && known.amount!==amount)
+    return res.status(409).json({error:'Сумма отличается от исходной заявки. Проверь историю возвратов.'});
   if (known) return known.user_id === req.userId ? res.json({ ok: true, id: requestId, status: known.status, duplicate: true })
     : res.status(404).json({ error: 'Возврат не найден' });
   if (!Number.isSafeInteger(amount) || amount < 100) return res.status(400).json({ error: 'Сумма возврата — от 1 ₽' });
-  try { settleClosedMoneyDays(db); } catch (error) { console.error('[money] settle before refund:', error.message); }
+  const now=new Date();
+  const zone=db.prepare('SELECT time_zone FROM users WHERE id=?').get(req.userId)?.time_zone;
+  const today=accountToday(zone, now);
+  try {
+    const results=settleClosedMoneyDays(db, { userId: req.userId, now });
+    const waiting=new Set(results.filter(r=>r.reason==='proof-pending').map(r=>r.habitId));
+    const backlog=db.prepare(`SELECT t.habit_id FROM money_terms t
+      LEFT JOIN money_settlement_cursors c ON c.user_id=t.user_id AND c.habit_id=t.habit_id
+      WHERE t.user_id=? AND t.effective_day<? AND (c.last_day IS NULL OR c.last_day<date(?,'-1 day'))`).all(req.userId,today,today);
+    if (backlog.some(row=>!waiting.has(row.habit_id))) {
+      return res.status(503).json({code:'settlement_backlog',error:'Идёт расчёт прошлых дней. Обнови депозит позже.'});
+    }
+  } catch {
+    console.error('[money] settle before refund failed');
+    return res.status(503).json({ code:'settlement_unavailable', error:'Не удалось проверить доступный остаток. Повтори позже.' });
+  }
   const { available } = moneyBalance(db, req.userId);
-  const free = Math.max(0, available - refundHold(db, req.userId, accountDay(req)));
+  const free = Math.max(0, available - refundHold(db, req.userId, today));
   if (amount > free) return res.status(400).json({ code: 'refund_limit', left: free,
     error: free < available ? `Можно вернуть до ${Math.floor(free/100)} ₽: часть ждёт решения по пруфу` : `Можно вернуть до ${Math.floor(free/100)} ₽` });
   try {
@@ -232,11 +248,14 @@ router.post('/terms', authRequired, express.json(), (req, res) => {
     if (req.body?.acceptTerms !== true || req.body?.acceptPersonalData !== true) return res.status(409).json(LEGAL_OUTDATED);
     recordConsent(db, req.userId, 'app');
   }
+  if (!req.body.consent || typeof req.body.consent!=='object' || Array.isArray(req.body.consent))
+    return res.status(422).json({code:'consent_required',error:'Обнови приложение и подтверди сумму, расписание и дату начала удержаний.'});
   try {
     const result = acceptMoneyTerms(db, { userId: req.userId, habitId: String(req.body?.habitId || ''),
-      agreementVersion: LEGAL_VERSIONS.terms, agreementHash: agreementHash() });
+      agreementVersion: LEGAL_VERSIONS.terms, agreementHash: agreementHash(), proposedZone:req.headers['x-time-zone'], consent: req.body.consent });
     res.json({ ok: true, ...result });
   } catch (error) {
+    if (error.message === 'Consent mismatch') return res.status(409).json({error:'Условия изменились. Открой обещание и подтверди их заново.'});
     res.status(422).json({ error: 'Денежное условие доступно для обещания со штрафом деньгами создателям и суммой от 10 ₽' });
   }
 });
