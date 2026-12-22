@@ -26,7 +26,7 @@
 .sheet-actions > button { min-width:0; overflow-wrap:anywhere; }
 #g-deadline-wheel, #g-steps-wheel { width:100%; min-height:48px; padding:14px 16px; background:var(--surface-2); border:1px solid var(--line); border-radius:16px; text-align:left; }
 #extra-conditions > .field-label { margin-top:0; }
-#walker { display:grid; gap:16px; }
+#walker { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
 #walker[hidden] { display:none; }
 .wheel-open { font-size:13px; min-height:44px; color:var(--text-2); }
 .motion-wheel-dialog { box-sizing:border-box; width:min(400px, calc(100vw - 24px)); max-height:calc(100dvh - 32px); margin:auto; padding:20px; border:1px solid var(--line); border-radius:24px; background:var(--sheet-bg); color:var(--text); overflow:auto; overscroll-behavior:contain; }
@@ -80,3 +80,176 @@
 }
 [data-motion=reduce] .theme-switch-art > span, [data-motion=reduce] .face-options button { transition:none; }
 [data-motion=reduce] .face-options button:hover { transform:none; }
+
+/* The first grid track provides the lens width, including after a rotation. */
+#dock {
+  --slot: 0;
+  border-radius: 36px;
+  background: var(--glass-solid);
+  box-shadow: inset 0 1px 1px white, inset 0 -2px 3px #5674a336, 0 8px 26px #03102242;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media not (prefers-reduced-transparency: reduce) {
+    #dock {
+      background: linear-gradient(155deg, #f9fdffae, #dbeaff86 56%, #f9fdff9c);
+      -webkit-backdrop-filter: saturate(172%) blur(18px);
+      backdrop-filter: saturate(172%) blur(18px);
+    }
+  }
+}
+#dock .dock-item { border-radius: 30px; touch-action: pan-y pinch-zoom; }
+#dock .dock-item.active { background: transparent; box-shadow: none; }
+#dock .fab .di-icon { border-radius: 50%; color: white; background: #315fe5; }
+#dock::before {
+  content: ""; display: block; position: absolute; inset: 0; grid-column: 1 / 2; grid-row: 1 / 2;
+  pointer-events: none; border-radius: 30px;
+  background: linear-gradient(148deg,#ffffffa3,#d8eaff50 52%,#deedff8f);
+  box-shadow: inset 0 1px 2px white, inset 0 -1px 2px #4272cd52, 0 2px 5px #21386024;
+  transform: translateX(calc(var(--slot) * (100% + 2px)));
+  transition: transform 245ms cubic-bezier(.22,.78,.26,1.055);
+}
+#dock.drag-lens::before { transform: translateX(var(--drag-x)) scale(1.065,1.025); transition:none; }
+#dock.drag-lens { user-select:none; -webkit-user-select:none; }
+@media (forced-colors:active) { #dock .active { outline:2px solid Highlight; } }
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-motion=reduce]) .screen.active { animation: disbit-enter 145ms var(--ease-out); }
+  html:not([data-motion=reduce]) .sheet-overlay { --motion-ui: 155ms; }
+  html:not([data-motion=reduce]) button:not(.hold-button,#intro-fp,[role=switch],:disabled):active { transform:none; }
+}
+@keyframes disbit-enter { from { opacity:.76; translate:0 4px; } to { opacity:1; translate:0 0; } }
+button:is(.btn-primary,.btn-secondary,.btn-ghost):not(.hold-button,#intro-fp) {
+  border-radius: 999px;
+  letter-spacing: -.015em;
+  font-weight: 650;
+}
+button.btn-primary:not(.hold-button,#intro-fp,:disabled) {
+  box-shadow: inset 0 1px 1px #ffffff57, 0 3px 8px #08225c29;
+}
+@media (prefers-contrast:more) {
+  #dock { background:var(--glass-solid); backdrop-filter:none; -webkit-backdrop-filter:none; }
+}
+/* Avoid laying out every offscreen SVG when returning to long journeys. */
+#screen-today #walker > [data-route]:nth-child(n+3) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 240px;
+}
+
+/* The edges keep their highlight while content moves under the panel. */
+#dock {
+  border-color: #ffffff99 #ffffff62 #ffffff45;
+  box-shadow: inset 0 1px 1px #ffffffcc, inset 0 -1px 2px #ffffff5e, 0 6px 22px #000b2133;
+}
+#dock .dock-item { color: #0a1c35; transition: color 145ms ease; }
+#dock .dock-item.active, #dock .active .di-icon { color: #062d81; }
+#dock .di-icon { transition: scale 210ms cubic-bezier(.18,.84,.29,1.24); }
+#dock .nav-item.active .di-icon { scale: 1.07; }
+#dock .fab .di-icon { color: white; box-shadow: inset 0 1px 1px #ffffff9e, 0 2px 6px #04349838; }
+#dock.drag-lens::before { box-shadow: inset 0 1px 2px white, inset 0 -1px 2px #f7fbffcf, 0 3px 12px #11274c40; }
+@media (prefers-contrast:more) { #dock { border-color:var(--glass-ink); } }
+
+/* Day plan first. Keep the existing dock, gesture and safe-area geometry. */
+.app .header { margin-bottom:10px; min-height:54px }
+.app .screen-title { margin-bottom:14px; font-size:clamp(25px,7vw,30px) }
+.today-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; flex-wrap:wrap }
+.today-head .screen-title { margin:0 }
+#today-calendar { min-height:44px; padding:0 12px; display:inline-flex; align-items:center; gap:6px; border-radius:16px; background:var(--surface); color:var(--text); border:1px solid var(--line); font:600 14px 'Onest',sans-serif }
+#screen-today .progress-card { padding:10px 15px; margin-bottom:8px }
+#screen-today .ring { width:56px; height:56px; flex-shrink:0 }
+#screen-today .at-risk { margin-top:3px; padding:0 }
+#week-strip { margin-bottom:16px; gap:2px }
+#week-strip .day { gap:3px; padding:5px 0; min-height:56px; border-radius:15px }
+#week-strip .dnum { font-size:14px; color:var(--text) }
+#week-strip .ddot { order:3; width:7px; height:7px; min-height:0; flex:none }
+#week-strip .ddot::after { display:none }
+#week-strip .ddot.half { background:var(--gold) }
+#week-strip .ddot.miss { background:var(--bad) }
+#week-strip .day:disabled { opacity:.62 }
+#screen-today .section-title { margin:12px 0 10px; font-size:17px }
+#screen-today .habit-list { margin-bottom:14px }
+#screen-today.no-habits :is(.progress-card,#week-strip) { display:none }
+#screen-today .empty { margin-top:18px; padding:24px 12px; border-radius:22px; background:var(--surface) }
+#screen-today .empty p { margin:12px auto 20px; color:var(--text-2); line-height:1.55 }
+#screen-today .empty p::first-line { font-size:21px; font-weight:750; color:var(--text) }
+#screen-today .empty-cta { min-height:50px }
+#screen-today .habit-name, #screen-friends .il-value { overflow-wrap:anywhere; min-width:0 }
+#goals-card #btn-goal-add { justify-content:center; background:var(--surface-2); color:var(--text); border:1px solid var(--line); min-height:48px; margin-top:14px; padding-inline:10px; border-radius:16px }
+#goals-card #btn-goal-add span { flex:0 1 auto }
+#screen-marathon #open-avatar { margin-bottom:10px; min-height:48px }
+#screen-friends .friends-state { padding:6px 0; margin:0 }
+#screen-friends .friends-state h3 { font-size:16px; margin:0 0 4px }
+#screen-friends .friends-state p { line-height:1.45; font-size:14px }
+#screen-friends #btn-friend-add { margin-bottom:10px }
+#screen-friends #btn-friend-add .ic { color:inherit }
+#screen-friends .sheet-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+#screen-friends .sheet-actions button { min-width:0; min-height:48px; height:auto; padding:10px 6px; font-size:14px; white-space:normal; overflow-wrap:anywhere }
+#wallet-card #wallet-retry { font-size:14px; min-height:44px; padding:8px 12px; height:auto; margin:6px 0 }
+#stake-money .count-fields { flex-wrap:wrap; gap:8px }
+#no-stake { min-height:44px; padding:8px 12px; background:var(--surface-2); border-radius:14px; color:var(--text) }
+#completion-dialog .dialog-actions button { min-height:44px; height:auto; white-space:normal }
+#completion-dialog .dialog-actions .quiet-link { text-align:center }
+@media (max-width:355px) {
+  #screen-friends .sheet-actions { grid-template-columns:1fr }
+  #today-calendar { padding-inline:9px; font-size:13px }
+  #dock .di-label,#dock .fab::after { font-size:9px }
+}
+#btn-summary { display:inline-flex; width:auto; padding:0 12px; min-height:44px; align-items:center; gap:7px; font-size:14px; font-weight:650; color:var(--text); white-space:nowrap }
+#btn-summary[hidden] { display:none }
+#no-stake[aria-pressed=true] { box-shadow:inset 0 0 0 2px var(--primary) }
+#marathon-linked:empty { margin:0 }
+#screen-marathon #goals-card:has(#goal-list > .hint:only-child) { background:var(--surface); padding:18px; border:1px solid var(--line); border-radius:20px }
+#goal-list > .hint:only-child { font-size:15px; line-height:1.55 }
+#screen-marathon #goal-list:has(> .hint:only-child) + #btn-goal-add { color:white; background:#315be1; border:none }
+#screen-marathon #btn-goal-add .ic { color:inherit }
+#stake-money #recipient:has([data-rec="charity"][hidden]) { display:none }
+#refund-box summary { min-height:44px; line-height:1.4; padding-block:12px }
+#mdone-overlay .ledger-day { text-transform:none }
+#add-overlay .sheet, #goal-overlay .sheet { scroll-padding-bottom:104px }
+@media(max-width:380px) {
+  #add-overlay .sheet-actions, #goal-overlay .sheet-actions { display:grid; grid-template-columns:minmax(0, .8fr) minmax(0, 1.4fr) }
+  #add-overlay .sheet-actions > button, #goal-overlay .sheet-actions > button { padding-inline:6px; white-space:normal; height:auto; min-height:52px; font-size:14px }
+}
+
+#stake-mode:has([data-stake="lock"]:disabled:not(.active)) { display:none }
+#stake-mode:has([data-stake="lock"]:disabled:not(.active)) + #lock-unavailable { margin-block:6px; font-size:12px }
+#refund-box a { display:inline-flex; align-items:center; min-height:44px }
+@media (max-width:355px) {
+  #screen-friends .card { padding-block:12px; margin-block:10px }
+  #screen-friends .card-title { margin-bottom:8px }
+  #screen-friends .friends-state { padding:0 }
+  #screen-friends .invite-login { padding-block:8px }
+  #screen-friends .sheet-actions { gap:6px }
+}
+#money-terms-text { overflow-wrap:anywhere }
+#deposit-rules { margin:10px 0 2px; padding:0 12px; border:1px solid var(--line); border-radius:16px; background:var(--surface-2) }
+#deposit-rules summary { cursor:pointer; padding:14px 0; min-height:48px; font-size:14px; font-weight:650; line-height:1.4 }
+#deposit-items { padding-bottom:12px }
+#deposit-items .hint { margin:8px 0 0; line-height:1.5 }
+#deposit-items .deposit-rule { display:grid; width:100%; gap:4px; padding:12px 0; border:0; border-top:1px solid var(--line); color:var(--text); background:transparent; text-align:left; line-height:1.4; overflow-wrap:anywhere; font-size:14px }
+.deposit-rule span { font-size:13px; color:var(--muted) }
+#deposit-items .deposit-rule:focus-visible { outline:2px solid var(--primary); outline-offset:2px }
+@media (prefers-reduced-motion:reduce) {
+ #dock::before, #dock .dock-item, #dock .di-icon, .screen.active { transition:none!important; animation:none!important }
+}
+.deposit-title { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px; margin-bottom:4px }
+.deposit-title .card-title { margin:0 }
+.deposit-title #wallet-retry { width:auto; min-height:44px; margin:0; padding:0 10px; font-size:14px; color:var(--text-2); background:transparent; border:1px solid var(--line); box-shadow:none }
+.has-live-deposit #wallet-mode { font-size:13px; color:var(--text-2); margin:0 0 14px; line-height:1.5 }
+#deposit-rules summary, #refund-box summary { display:flex; align-items:center; justify-content:space-between; list-style:none; gap:8px }
+#deposit-rules summary::-webkit-details-marker, #refund-box summary::-webkit-details-marker { display:none }
+:is(#deposit-rules,#refund-box) summary::after { content:""; width:7px; height:7px; margin-right:5px; flex:none; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg) }
+:is(#deposit-rules,#refund-box)[open] summary::after { transform:rotate(225deg) }
+#deposit-items .deposit-rule { grid-template-columns:minmax(0,1fr) 12px; cursor:pointer }
+.deposit-rule span { grid-column:1; color:var(--text-2) }
+.deposit-rule::after { content:"›"; grid-column:2; grid-row:1/3; align-self:center; font-size:22px; color:var(--text-2) }
+@media(prefers-reduced-motion:no-preference) {
+ html:not([data-motion=reduce]) :is(#deposit-rules,#refund-box) summary::after { transition:transform 150ms ease-out }
+ html:not([data-motion=reduce]) .deposit-rule:active { transform:translateX(2px) }
+}
+.refund-caption {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.refund-caption label {margin:0}
+#refund-all {min-height:44px;padding:8px 12px;font-size:14px}
+#refund-amount {font-variant-numeric:tabular-nums;scroll-margin-block:110px}
+#refund-status {margin-top:10px;font-size:14px;line-height:1.45;color:var(--text);overflow-wrap:anywhere}
+#refund-box a {font-size:14px;line-height:1.35}
+#refund-go {white-space:normal;height:auto;min-height:48px;scroll-margin-bottom:110px}
+#refund-go:disabled {background:var(--surface-2);color:var(--text-2);opacity:1;box-shadow:none}

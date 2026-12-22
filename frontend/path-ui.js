@@ -55,7 +55,7 @@ function restoreHabitDraft(key) {
   setWeekTarget(draft.weekTarget, false);
   setSegActive('goal-type', 'goal', draft.goal);
   setSegActive('stake-mode', 'stake', draft.stake);
-  setSegActive('recipient', 'rec', draft.recipient);
+  setSegActive('recipient', 'rec', 'creators');
   document.getElementById('count-fields').hidden = draft.goal !== 'count';
   document.getElementById('stake-money').hidden = draft.stake !== 'money';
   document.getElementById('stake-lock').hidden = draft.stake === 'money';
@@ -76,8 +76,16 @@ function updateHabitForm() {
   const count = segValue('goal-type', 'goal') === 'count'
     ? `Цель: ${document.getElementById('f-target').value} ${document.getElementById('f-unit').value.trim()}. ` : '';
   const money = segValue('stake-mode', 'stake') === 'money';
+  const accepted = acceptedMoneyTerms(editingId);
+  const amount = Number(document.getElementById('f-amount').value);
+  let cost = 'Без штрафа.';
+  if (accepted) cost = 'Из депозита за пропуск с ' + formatDayLong(accepted.effectiveDay) + ' — ' + rub(accepted.amount) + '.';
+  else if (amount > 0) {
+    const checked = !document.getElementById('money-terms').hidden && document.getElementById('f-money-accept').checked;
+    cost = checked ? 'После подтверждения — ' + amount + ' ₽ из депозита за пропуск.' : amount + ' ₽ за пропуск · только в журнале.';
+  }
   document.getElementById('habit-summary').textContent = `${name || 'Новое обещание'}. ${schedule}. ${count}` +
-    (money ? `${document.getElementById('f-amount').value || 0} ₽ за невыполнение, ${segValue('recipient', 'rec') === 'charity' ? 'на благотворительность' : 'создателям'}.` : 'Старая блокировка недоступна. Денежный штраф не включён.');
+    (money ? cost : 'Старая блокировка недоступна. Денежный штраф не включён.');
   document.querySelectorAll('#schedule-mode button').forEach(b => {
     const active = (b.dataset.schedule === 'flex') === (wtValue > 0);
     b.classList.toggle('active', active); b.setAttribute('aria-pressed', String(active));
@@ -97,6 +105,32 @@ function habitFormError(message, fieldId) {
   box.scrollIntoView({ block: 'nearest' });
 }
 
+/* Деньги удерживаются только по принятому денежному условию (раздел 6 соглашения):
+   отдельное согласие на каждое обещание. Без него штраф — запись в журнале,
+   и карточка должна говорить это прямо, а не «100 ₽ за невыполнение». */
+function moneyConditionHtml(h) {
+  if (h.stake.mode !== 'money') return '<p>Блокировка недоступна</p>';
+  if (!Number(h.stake.amount) && !acceptedMoneyTerms(h.id)) return '<p>Без штрафа.</p>';
+  if (!API || !authToken || !wallet?.payments?.live) {
+    return `<p>${h.stake.amount} ₽ за пропуск. ${API && authToken && !wallet ? 'Статус денежного условия не подтверждён.' : 'Только запись в журнале.'}</p>`;
+  }
+  const terms = acceptedMoneyTerms(h.id);
+  if (terms) return `<p>${rub(terms.amount)} из депозита за пропуск · с ${formatDayLong(terms.effectiveDay)}</p><p class="hint">${escapeHtml(depositExplanation(terms))}</p>`;
+  return `<div class="money-off"><p><b>Деньги не удерживаются.</b> Штраф ${h.stake.amount} ₽ пока только запись в журнале: ` +
+    `денежное условие по этому обещанию не включено.</p>` +
+    `<button class="btn-ghost" type="button" data-money-on="${escapeHtml(h.id)}">Включить удержание</button></div>`;
+}
+function openMoneyTermsFor(id) {
+  closeHabitMenu();
+  closeSheet('hstat-overlay');
+  openEditSheet(id);
+  const box = document.getElementById('money-terms');
+  if (box && !box.hidden) {
+    box.scrollIntoView({ block: 'center' });
+    document.getElementById('f-money-accept')?.focus({ preventScroll: true });
+  }
+}
+
 function updatePathDetails(h) {
   document.getElementById('detail-archive').textContent = h.archived ? 'Восстановить из архива' : 'В архив';
   ['hstat-edit','hstat-minimum','detail-undo'].forEach(id => { document.getElementById(id).disabled = !!h.archived; });
@@ -108,11 +142,12 @@ function updatePathDetails(h) {
   const conditions = document.createElement('section');
   conditions.className = 'detail-conditions';
   conditions.innerHTML = `<p><b>${iconOf(h.icon)} ${status}</b></p><p>${escapeHtml(schedule)}</p>` +
-    `<p>${h.stake.mode === 'money' ? `${h.stake.amount} ₽ за невыполнение, ${h.stake.recipient === 'charity' ? 'на благотворительность' : 'создателям'}` : 'Блокировка недоступна'}</p>` +
+    moneyConditionHtml(h) +
     (h.min ? `<p>Минимум: ${escapeHtml(h.min)}</p>` : '') +
     (linked ? `<p>Марафон: ${escapeHtml(linked)}</p>` : '') +
     (h.buddy ? `<p>Вместе с @${escapeHtml(h.buddy)}</p>` : '');
   root.prepend(conditions);
+  conditions.querySelector('[data-money-on]')?.addEventListener('click', e => openMoneyTermsFor(e.currentTarget.dataset.moneyOn));
   document.getElementById('detail-undo').hidden = !isDoneToday(h);
   document.getElementById('detail-pin').textContent = h.pinned ? 'Открепить' : 'Закрепить';
   const minimum = document.getElementById('hstat-minimum');
@@ -172,8 +207,7 @@ function syncPathNavigation(name) {
     if (walker.nextElementSibling !== anchor) anchor.before(walker);
   }
   renderWalker();
-  const scene = walker.querySelector('.w-scene');
-  if (scene) {
+  for (const scene of walker.querySelectorAll(':scope > :not([hidden]) .w-scene')) {
     scene.setAttribute('viewBox', name === 'marathon' ? '0 -48 320 180' : '0 0 320 132');
     const sky = scene.querySelector(':scope > rect');
     sky?.setAttribute('y', '-48'); sky?.setAttribute('height', '180');
@@ -195,12 +229,18 @@ function wirePathUI() {
     if (['calendar', 'stats', 'medals', 'avatar'].includes(screen.id.slice(7))) {
       const button = document.createElement('button'); button.className = 'path-back';
       button.innerHTML = `${icon('i-chev-l')}<span>Назад</span>`;
-      button.onclick = () => switchScreen(screen.id === 'screen-avatar' ? 'marathon' : 'profile');
+      button.onclick = () => switchScreen(screen.id === 'screen-avatar' ? 'marathon' : screen.dataset.origin || 'profile');
       screen.prepend(button);
     }
   });
   $('open-avatar').onclick = () => switchScreen('avatar');
   $('all-marathons').onclick = () => switchScreen('marathon');
+  $('no-stake').onclick = () => {
+    const amount = $('f-amount');
+    amount.value = '0';
+    $('f-money-accept').checked = false;
+    amount.dispatchEvent(new Event('input', {bubbles:true}));
+  };
   $('today-calendar').onclick = () => switchScreen('calendar');
   $('create-promise').onclick = () => { closeSheet('create-overlay'); openAddSheet(); };
   $('create-marathon').onclick = () => { closeSheet('create-overlay'); openGoalSheet(); };
