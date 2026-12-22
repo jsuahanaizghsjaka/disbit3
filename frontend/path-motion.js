@@ -175,7 +175,7 @@ function wireMotionUI() {
     if (!e.isPrimary || e.button) return;
     release();
     const button = e.target.closest('button, [role="button"], a.btn-primary, a.btn-ghost');
-    if (!button || button.matches(':disabled,[aria-disabled=true],.hold-button,#intro-fp,[role=switch]') ||
+    if (!button || button.matches(':disabled,[aria-disabled=true],.hold-button,[role=switch]') ||
         motionReduced()) return;
     const animation = button.animate([{scale:'1',translate:'0px'}, {scale:'1.045',translate:'0px'}],
       {duration:110,fill:'forwards',easing:'ease-out'});

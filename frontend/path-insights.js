@@ -224,7 +224,7 @@ function openOperation(op) {
   openSheet('operation-overlay');
 }
 function openTopupSheet() {
-  if(window.DisbitTelegram) return toast('Пополнение в Telegram недоступно.');
+  if(window.DisbitTelegram) { window.DisbitOpenExternal('https://disbit.ru/#deposit'); return; };
   if(!API||!authToken) { openAuthSheet('login'); return; }
   if(liveMoney()) { openLiveTopup(); return; }
   const sandboxMode=!!wallet?.sandbox?.available;
@@ -239,7 +239,7 @@ function openTopupSheet() {
   document.getElementById('topup-custom').value='';
   document.getElementById('topup-custom').removeAttribute('aria-invalid');
   document.getElementById('topup-title').textContent=sandboxMode?'Тестовое пополнение':'Пополнить депозит';
-  document.getElementById('topup-help').textContent=sandboxMode?'ЮKassa откроет тестовую платёжную страницу. Реальные деньги не спишутся; остаток нельзя вывести или использовать для настоящих штрафов.':'Из депозита удерживается сумма за пропуск. Карта не привязывается, свободный остаток можно вернуть.';
+  document.getElementById('topup-help').textContent=sandboxMode?'ЮKassa откроет тестовую платёжную страницу. Реальные деньги не спишутся; остаток нельзя вывести или использовать для настоящих удержаний.':'Из депозита удерживается сумма за пропуск. Карта не привязывается, свободный остаток можно вернуть.';
   document.getElementById('topup-mode').textContent=sandboxMode?'Тестовый магазин ЮKassa':wallet.payments?.simulated?'Тестовое пополнение. С карты ничего не спишется.':'Перейдёшь к платёжному провайдеру. Зачисление появится после подтверждения.';
   document.getElementById('topup-go').textContent=sandboxMode?'Перейти к тестовой оплате':wallet.payments?.simulated?'Зачислить тестовые ₽':'Перейти к оплате';
   updateTopupFee();

@@ -633,7 +633,7 @@
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="verify-title">
       <div class="sheet-handle"></div>
       <div class="join-top">
-        <div class="join-icon">✉️</div>
+        <div class="join-icon"><img src="icons/auth/mail.svg" class="auth-icon monochrome" width="28" height="28" alt=""/></div>
         <h2 class="sheet-title" id="verify-title">Подтверди почту</h2>
         <p class="join-who" id="verify-email"></p>
       </div>
@@ -644,13 +644,11 @@
         maxlength="6" placeholder="000000" autocomplete="one-time-code" />
       <p class="auth-error" id="verify-error" hidden></p>
 
+      <button class="btn-primary full" id="verify-submit">Подтвердить</button>
       <div class="sheet-actions">
         <button class="btn-ghost" id="verify-resend">Отправить ещё раз</button>
-        <button class="btn-primary" id="verify-submit">Подтвердить</button>
+        <button class="btn-ghost" id="verify-later">Позже</button>
       </div>
-      <button class="row-btn" id="verify-later" style="justify-content:center;margin-top:6px">
-        <span>Позже</span>
-      </button>
     </div>
   </div>
 
@@ -659,7 +657,7 @@
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="topup-title">
       <div class="sheet-handle"></div>
       <h2 class="sheet-title" id="topup-title">Пополнить депозит</h2>
-      <p class="hint" id="topup-help">Депозит — обеспечительный платёж: неустойка за невыполненное обещание засчитывается из него. Карта не привязывается, свободный остаток можно вернуть.</p>
+      <p class="hint" id="topup-help">Из депозита удерживается сумма за пропуск. Карта не привязывается, свободный остаток можно вернуть.</p>
 
       <div class="topup-amounts" id="topup-amounts">
         <button class="topup-chip" data-sum="10000">100 ₽</button>
@@ -1025,6 +1023,24 @@
             <p class="intro-hint">Маленькие обещания. Настоящие перемены.</p>
           </div>
         </section>
+        <section class="intro-step" data-step="cost" hidden>
+          <div class="intro-copy"><h2 class="intro-q">У пропуска<br><span>есть цена.</span></h2>
+            <p class="intro-hint">Ты сам решаешь, какая.</p></div>
+          <ul class="intro-feature-list">
+            <li>
+              <div class="intro-benefit-icon intro-benefit-streak" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><use href="#i-flame"/></svg></div>
+              <div><b>Без денег</b><span>Два пропуска подряд обрывают серию.</span></div>
+            </li>
+            <li>
+              <div class="intro-benefit-icon intro-benefit-stake" aria-hidden="true">₽</div>
+              <div><b>С удержанием</b><span>За пропуск спишется сумма, которую ты выбрал для обещания.</span></div>
+            </li>
+            <li>
+              <div class="intro-benefit-icon intro-benefit-minimum" aria-hidden="true"><img src="icons/intro/check.svg" width="32" height="32" alt=""/></div>
+              <div><b>Минимум спасает день</b><span>Нет сил на 10 минут чтения? Прочитай страницу.</span></div>
+            </li>
+          </ul>
+        </section>
         <section class="intro-step" data-step="journey" hidden>
           <div class="intro-art intro-landscape" aria-hidden="true">
             <span class="intro-sun"></span><span class="intro-dune dune-back"></span><span class="intro-dune dune-front"></span>
@@ -1037,96 +1053,15 @@
             <p class="intro-hint">Выполняй обещания. Двигай путника вперёд.</p>
           </div>
         </section>
-        <section class="intro-step" data-step="minimum" hidden>
-          <div class="intro-art intro-minimum" aria-hidden="true">
-            <span class="intro-orbit"></span>
-            <div class="intro-example intro-example-full"><img src="icons/intro/book-open.svg" width="24" height="24" alt=""/><span>Обычный день<b>Читать 10 минут</b></span><span class="intro-example-dot"></span></div>
-            <div class="intro-example intro-example-min"><img src="icons/intro/check.svg" width="24" height="24" alt=""/><span>Сегодня — минимум<b>Одна страница</b></span></div>
-            <div class="intro-streak"><img src="icons/intro/check.svg" width="24" height="24" alt=""/> Серия продолжается</div>
-          </div>
-          <div class="intro-copy">
-            <h2 class="intro-q">Меньше —<br><span>тоже считается.</span></h2>
-            <p class="intro-hint">Сделай свой минимум. Сохрани серию.</p>
-          </div>
-        </section>
-        <section class="intro-step" data-step="features" hidden>
-          <div class="intro-copy"><h2 class="intro-q">У обещания<br><span>есть сила.</span></h2></div>
-          <ul class="intro-feature-list">
-            <li>
-              <div class="intro-benefit-icon intro-benefit-stake" aria-hidden="true">₽</div>
-              <div><b>Штраф за срыв</b><span>Сумму задаёшь сам.</span></div>
-            </li>
-            <li>
-              <div class="intro-benefit-icon intro-benefit-proof" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 9h6l2-4h8l2 4h6v18H4Z"/><circle cx="16" cy="17" r="5"/></svg></div>
-              <div><b>Покажи результат</b><span>Делись пруфами — фото или видео выполненного дела.</span></div>
-            </li>
-            <li>
-              <div class="intro-benefit-icon intro-benefit-minimum" aria-hidden="true"><img src="icons/intro/check.svg" width="32" height="32" alt=""/></div>
-              <div><b>Минимум считается</b><span>Нет сил? Маленькое действие сохранит серию.</span></div>
-            </li>
-            <li>
-              <div class="intro-benefit-icon intro-benefit-reward" aria-hidden="true"><img src="icons/welcome/trophy.webp" width="72" height="72" alt=""/></div>
-              <div><b>Марафон к цели</b><span>Каждое выполнение двигает твоего путника вперёд.</span></div>
-            </li>
-            <li>
-              <div class="intro-benefit-icon intro-benefit-reward" aria-hidden="true"><img src="icons/welcome/star.webp" width="72" height="72" alt=""/></div>
-              <div><b>Дела → награды</b><span>Зарабатывай биты. Назначай награды себе.</span></div>
-            </li>
-          </ul>
-        </section>
-        <section class="intro-step" data-step="first-step" hidden>
-          <div class="intro-art intro-first-art" aria-hidden="true"><img class="intro-object" src="icons/welcome/star.webp" width="260" height="260" alt=""/></div>
-          <div class="intro-copy"><h2 class="intro-q">Одно дело.<br><span>Уже сегодня.</span></h2><p class="intro-hint">Страница книги. Прогулка. Время для себя.</p></div>
-        </section>
-        <section class="intro-step" data-step="commit" hidden>
-          <div class="intro-copy"><h2 class="intro-q" id="intro-commit-title">Обещаю себе<br><span>начать.</span></h2></div>
-          <div class="intro-pledge-art">
-            <span class="intro-pledge-ring" aria-hidden="true"></span>
-            <button class="intro-fingerprint" id="intro-fp" type="button" aria-label="Даю слово себе" aria-describedby="intro-fp-hint">
-              <span class="intro-fingerprint-fill" aria-hidden="true"></span>
-              <img src="icons/intro/fingerprint.svg" width="100" height="100" alt=""/>
-              <span class="intro-pledge-label">Даю слово</span>
-            </button>
-          </div>
-          <p class="intro-pledge-hint" id="intro-fp-hint" role="status">Удерживай, чтобы дать слово.</p>
-        </section>
       </div>
       <footer class="intro-footer">
         <div class="intro-pagination" id="intro-pagination" aria-hidden="true"></div>
-        <p class="intro-position" id="intro-position" aria-live="polite">1 из 6</p>
-        <p class="intro-swipe-hint">Листай влево <span aria-hidden="true">←</span></p>
+        <p class="sr-only" id="intro-position" aria-live="polite">Экран 1 из 3</p>
+        <button class="intro-next" id="intro-next" type="button">Далее</button>
       </footer>
     </div>
   </div>
 
-  <!-- ===== ОНБОРДИНГ: 3 экрана в первый запуск ===== -->
-  <div class="onboard" id="onboard" hidden>
-    <div class="ob-slides" id="ob-slides">
-      <section class="ob-slide">
-        <div class="ob-art ob-art-1"><svg class="ic"><use href="#i-coins"/></svg></div>
-        <h2 class="ob-title">Не ставки, а штраф</h2>
-        <p class="ob-text">Выбери обещание, расписание и штраф за невыполнение. Режим платежей указан в депозите. Блокировка приложений пока недоступна.</p>
-      </section>
-      <section class="ob-slide">
-        <div class="ob-art ob-art-2"><svg class="ic"><use href="#i-flame"/></svg></div>
-        <h2 class="ob-title">Грейс-день и минимум</h2>
-        <p class="ob-text">Нет сил читать 10 минут? Сделай свой минимум: одну страницу. Или нажми «Пропустить день», если есть грэйс-день. Серия сохранится; за грэйс-день нет шага и бита.</p>
-      </section>
-      <section class="ob-slide">
-        <div class="ob-art ob-art-3"><svg class="ic"><use href="#i-award"/></svg></div>
-        <h2 class="ob-title">Награды и цели</h2>
-        <p class="ob-text">Сам выбираешь награды за серии, копишь достижения и ведёшь путника
-          к большой цели-марафону. Каждое обещание — шаг вперёд.</p>
-      </section>
-    </div>
-
-    <div class="ob-dots" id="ob-dots" aria-hidden="true"></div>
-    <div class="ob-actions">
-      <button class="btn-ghost" id="ob-back">Назад</button>
-      <button class="btn-ghost" id="ob-skip">Пропустить</button>
-      <button class="btn-primary" id="ob-next">Далее</button>
-    </div>
-  </div>
 
   <!-- Full-page account entry. Existing form IDs retain the auth/recovery contract. -->
   <div class="sheet-overlay" id="auth-overlay" hidden>
@@ -1180,7 +1115,7 @@
       <div id="auth-register-form" hidden>
         <div class="ff">
           <input class="ff-input" id="rg-login" name="username" type="text" placeholder=" " maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false" />
-          <label class="ff-label" for="rg-login">Логин (латиница)</label>
+          <label class="ff-label" for="rg-login">Логин латиницей</label>
         </div>
         <div class="ff">
           <input class="ff-input" id="rg-email" name="email" type="email" placeholder=" " autocomplete="email" autocapitalize="none" spellcheck="false" />
@@ -1188,11 +1123,16 @@
         </div>
         <div class="ff">
           <input class="ff-input" id="rg-pass" name="new-password" type="password" placeholder=" " autocomplete="new-password" />
-          <label class="ff-label" for="rg-pass">Пароль (мин. 6 символов)</label>
+          <label class="ff-label" for="rg-pass">Пароль от 6 символов</label>
           <button type="button" class="ff-eye" data-eye="rg-pass" aria-label="Показать пароль"><img src="icons/auth/eye.svg" class="auth-icon monochrome" width="20" height="20" alt=""/></button>
         </div>
       </div>
 
+      <fieldset class="auth-legal auth-consents" id="auth-consents">
+        <legend class="sr-only">Согласия для регистрации</legend>
+        <label class="auth-consent"><input type="checkbox" id="rg-accept-terms" /><span>Мне исполнилось 16 лет. Принимаю <a href="terms.html" target="_blank" rel="noopener">пользовательское соглашение</a> и <a href="terms.html#content" target="_blank" rel="noopener">правила контента</a></span></label>
+        <label class="auth-consent"><input type="checkbox" id="rg-accept-pd" /><span>Даю <a href="consent.html" target="_blank" rel="noopener">согласие на обработку персональных данных</a> по <a href="privacy.html" target="_blank" rel="noopener">политике</a></span></label>
+      </fieldset>
       <p class="auth-error" id="auth-error" role="status" aria-live="polite" tabindex="-1" hidden></p>
       <div class="sheet-actions">
         <button class="btn-ghost" id="auth-cancel">Позже</button>
@@ -1200,8 +1140,7 @@
       </div>
       <div class="auth-providers" id="google-login">
         <p class="auth-divider" id="auth-divider" hidden>или продолжить с</p>
-        <button type="button" class="auth-glass" id="apple-login-button" disabled aria-describedby="apple-availability"><img src="icons/auth/apple.svg" class="auth-icon monochrome" width="24" height="24" alt=""/><span>Продолжить с Apple</span><small id="apple-availability">Скоро</small></button>
-        <button type="button" class="auth-glass" id="google-login-button" disabled><img src="icons/auth/google.svg" class="auth-icon" width="24" height="24" alt=""/><span id="google-login-label">Продолжить с Google</span><small id="google-availability">Недоступен</small></button>
+        <button type="button" class="auth-glass" id="google-login-button" hidden><img src="icons/auth/google.svg" class="auth-icon" width="24" height="24" alt=""/><span id="google-login-label">Продолжить с Google</span></button>
         <a class="auth-glass" id="auth-email-button" href="#register-email"><img src="icons/auth/mail.svg" class="auth-icon monochrome" width="24" height="24" alt=""/><span>Продолжить с почтой</span></a>
       </div>
 
@@ -1212,11 +1151,6 @@
         Аккаунт хранит обещания на сервере и синхронизирует устройства.
       </p>
       <p id="auth-tabs" class="auth-switch"><span id="auth-switch-label">Уже есть аккаунт?</span> <a id="auth-switch-link" href="#login">Войти</a></p>
-      <fieldset class="auth-legal auth-consents" id="auth-consents">
-        <legend class="sr-only">Согласия для регистрации</legend>
-        <label class="auth-consent"><input type="checkbox" id="rg-accept-terms" /><span>Мне исполнилось 16 лет. Принимаю <a href="terms.html" target="_blank" rel="noopener">пользовательское соглашение</a> и <a href="terms.html#content" target="_blank" rel="noopener">правила контента</a></span></label>
-        <label class="auth-consent"><input type="checkbox" id="rg-accept-pd" /><span>Даю <a href="consent.html" target="_blank" rel="noopener">согласие на обработку персональных данных</a> по <a href="privacy.html" target="_blank" rel="noopener">политике</a></span></label>
-      </fieldset>
       </div>
     </div>
   </div>

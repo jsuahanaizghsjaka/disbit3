@@ -312,7 +312,6 @@ html[data-input="keyboard"] .screen:focus-visible .screen-title {
   font-size: 13px;
   color: var(--text-2);
   margin-top: 2px;
-  text-transform: capitalize;
 }
 
 .icon-btn {
@@ -666,7 +665,6 @@ html[data-input="keyboard"] .screen:focus-visible .screen-title {
   font-family: 'Unbounded', 'Manrope', sans-serif;
   font-size: 16px;
   font-weight: 700;
-  text-transform: capitalize;
 }
 .cal-today-chip {
   border: none;
@@ -913,7 +911,7 @@ html[data-input="keyboard"] .screen:focus-visible .screen-title {
 }
 .ledger-main { flex: 1; min-width: 0; }
 .ledger-name { font-size: 14px; font-weight: 700; }
-.ledger-day { font-size: 12px; color: var(--text-3); margin-top: 2px; text-transform: capitalize; }
+.ledger-day { font-size: 12px; color: var(--text-3); margin-top: 2px; }
 .ledger-amount {
   display: inline-flex; align-items: center; gap: 4px;
   font-size: 13px; font-weight: 800;
@@ -1427,7 +1425,6 @@ input[type="range"].slider:disabled { opacity: 0.55; cursor: default; }
 .intro-step { display: flex; flex-direction: column; align-items: center; gap: 8px;
   animation: introIn var(--t-med) var(--ease); }
 .intro-step[hidden] { display: none; }
-.intro-step-wide { max-width: 100%; }
 @keyframes introIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 
 .intro-kicker { font-size: 14px; font-weight: 700; color: var(--text-2); letter-spacing: 0.3px; margin: 0; text-transform: uppercase; }
@@ -1504,53 +1501,6 @@ input[type="range"].slider:disabled { opacity: 0.55; cursor: default; }
 .intro-gain { color: #3EBE7D; text-shadow: 0 6px 30px rgba(62,190,125,0.4); }  /* «возврат» — зелёный */
 .intro-big-sub { font-size: 16px; color: var(--text); line-height: 1.5; margin: 0 0 28px; max-width: 320px; }
 .intro-cta { width: 100%; max-width: 320px; min-height: 52px; }
-
-/* ---------- ОНБОРДИНГ (3 экрана первого запуска) ---------- */
-.onboard {
-  position: fixed; inset: 0; z-index: 200;
-  background: var(--bg);
-  display: flex; flex-direction: column;
-  padding: calc(32px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
-}
-.onboard[hidden] { display: none; }
-.ob-slides {
-  flex: 1;
-  display: flex;
-  transition: transform var(--t-med) var(--ease);
-}
-.ob-slide {
-  flex: 0 0 100%;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  text-align: center; gap: 8px;
-  padding: 0 8px;
-}
-.ob-art {
-  width: 116px; height: 116px;
-  border-radius: var(--r-full);
-  display: grid; place-items: center;
-  margin-bottom: 20px;
-  border: 1px solid rgba(var(--tint), 0.28);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 12px 40px rgba(0,0,0,0.3);
-}
-.ob-art .ic { width: 52px; height: 52px; color: var(--primary); }
-.ob-art-1 { background: linear-gradient(160deg, rgba(251,191,36,0.22), rgba(var(--tint),0.06)); }
-.ob-art-1 .ic { color: #FBBF24; }
-.ob-art-2 { background: linear-gradient(160deg, rgba(232,114,42,0.22), rgba(var(--tint),0.06)); }
-.ob-art-2 .ic { color: #E8722A; }
-.ob-art-3 { background: linear-gradient(160deg, rgba(var(--tint),0.22), rgba(var(--tint),0.05)); }
-.ob-title { font-family: 'Unbounded', sans-serif; font-size: 24px; line-height: 1.2; margin: 0; }
-.ob-text { font-size: 15px; color: var(--text-2); line-height: 1.6; max-width: 360px; margin: 4px auto 0; }
-
-.ob-dots { display: flex; gap: 8px; justify-content: center; margin: 24px 0; }
-.ob-dot {
-  width: 8px; height: 8px; border-radius: var(--r-full);
-  background: var(--neutral-2); transition: width var(--t-med) var(--ease), background var(--t-med);
-}
-.ob-dot.on { width: 22px; background: var(--primary); }
-
-.ob-actions { display: flex; gap: 12px; }
-.ob-actions .btn-ghost { flex: none; }
-.ob-actions .btn-primary { flex: 1; }
 
 /* ---------- ПЕРЕКЛЮЧАТЕЛЬ (порт AppleSwitch) ----------
    Ползунок можно не только нажать, но и ПОТЯНУТЬ пальцем: на отпускании
@@ -3079,3 +3029,4 @@ dialog button:focus-visible { outline: 2px solid var(--primary); outline-offset:
 #reset-form > button { display: block; width: 100%; margin-top: 12px; }
 #reset-hint, #reset-message { overflow-wrap: anywhere; }
 #reset-form input { min-width: 0; scroll-margin-block: 24px; }
+.cal-title::first-letter, .header-date::first-letter { text-transform: uppercase; }

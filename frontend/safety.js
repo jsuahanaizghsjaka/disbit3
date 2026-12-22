@@ -33,3 +33,6 @@ document.getElementById('appeal-form').onsubmit=async event=>{
  catch(e){result.textContent=e.message;}finally{button.disabled=false;}
 };
 loadModeration().catch(e=>result.textContent=e.message);
+
+const reported=new URLSearchParams(location.search).get('user');
+if(reported){document.getElementById('target').value=reported.slice(0,24);document.getElementById('reason').focus();}

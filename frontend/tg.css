@@ -39,3 +39,6 @@ html.tg { overscroll-behavior: none; }
 .tg-steps li { display: flex; gap: var(--sp-2); align-items: flex-start; }
 .tg-step-n { flex: none; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
   font-size: .85rem; font-weight: 600; background: var(--sheet-bg); border: 1px solid var(--line); }
+.tg-banner-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* Создание живёт на кнопке Telegram, поэтому «+» на панели и в пустом экране убран. */
+.tg-main-button #btn-add, .tg-main-button #btn-empty-add { display: none; }

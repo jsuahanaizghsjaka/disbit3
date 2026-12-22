@@ -2038,10 +2038,11 @@ function updateGoogleControls() {
   const link = document.getElementById('profile-google');
   if (login) login.hidden = !!authUser || authEmailOpen || !document.getElementById('reset-form').hidden;
   const button = document.getElementById('google-login-button');
-  if (button) button.disabled = !googleAvailable || googleBusy;
-  document.getElementById('google-availability').hidden = googleAvailable;
+  if (button) { button.disabled = googleBusy; button.hidden = !googleAvailable; }
   document.getElementById('auth-email-button').hidden = authMode === 'login';
-  document.getElementById('auth-divider').hidden = authMode !== 'login';
+  document.getElementById('auth-divider').hidden = authMode !== 'login' || !googleAvailable;
+  // Согласия нужны там, где создаётся аккаунт: в форме с почтой и рядом с входом через Google.
+  document.getElementById('auth-consents').hidden = authMode !== 'register' || !(authEmailOpen || googleAvailable);
   if (link) link.hidden = !googleAvailable || !authUser;
 }
 async function googleRequest(route, body) {
@@ -2073,9 +2074,10 @@ function requireConsents() {
   const missing = !consents.acceptTerms ? 'rg-accept-terms' : !consents.acceptPersonalData ? 'rg-accept-pd' : '';
   for (const id of ['rg-accept-terms', 'rg-accept-pd']) document.getElementById(id).removeAttribute('aria-invalid');
   if (!missing) return true;
-  showAuthError('Отметь согласие с соглашением и на обработку персональных данных');
+  showAuthError(missing === 'rg-accept-terms' ? 'Отметь согласие с соглашением' : 'Отметь согласие на обработку данных');
   const box = document.getElementById(missing);
-  box.setAttribute('aria-invalid', 'true'); box.focus();
+  box.setAttribute('aria-invalid', 'true'); box.focus({preventScroll: true});
+  box.closest('label').scrollIntoView({block: 'center'});
   return false;
 }
 async function startGoogleSignIn(mode) {
@@ -2116,7 +2118,7 @@ async function finishGoogleSignIn() {
     const result = await googleRequest('google/result', {});
     if (result.result === 'login') {
       // A newer account opened in another tab must not be overwritten.
-      if (authToken) throw Error('Вы уже вошли в аккаунт. Выйди из него перед сменой пользователя.');
+      if (authToken) throw Error('Ты уже в аккаунте. Выйди из него перед сменой пользователя.');
       setAuth(result.token, result.user);
       if (claimDeviceFor(result.user)) return;
       passGate(); closeSheet('auth-overlay'); renderAccount(); await apiBootstrap();
@@ -2172,7 +2174,7 @@ function toggleReset(open) {
     document.getElementById('reset-email').readOnly = !!authUser;
     document.getElementById('reset-email').value = authUser?.email || '';
     document.getElementById('reset-hint').textContent = authUser
-      ? 'После смены пароля потребуется вход на всех устройствах. Перед сохранением проверим синхронизацию; локальные данные и черновики сохранятся.'
+      ? 'После смены пароля потребуется вход на всех устройствах. Данные на этом устройстве сохранятся.'
       : 'Укажи подтверждённую почту аккаунта. После смены пароля потребуется вход на всех устройствах.';
     document.getElementById('reset-back').textContent = authUser ? 'Вернуться в профиль' : 'Вернуться ко входу';
     document.getElementById('reset-resend').hidden = true;
@@ -2185,6 +2187,12 @@ function toggleReset(open) {
     setAuthMode('login');
     document.getElementById('li-id').focus();
   }
+}
+// Новый пароль введён, но не сохранён: спросить, прежде чем выйти из формы.
+async function leaveReset(next) {
+  if (!await confirmAction('Выйти из формы?', 'Новый пароль не сохранится.', 'Выйти')) return;
+  document.getElementById('reset-password').value = '';
+  next();
 }
 async function submitReset(resend = false) {
   const button = document.getElementById('reset-submit');
@@ -2200,7 +2208,8 @@ async function submitReset(resend = false) {
     message.classList.toggle('auth-error', error);
     message.classList.toggle('hint', !error);
   };
-  const invalid = (id, text) => { show(text); document.getElementById(id).focus(); };
+  const invalid = (id, text) => showFieldError(id, text);
+  message.hidden = true; clearFieldErrors(document.getElementById('reset-form'));
   if (request && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return invalid('reset-email', 'Укажи корректную почту.');
   if (!request && !/^[a-f0-9]{64}$/.test(token)) return invalid('reset-token', 'Вставь полный код из письма: 64 символа.');
   if (!request && (password.length < 6 || password.length > 1024)) return invalid('reset-password', 'Пароль должен содержать от 6 до 1024 символов.');
@@ -2263,12 +2272,17 @@ function showAuthError(msg) {
 async function submitAuth() {
   const btn = document.getElementById('auth-submit');
   if (btn.disabled) return;
-  const fields = authMode === 'login' ? ['li-id','li-pass'] : ['rg-login','rg-email','rg-pass'];
-  for (const id of fields) {
-    const input=document.getElementById(id);
-    const invalid=!input.value.trim() || (id==='rg-email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.value)) || (id==='rg-pass' && input.value.length<6);
-    if(invalid) {showAuthError(id==='rg-pass'?'Пароль должен содержать не менее 6 символов':id==='rg-email'?'Укажи корректную почту':'Заполни поле');input.setAttribute('aria-invalid','true');input.setAttribute('aria-describedby','auth-error');input.focus();return;}
-  }
+  const form = document.getElementById(authMode === 'login' ? 'auth-login-form' : 'auth-register-form');
+  clearFieldErrors(form);
+  document.getElementById('auth-error').hidden = true;
+  const value = id => document.getElementById(id).value;
+  const problem = authMode === 'login'
+    ? (!value('li-id').trim() && ['li-id', 'Введи логин или почту'])
+      || (!value('li-pass') && ['li-pass', 'Введи пароль'])
+    : (!/^[a-z0-9._-]{3,24}$/i.test(value('rg-login').trim()) && ['rg-login', 'От 3 до 24 знаков: латинские буквы, цифры, точка, «_» и «-»'])
+      || (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value('rg-email').trim()) && ['rg-email', 'Проверь адрес: нужен вид name@mail.ru'])
+      || (value('rg-pass').length < 6 && ['rg-pass', 'Нужно не меньше 6 символов']);
+  if (problem) { showFieldError(...problem); return; }
   if (authMode === 'register' && !requireConsents()) return;
   btn.disabled = true;
   btn.textContent = 'Секунду…';
@@ -2287,7 +2301,11 @@ async function submitAuth() {
         ...registerConsents()
       });
     }
-    if (res.error) { showAuthError(res.error); return; }
+    if (res.error) {
+      const field = { login: 'rg-login', email: 'rg-email', password: 'rg-pass' }[authMode === 'register' ? res.field : ''];
+      if (field) showFieldError(field, res.error); else showAuthError(res.error);
+      return;
+    }
 
     setAuth(res.token, res.user);
     if(res.pendingRegistration){openVerifySheet(res.user.email,res.verificationEmailSent);return;}
@@ -2352,7 +2370,7 @@ async function submitVerify() {
   if (authUser) { authUser.emailVerified = true; setAuth(authToken, authUser); }
   closeSheet('verify-overlay');
   renderAccount();
-  toast('Почта подтверждена ✅');
+  toast('Почта подтверждена');
 }
 
 async function resendVerify() {
@@ -2366,7 +2384,7 @@ async function resendVerify() {
   err.hidden = true;
   toast(r?.configured === false
     ? 'Отправка писем пока не настроена. Подтверждение почты сейчас недоступно.'
-    : 'Код отправлен ещё раз ✉️');
+    : 'Код отправлен ещё раз');
 }
 
 /* Выход ЧИСТИТ устройство. Раньше данные оставались, и следующий вошедший
@@ -2566,11 +2584,11 @@ async function buyGrace() {
   }
   if (trustedSkipBits === null) { toast('Не удалось проверить биты на сервере'); return; }
   if (!pending && trustedSkipBits < BIT_PRICE.grace) {
-    toast(`Нужно ${BIT_PRICE.grace} подтверждённых битов, доступно ${trustedSkipBits}`);
+    toast(`Нужно ${BIT_PRICE.grace} битов, доступно ${trustedSkipBits}`);
     return;
   }
   graceBuying = true;
-  const accepted = await confirmAction('Открыть грэйс-день?', `Стоимость: ${BIT_PRICE.grace} подтверждённых битов. Доступно ${trustedSkipBits}. Уже зафиксированный штраф не отменяется.`, 'Открыть', cosmeticPreview('grace'));
+  const accepted = await confirmAction('Купить пропуск дня?', `Стоимость: ${BIT_PRICE.grace} битов. Доступно ${trustedSkipBits}. Деньги, уже удержанные за прошлые пропуски, не вернутся.`, 'Купить', cosmeticPreview('grace'));
   skipsLeft();
   if (!accepted || owner !== localStorage.getItem(OWNER_KEY) || (skips.bought || 0) >= GRACE_MAX_BOUGHT) { graceBuying = false; return; }
   const requestId = pending?.requestId || crypto.randomUUID();
@@ -2704,7 +2722,7 @@ function processPhoto(file) {
   };
   img.onerror = () => {
     URL.revokeObjectURL(url);
-    alert('Не удалось прочитать изображение');
+    toast('Не удалось открыть изображение. Выбери другое');
   };
   img.src = url;
 }
@@ -2721,7 +2739,7 @@ function saveProfile() {
   } catch {
     profile.photo = null;   // страховка от переполнения localStorage
     saveJson(PROFILE_KEY, profile);
-    alert('Фото слишком большое для хранилища — сохранено без фото');
+    toast('Фото не поместилось. Остальное сохранено');
   }
   closeSheet('profile-overlay');
   renderProfile();
@@ -2888,7 +2906,7 @@ function closeSheet(id) {
   if (id === 'auth-overlay' && resetBusy) return;
   if (id === 'auth-overlay' && authGateActive) return;   // гейт не закрывается
   if (id === 'auth-overlay' && !document.getElementById('reset-form').hidden) {
-    if (document.getElementById('reset-password').value && !confirm('Выйти из формы? Введённый новый пароль не будет сохранён.')) return;
+    if (document.getElementById('reset-password').value) { leaveReset(() => closeSheet(id)); return; }
     toggleReset(false);
   }
   if (id === 'add-overlay' && habitFormSaving) return;
@@ -3423,13 +3441,6 @@ function closeProofBanner(result = '') {
   previewVideo.pause(); previewVideo.removeAttribute('src');
   document.getElementById('proof-preview').removeAttribute('src');
   proofChunks = [];
-  const fromBot = window.DisbitTelegram?.proofFromBot;
-  if (fromBot) {
-    window.DisbitTelegram.proofFromBot = null;
-    // Снимок по ссылке из бота уже на сервере: сразу отмечаем обещание.
-    const h = proofHabit;
-    if (authorized && h?.id === fromBot && !isDoneToday(h) && h.goal.type !== 'count') queueMicrotask(() => markToday(h, true));
-  }
   proofHabit = null; proofBlob = null; proofRecorder = null;
   document.getElementById('proof-flip').disabled = false;
   document.getElementById('proof-video').textContent = '● Видео';
@@ -3489,55 +3500,8 @@ function openIntro(done) {
   });
 }
 
-/* ---------- ОНБОРДИНГ (3 экрана в первый запуск) ---------- */
-const ONBOARD_KEY = 'disbit_onboard_v1';
 // код приглашения, по которому пришли без входа — примем сразу после регистрации
 const PENDING_JOIN_KEY = 'disbit_pending_join_v1';
-function openOnboarding(done) {
-  const box = document.getElementById('onboard');
-  const slidesWrap = document.getElementById('ob-slides');
-  const slides = [...slidesWrap.querySelectorAll('.ob-slide')];
-  const dotsBox = document.getElementById('ob-dots');
-  const nextBtn = document.getElementById('ob-next');
-  if (!box || !slides.length) { done?.(); return; }
-
-  let i = 0;
-  dotsBox.innerHTML = slides.map((_, k) => `<i class="ob-dot ${k === 0 ? 'on' : ''}"></i>`).join('');
-  const dots = [...dotsBox.querySelectorAll('.ob-dot')];
-
-  const show = n => {
-    i = Math.max(0, Math.min(slides.length - 1, n));
-    slidesWrap.style.transform = `translateX(${-i * 100}%)`;
-    dots.forEach((d, k) => d.classList.toggle('on', k === i));
-    nextBtn.textContent = i === slides.length - 1 ? 'Начать' : 'Далее';
-    document.getElementById('ob-back').disabled = i === 0;
-    slides.forEach((slide,k)=>{slide.inert=k!==i;slide.setAttribute('aria-hidden',String(k!==i));});
-  };
-  const finish = () => {
-    localStorage.setItem(ONBOARD_KEY, '1');
-    box.hidden = true;
-    document.querySelector('.app').inert = false;
-    done?.();
-  };
-
-  box.hidden = false;
-  show(0);
-  nextBtn.onclick = () => (i === slides.length - 1 ? finish() : show(i + 1));
-  document.getElementById('ob-back').onclick = () => show(i - 1);
-  document.querySelector('.app').inert = true;
-  document.getElementById('ob-skip').onclick = finish;
-
-  // свайп пальцем между экранами
-  let x0 = null;
-  slidesWrap.ontouchstart = e => { x0 = e.touches[0].clientX; };
-  slidesWrap.ontouchend = e => {
-    if (x0 === null) return;
-    const dx = e.changedTouches[0].clientX - x0;
-    if (dx < -40) show(i + 1);
-    else if (dx > 40) show(i - 1);
-    x0 = null;
-  };
-}
 
 /* ---------- ПЕРЕКЛЮЧАТЕЛЬ (порт AppleSwitch на ваниль) ----------
    Оригинал на motion/react; здесь то же поведение без React:
@@ -3701,8 +3665,8 @@ function segValue(segId, attr) {
 }
 
 /* ---------- ДЕНЕЖНОЕ УСЛОВИЕ (раздел 6 соглашения) ----------
-   Работает, только когда сервер подключил ЮKassa. Без отметки штраф деньгами —
-   запись в журнале; с отметкой — неустойка из депозита со следующего дня. */
+   Работает, только когда сервер подключил ЮKassa. Без согласия
+   обещание остаётся без денег; с согласием сумма удерживается со следующего дня. */
 function acceptedMoneyTerms(id) {
   return id ? (wallet?.terms || []).find(t => t.habitId === id) : null;
 }
@@ -3718,6 +3682,8 @@ function updateMoneyTerms() {
   const canLock = !!window.DisbitBlocking?.ready?.();
   $('stake-mode').hidden = !canLock && !lock;
   $('lock-unavailable').hidden = $('stake-mode').hidden;
+  // В Telegram новые денежные условия не создаются: пополнение живёт на сайте.
+  $('money-step').hidden = !!window.DisbitTelegram && !accepted;
   $('money-step-title').textContent = accepted ? 'Деньги' : 'Добавить деньги';
   $('add-overlay').classList.toggle('terms-locked', !!accepted);
   $('terms-lock-note').hidden = !accepted;
@@ -4010,7 +3976,7 @@ function marathonSummaryHtml() {
 
     // дошёл — хвалим; идёт с непройденными на сегодня — путник стоит; иначе — плюс шаги
     const status = goalPct(g) >= 100
-      ? `<b style="color:var(--primary)">финиш пройден — путник дошёл 🎉</b>`
+      ? `<b style="color:var(--primary)">финиш пройден — путник дошёл</b>`
       : pending > 0
         ? `<b style="color:var(--danger)">путник стоит: не выполнено ${pending} ${plural(pending, 'обещание', 'обещания', 'обещаний')}</b>`
         : `<b style="color:var(--primary)">+${madeToday} ${plural(madeToday, 'шаг', 'шага', 'шагов')} сегодня</b>`;
@@ -4504,8 +4470,10 @@ function init() {
         return;
       }
       if (!document.getElementById('reset-form').hidden) {
-        if (document.getElementById('reset-password').value && !confirm('Выйти из формы? Введённый новый пароль не будет сохранён.')) {
-          history.replaceState(null, '', '#login'); return;
+        if (document.getElementById('reset-password').value) {
+          history.replaceState(null, '', '#login');
+          leaveReset(() => { location.hash = '#' + view; });
+          return;
         }
         clearInterval(resetTimer);
         for (const id of ['reset-token','reset-password','reset-password-repeat']) document.getElementById(id).value = '';
@@ -4533,7 +4501,10 @@ function init() {
   });
   document.getElementById('reset-back').addEventListener('click', () => {
     if (resetBusy) return;
-    if (document.getElementById('reset-password').value && !confirm('Выйти из формы? Введённый новый пароль не будет сохранён.')) return;
+    if (document.getElementById('reset-password').value) {
+      leaveReset(() => { toggleReset(false); if (authUser) closeSheet('auth-overlay'); });
+      return;
+    }
     toggleReset(false);
     if (authUser) closeSheet('auth-overlay');
   });

@@ -335,9 +335,9 @@
     if (sheet === 'tg-sheet') { $('tg-sheet').remove(); syncChrome(); return; }
     if (sheet === 'proof-overlay') { const close = $('proof-close'); if (close) close.click(); return; }
     if (sheet && window.closeSheet) { window.closeSheet(sheet); return; }
-    const back = document.querySelector('.screen.active .path-back');
-    if (back) return back.click();
-    if (window.switchScreen && currentScreen() !== 'screen-today') window.switchScreen('today');
+    // Вложенный экран возвращает к своему разделу, раздел возвращает на «Сегодня».
+    const parent = document.querySelector('.screen.active')?.dataset.parent;
+    if (window.switchScreen && currentScreen() !== 'screen-today') window.switchScreen(parent || 'today');
   }
 
   function interceptLinks() {
@@ -360,7 +360,7 @@
 
   function enableHaptics() {
     document.addEventListener('click', e => {
-      if (e.target.closest && e.target.closest('.habit-check')) haptic('medium');
+      if (e.target.closest && e.target.closest('[data-check], .min-btn')) haptic('medium');
     }, true);
     const toast = window.toast;
     if (typeof toast === 'function') window.toast = function (msg) { if (/не удалось|ошиб|нельзя|сначала|нужно/i.test(String(msg))) haptic('error'); return toast.apply(this, arguments); };
@@ -448,7 +448,7 @@
     if (!box || box.querySelector('[data-tg-extra]')) return;
     const logout = box.querySelector('#btn-logout');
     if (logout) logout.remove();   // выйти из Telegram-аккаунта нельзя: вход идёт по подписи Telegram
-    const add = (text, fn) => { const b = el('button', { class: 'row-btn', type: 'button', 'data-tg-extra': '', text, onclick: fn }); box.appendChild(b); };
+    const add = (text, fn) => { const b = el('button', { class: 'menu-row', type: 'button', 'data-tg-extra': '', onclick: fn }, el('span', { text })); box.appendChild(b); };
     add('Напоминания в Telegram', () => { refreshLink().then(remindersSheet); });
     if (user.telegramOnly) add('Добавить почту и пароль', addEmailSheet);
     else add('Отвязать Telegram', async () => {
@@ -464,13 +464,24 @@
     if (!link || link.canWrite || link.blocked) return;
     const asked = link.writeAskedAt;
     if (asked && Date.now() - asked < 7 * 86400000) return;      // отказ — не чаще раза в 7 дней
-    if (!atLeast('6.9')) return;
+    if (!atLeast('6.9') || document.querySelector('.tg-banner')) return;
     const banner = el('div', { class: 'tg-banner', role: 'status' },
-      el('span', { text: 'Включи напоминания — бот напишет, когда пора отметиться' }),
-      button('Включить', () => request(), 'btn-primary'), button('Позже', () => decide(false), 'btn-ghost'));
+      el('span', { text: 'Напоминать об обещаниях в Telegram?' }),
+      el('div', { class: 'tg-banner-actions' }, button('Не сейчас', () => decide(false), 'btn-ghost'), button('Напоминать', () => request(), 'btn-primary')));
     function decide(granted) { banner.remove(); api('POST', '/telegram/write-access', { granted }).then(r => { if (r.ok) state.link = r.data.settings; }); }
     function request() { guard(() => WA.requestWriteAccess(ok => decide(!!ok))); }
-    if (!asked) request(); else document.body.appendChild(banner);
+    document.body.appendChild(banner);
+  }
+  // Разрешение на сообщения имеет смысл, только когда есть о чём напоминать.
+  const hasPromises = () => typeof habits !== 'undefined' && habits.some(h => !h.archived);
+
+  /* Имя из Telegram вместо «Без имени»; своё имя не перезаписывается. */
+  function useTelegramName() {
+    const name = String(WA.initDataUnsafe?.user?.first_name || '').trim().slice(0, 24);
+    if (!name || typeof profile === 'undefined' || profile.name?.trim()) return;
+    profile.name = name;
+    saveJson(PROFILE_KEY, profile);
+    renderProfile();
   }
 
   function offerHomeScreen() {
@@ -497,12 +508,12 @@
     }
     if (item.kind === 'none' || item.kind === 'missing-day') return sheet('Ссылка недоступна',note('Открой актуальное сообщение бота или напиши на disbitx1@gmail.com.'));
     const money = item.kind === 'pn';
-    const title = money ? 'Пересмотр удержания' : 'Пересмотр пруфа';
+    const title = money ? 'Пересмотр удержания' : 'Пересмотр доказательства';
     const summary = (item.name || 'Обещание') + ' · ' + item.day;
     if (money && (item.status !== 'paid' || item.corrected)) {
       return sheet('Статус операции',note(summary),note(item.corrected ? 'Удержание возвращено в депозит.' : 'Удержания по этой записи не было.'));
     }
-    if (!money && item.status !== 'rejected') return sheet('Статус пруфа',note(summary),note(item.status === 'approved' ? 'Пруф принят.' : 'Пруф на проверке.'));
+    if (!money && item.status !== 'rejected') return sheet('Статус доказательства',note(summary),note(item.status === 'approved' ? 'Доказательство принято.' : 'Доказательство на проверке.'));
     const subject = title + ' · ' + item.day;
     const body = 'Прошу проверить ' + summary + '. Причина обращения: ';
     sheet(title, note(summary + (money ? ' · ' + (item.amount / 100).toLocaleString('ru-RU') + ' ₽' : '')),
@@ -519,11 +530,10 @@
     await window.DisbitTelegram.bootstrap;
     const h = habits.find(x => x.id === action.habitId);
     if (!h || h.archived || action.day !== TODAY || supportSyncError) {
-      return sheet('Пруф недоступен', note(action.day !== TODAY ? 'Этот день уже закрыт. Проверь сегодняшний план.' : 'Обнови список обещаний и попробуй снова.'));
+      return sheet('Отметка недоступна', note(action.day !== TODAY ? 'Этот день уже закрыт. Проверь сегодняшний план.' : 'Обнови список обещаний и попробуй снова.'));
     }
     // A deep link must never mark a promise automatically.
-    window.openProofBanner(h);
-    window.DisbitTelegram.proofFromBot = h.id;
+    window.openHabitStats(h.id);
   }
 
   function wire() {
@@ -537,7 +547,9 @@
     window.addEventListener('hashchange', () => tick(syncChrome));
     guard(() => WA.BackButton.onClick(goBack));
     interceptLinks(); enableHaptics(); syncChrome();
-    refreshLink().then(() => { if (!pending.review && !pending.check && !$('tg-sheet')) { askWriteAccess(); offerHomeScreen(); } });
+    refreshLink().then(() => { if (!pending.review && !pending.check && !$('tg-sheet')) { if (hasPromises()) askWriteAccess(); offerHomeScreen(); } });
+    Promise.resolve(window.DisbitTelegram.bootstrap).then(useTelegramName).catch(() => {});
+    new MutationObserver(() => { if ($('add-overlay').hidden && hasPromises()) askWriteAccess(); }).observe($('add-overlay'), { attributes: true, attributeFilter: ['hidden'] });
     openPendingCheck().catch(() => showReview({kind:'none'}));
   }
 

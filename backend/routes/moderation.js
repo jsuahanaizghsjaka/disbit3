@@ -93,7 +93,7 @@ router.post('/reports',(req,res)=>{
  const target=db.prepare('SELECT id FROM users WHERE login=?').get(String(req.body?.login || '').trim().toLowerCase());
  if(!target || target.id===req.userId) return res.status(400).json({error:'Укажи логин другого пользователя'});
  // Proofs are private to their author and moderator; they are not a public feed.
- if(req.body?.proofId != null) return res.status(400).json({error:'По вопросу своего пруфа обратись в поддержку. Чужие пруфы недоступны.'});
+ if(req.body?.proofId != null) return res.status(400).json({error:'По вопросу своего доказательства обратись в поддержку. Чужие доказательства недоступны.'});
  const item=db.prepare('INSERT INTO content_reports(reporter_id,target_id,reason) VALUES (?,?,?)').run(req.userId,target.id,reason);
  res.status(201).json({ok:true,id:Number(item.lastInsertRowid),responseHours:48});
 });

@@ -152,7 +152,7 @@
       } finally { connect.disabled = false; }
     });
     document.getElementById('blocking-link-disconnect')?.addEventListener('click', async () => {
-      if (!confirm('Отключить телефон? Ограничения за обещания на нём сразу снимутся.')) return;
+      if (!await confirmAction('Отключить телефон?', 'Ограничения за обещания на нём сразу снимутся.', 'Отключить')) return;
       await disconnect(); await renderSheet(); syncLockForm();
     });
   }

@@ -247,14 +247,14 @@ function renderWallet() {
     : wallet?.payments?.simulated ? 'Реальные деньги не списываются.' : 'Пополнение пока недоступно. Обещания без денег работают как обычно.';
   const pending = live ? wallet.pending : pendingPayment(), resumable = !!pending?.url;
   const canPay = live || sandbox || wallet?.payments?.available === true;
-  top.hidden = !!window.DisbitTelegram || signed && !!wallet && !canPay;
-  top.textContent = !signed ? 'Войти' : resumable ? 'Продолжить оплату' : live && pending ? 'Повторить запрос оплаты' : 'Пополнить';
+  top.hidden = signed && !!wallet && !canPay;
+  top.textContent = window.DisbitTelegram ? 'Пополнить на disbit.ru' : !signed ? 'Войти' : resumable ? 'Продолжить оплату' : live && pending ? 'Повторить запрос оплаты' : 'Пополнить';
   top.disabled = signed && (!wallet || topupBusy || !live && (walletLoading || !!walletError || topupUncertain || !!pending && !resumable));
   top.setAttribute('aria-describedby', 'wallet-state');
   $('wallet-state').textContent = walletError ? (wallet ? 'Не удалось обновить, показаны прежние данные. ' : '') + walletError
     : topupUncertain ? 'Ответ об оплате не получен. Не плати второй раз, сначала проверь операции.'
     : pending && !paymentReturnNotice ? (resumable ? `Пополнение на ${rub(pending.amount)} ждёт оплаты.` : `Пополнение на ${rub(pending.amount)}: ссылка на оплату ещё не получена.`)
-    : window.DisbitTelegram && live ? 'Пополнить депозит можно на сайте disbit.ru.' : '';
+    : window.DisbitTelegram && live ? 'Пополнение откроется на сайте. Войди там в этот же аккаунт.' : '';
   $('wallet-retry').hidden = !(signed && (walletError || topupUncertain));
   $('wallet-retry').disabled = walletLoading;
   const history = !signed || !wallet ? [] : (sandbox && !live ? wallet.sandbox.history : wallet.history) || [];

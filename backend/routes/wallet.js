@@ -227,7 +227,7 @@ router.post('/refund', authRequired, requestLimit('money-refund', 10, 60*60000, 
   const { available } = moneyBalance(db, req.userId);
   const free = Math.max(0, available - refundHold(db, req.userId, today));
   if (amount > free) return res.status(400).json({ code: 'refund_limit', left: free,
-    error: free < available ? `Можно вернуть до ${Math.floor(free/100)} ₽: часть ждёт решения по пруфу` : `Можно вернуть до ${Math.floor(free/100)} ₽` });
+    error: free < available ? `Можно вернуть до ${Math.floor(free/100)} ₽: часть ждёт проверки доказательства` : `Можно вернуть до ${Math.floor(free/100)} ₽` });
   try {
     const result = await moneyService.startRefund(req.userId, amount, requestId);
     const status = db.prepare('SELECT status FROM money_refund_requests WHERE id=?').get(result.id).status;

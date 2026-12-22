@@ -13,7 +13,7 @@ function setup(){
  vm.runInContext([
  section('function dateKey(', 'const SKIPS_KEY'),
  section('function habitPausedOn(', 'let archiveBusy',source('path-archive.js')),
- section('function isFlexible(', 'async function setDayMark('),
+ section('function isFlexible(', 'function todayPct('),
  section('function isMarathon(', 'function walkerFigure(')
  ].join('\n'),ctx);
  const h={id:'a',goal:{type:'check'},history:{},counts:{},createdAt:'2026-12-10',schedule:[0,1,2,3,4,5,6]};
