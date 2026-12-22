@@ -272,3 +272,29 @@ a.menu-row:focus-visible, button.menu-row:focus-visible { outline: 2px solid var
 .sheet .head-btn[data-close-sheet] { width: 44px; margin: 0; }
 .toast.hide { opacity: 0; transform: translateY(8px); animation: none; }
 .stats-grid:has(> .stat-card[hidden]) { grid-template-columns: repeat(3, minmax(0, 1fr)); } .stat-card[hidden] { display: none; }
+
+/* ---------- КОМПЬЮТЕР: меню слева, «Сегодня» в две колонки ---------- */
+@media (min-width: 1024px) {
+  #dock { top: 0; right: auto; bottom: 0; width: 232px; height: 100dvh; max-height: none; overflow-y: auto; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px; padding: 28px 16px; border: 0; border-right: 1px solid var(--line); border-radius: 0; }
+  #dock::before { content: 'disbit.'; display: block; position: static; inset: auto; height: auto; margin: 0 12px 24px; background: none; box-shadow: none; transform: none; color: var(--text); font: 850 28px/1 'Onest', sans-serif; letter-spacing: -1.2px; }
+  #dock .dock-item { flex: none; flex-direction: row; justify-content: flex-start; width: 100%; min-height: 48px; height: 48px; padding: 0 12px; gap: 12px; }
+  #dock .dock-item .di-label, #dock .dock-item.fab .di-label { display: block; font-size: 15px; }
+  #dock .dock-item.active { background: var(--surface-2); }
+  #dock .dock-item.fab { order: 9; margin-top: 16px; background: var(--fill); color: #fff; }
+  #dock .dock-item.fab .di-icon { margin: 0; width: 30px; height: 28px; background: none; box-shadow: none; }
+  #dock .fab::after { content: none; }
+  .dock-badge { top: 14px; left: auto; right: 12px; }
+  .app { max-width: 640px; margin: 0 auto; margin-left: calc(232px + max(32px, (100vw - 872px) / 2)); padding: 32px 0 48px; }
+  .app:has(> #screen-today.active) { max-width: 960px; margin-left: calc(232px + max(32px, (100vw - 1192px) / 2)); margin-right: 32px; }
+  #screen-today.active { display: grid; grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: auto auto auto auto 1fr; gap: 16px 32px; align-items: start; }
+  .today-top { display: contents; }
+  .today-head, .today-progress { grid-column: 1; }
+  .today-list { grid-column: 1; grid-row: 3 / -1; margin: 0; }
+  .week-strip { grid-column: 2; grid-row: 1 / span 2; }
+  .today-marathon { grid-column: 2; grid-row: 3; }
+  .today-reward { grid-column: 2; grid-row: 4; }
+  .sheet-overlay:not(#auth-overlay) { align-items: center; }
+  .sheet-overlay:not(#auth-overlay) > .sheet { border-radius: 24px; max-height: 88vh; }
+  .sheet-handle { display: none; }
+}
+#verify-submit { margin-top: 16px; }
