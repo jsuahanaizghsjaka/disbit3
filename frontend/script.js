@@ -536,6 +536,13 @@ async function bootstrapData() {
     // Quota persistence touches the state timestamp: apply the remote state
     // first so an earlier quota response cannot hide newer server settings.
     await Promise.all([secondaryReads, refreshPromiseSkipQuota()]);
+    if (bootstrapOwner !== authToken) return;
+    // Итог прошедших дней считаем по свежим отметкам: сохранённая копия могла
+    // не знать о том, что отмечено на другом устройстве.
+    if (st && Array.isArray(remote)) {
+      const missed = settlePastDays();
+      if (missed.length) showSettleModal(missed);
+    }
   }
   if (bootstrapOwner !== authToken) return;
   render();
@@ -4639,8 +4646,8 @@ function init() {
   // стартовый экран из URL
   switchScreen(location.hash.slice(1) || 'today', false);
 
-  // автоитог прошедших дней
-  const fresh = settlePastDays();
+  // автоитог прошедших дней; с аккаунтом его считает bootstrapData после обновления
+  const fresh = API && authToken ? [] : settlePastDays();
   render();
 
   // обязательная регистрация при входе:
